@@ -3,7 +3,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Blockguard service check</title>
 <h1>Blockguard service check</h1>
-<p>Verifies a synthetic save on the deployed service. No local game data is used. This allocates one test slot.</p>
+<p>Verifies a synthetic save on the deployed service. No local game data is used. This allocates one test slot. Revision 2.</p>
 <button>Test one backup</button>
 <p id="result" role="status">Ready</p>
 <script src="../config.js"></script>
@@ -11,10 +11,10 @@
 <script src="../engine.js"></script>
 <script>
 const Scores={identity:()=>null,validName:x=>x==='Check7',live:true};
-function persist(){}
 </script>
 <script src="../recovery.js"></script>
 <script>
+function persist(){}
 document.querySelector('button').onclick=async function(){
  this.disabled=true;
  const out=document.getElementById('result');
