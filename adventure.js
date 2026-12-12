@@ -1,6 +1,6 @@
 'use strict';
 let mode='story',atHome=false,liveHeroes=[],nextAfterCard=null;
-const transient=()=>mode==='sandbox'||mode==='training';
+const transient=()=>mode==='sandbox'||mode==='training'||mode==='team';
 const currentWeek=()=>Math.floor((Date.now()+259200000)/604800000);
 const storyWave=i=>bestWave(slot(i,0,0));
 const crystalCount=()=>realms.slice(0,8).filter((_,i)=>storyWave(i)>=40).length;
@@ -50,6 +50,8 @@ function home(){
  const story=btn('story',img(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+p.crystals+' / 8 crystals</small></span>','green campaignBtn');
  const cont=hasRun?btn('continue',icon('play')+'<span>Continue<small>'+realms[map]+' · Wave '+(s.wave+(s.phase==='build'?1:0))+'</small></span>','blue campaignBtn'):btn('train',img(figure(1,1))+'<span>Learn to play<small>Train with Frost</small></span>','blue campaignBtn');
  show('Blockguard TD',intro+'<div class="homeBody">'+user+'<div class="homeMain">'+story+cont+'</div><div class="homeTiles">'+
+   tile('team',img(figure(3,2)),'Team Play','2–4 players')+
+   tile('groupHelp',icon('star'),'Friends group',Scores.room()?'Copy invite link':'Start a group')+
    tile('free',icon('flag'),'Free Play',progress().cleared+' / 96 cleared')+
    tile('sandbox',img(figure(2,1,'d',3)),'Sandbox','Try any wave')+
    tile('survival',img(figure('titan')),'Endless','After wave 40')+

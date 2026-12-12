@@ -8,38 +8,60 @@ function terrain(i){
  }return scenes[i]
 }
 function point(e){
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
- return sites[map].find(([a,b])=>Math.hypot(x-a,y-b)<30&&allowed(a,b))||[Math.round(x),Math.round(y)]
+ const r=canvas.getBoundingClientRect();
+ return [Math.round((e.clientX-r.left)*960/r.width),Math.round((e.clientY-r.top)*600/r.height)]
 }
-canvas.onpointermove=e=>{mouse=point(e)};
-canvas.onpointerleave=()=>mouse=null;
-canvas.oncontextmenu=e=>{e.preventDefault();act('back')};
+canvas.onpointermove=e=>{if(!drag&&e.isPrimary)mouse=point(e)};
+canvas.onpointerleave=()=>{if(!drag)mouse=null};
+canvas.oncontextmenu=e=>{e.preventDefault();if(e.pointerType!=='touch'){cancelDrag();act('back')}};
 function tap(e){
  if(s.phase==='lost')return endPanel();
  let [x,y]=point(e),t=s.towers.find(t=>Math.hypot(x-t.x,y-t.y+12)<35);
  if(t&&(!allowed(x,y)||pick<0)){pick=-1;spot=null;selected=selected===t?null:t;shop();sound();return}
  if(pick>=0)return place(pick,x,y);
  if(selected||spot){clearSelection();shop();return}
- if(allowed(x,y)){spot=[x,y];sound(440);hud()}else toast('Tap a clearing beside the path')
+ if(allowed(x,y)){spot=[x,y];sound(440);hud()}else toast('Pick a hero to see where you can build')
 }
-canvas.onpointerdown=e=>{if(!e.button)tap(e)};
+// Hold anywhere on the map to aim. A tap still places in one step, but moving
+// a finger first lets a tablet player preview several positions before buying.
 let drag;
+function cancelDrag(){drag=null;mouse=null}
+canvas.onpointerdown=e=>{
+ if(e.button||!e.isPrimary||drag)return;
+ if(pick<0||s.phase==='lost')return tap(e);
+ drag={id:e.pointerId,i:pick,board:true,x:e.clientX,y:e.clientY};
+ mouse=point(e);
+ canvas.setPointerCapture(e.pointerId)
+};
 document.addEventListener('pointerdown',e=>{
- let card=e.target.closest('.card');
- if(card)drag={i:+card.dataset.do.at(-1),x:e.clientX,y:e.clientY}
+ const card=e.target.closest('#shop .card');
+ if(card&&!e.button&&e.isPrimary&&!drag)drag={id:e.pointerId,i:+card.dataset.do.at(-1),x:e.clientX,y:e.clientY}
 });
 document.addEventListener('pointermove',e=>{
- if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12&&TD.types[drag.i].cost<=s.coins){
-  if(!drag.started){drag.started=true;pick=drag.i;selected=spot=null;shop()}
-  mouse=point(e)
+ if(drag?.id!==e.pointerId)return;
+ if(!drag.started&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
+  if(!drag.board){
+   if(TD.types[drag.i].cost>s.coins||s.phase==='lost')return;
+   pick=drag.i;selected=spot=null;
+   // Keep capture on the stable container as the shop redraws the hero cards.
+   $('shop').setPointerCapture(e.pointerId);shop()
+  }
+  drag.started=true
  }
+ if(drag.board||drag.started)mouse=point(e)
 });
 document.addEventListener('pointerup',e=>{
- if(drag?.started&&e.target===canvas)place(drag.i,...point(e));
- else if(drag?.started&&document.elementFromPoint(e.clientX,e.clientY)===canvas)place(drag.i,...point(e));
- drag=null
+ if(drag?.id!==e.pointerId)return;
+ const {board,started,i}=drag;
+ cancelDrag();
+ if((!board&&!started)||pick!==i||dlg.open||globalThis.inCinema)return;
+ if(document.elementFromPoint(e.clientX,e.clientY)!==canvas)return;
+ if(!started)return tap(e);
+ const [x,y]=point(e);
+ if(allowed(x,y))place(i,x,y);else toast('Move onto the glowing ground')
 });
-document.addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('pointercancel',e=>{if(drag?.id===e.pointerId)cancelDrag()});
+window.addEventListener('blur',cancelDrag);
 ctx.scale(2,2);
 function oval(x,y,r,h,fill,stroke,lw=2){
  ctx.beginPath();ctx.ellipse(x,y,r,h,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
@@ -53,6 +75,40 @@ function range(x,y,r,ok){
 }
 function sprite(id,x,y,w,flip,rank=0,k='',tier=0,mastery=0){
  ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(figure(id,rank,k,tier,mastery),-w/2,-w*.89,w,w);ctx.restore()
+}
+// Sample the same rules used for the purchase, including occupied space.
+// Reuse this small raster until a hero moves, joins or leaves the battlefield.
+let groundKey='',ground;
+function buildGround(){
+ const key=map+'|'+s.towers.map(t=>t.x+','+t.y).join('|');
+ if(key===groundKey)return ground;
+ const w=320,h=200,b=document.createElement('canvas');
+ b.width=w;b.height=h;
+ const c=b.getContext('2d'),mask=new Uint8Array(w*h),image=c.createImageData(w,h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)mask[y*w+x]=allowed(x*3+1,y*3+1);
+ const pixels=image.data,rim=[195,255,246,250],glow=[0,255,220,98],shade=[12,18,53,104];
+ for(let i=0;i<mask.length;i++){
+  const border=mask[i]&&(!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w]);
+  pixels.set(border?rim:mask[i]?glow:shade,4*i)
+ }
+ c.putImageData(image,0,0);
+ groundKey=key;ground=b;return b
+}
+function aimHero(x,y){
+ const ok=allowed(x,y);
+ range(x,y,TD.types[pick].range,ok);
+ const col=ok?'#0cb47b':'#ed374d';
+ oval(x,y,28,12,col,'#fff',2.5);
+ ctx.globalAlpha=ok?.92:.54;sprite(pick,x,y,75,false);ctx.globalAlpha=1;
+ // A tick or cross sits above the finger, including for colour-blind players.
+ const a=x>870?x-37:x+37,b=y-37;
+ oval(a,b,15,15,'#11253a','#11253a',4);
+ oval(a,b,14,14,col,'#fff',2);
+ if(ok){
+  line(a-7,b,a-2,b+5,'#fff',4);line(a-2,b+5,a+7,b-6,'#fff',4)
+ }else{
+  line(a-5,b-5,a+5,b+5,'#fff',4);line(a-5,b+5,a+5,b-5,'#fff',4)
+ }
 }
 function draw(now){
  const time=now*.001;
@@ -86,12 +142,11 @@ function draw(now){
   }
   ctx.globalAlpha=1
  }
- if(!selected&&s.phase!=='lost'&&(pick>=0||s.phase!=='wave'||spot)){
-  for(let [x,y] of sites[map]){
-   if(!allowed(x,y))continue;
-   const lit=spot?.[0]===x&&spot?.[1]===y||pick>=0;
-   oval(x,y+4,21,19,'#112d3752');
-   oval(x,y,20,19,lit?'#4a9522':'#223c4285',lit?'#fffe91':'#fffff0da',2.8);
+ if(pick>=0&&s.phase!=='lost'){
+  ctx.drawImage(buildGround(),0,0,960,600);
+  if(mode==='training'){
+   const [x,y]=sites[0][0];
+   oval(x,y,21,20,'#43891f','#ffffce',3);
    line(x-8,y,x+8,y,'#fff',5);line(x,y-8,x,y+8,'#fff',5)
   }
  }
@@ -124,6 +179,7 @@ function draw(now){
   oval(x,y+2,26,12,'#384263','#1b2435',2);
   oval(x,y-2,26,11,'#6c7995',selected===t?'#fffa71':tones[type],3);
   sprite(type,x,y+2+1.1*Math.sin(time*3+t.id),w,Math.cos(t.angle)<0,Math.floor((a+b)/4),t.c?'c':t.d?'d':'',t.c||t.d||0,t.mastery);
+  if(mode==='team')Team.mark(t);
   if(t.mastery>=30)drawMythic(ctx,x,y,w,time);
   const total=a+b+(t.c||t.d||0);if(total){oval(x+20,y,10,10,'#172849','#faca41');ctx.font='14px Lilita';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(total,x+20,y+5)}
  }
@@ -146,13 +202,14 @@ function draw(now){
   }
  }ctx.globalAlpha=1;
  if(pick>=0&&mouse){
-  let [x,y]=mouse;if(x>=0&&x<=960&&y>=0&&y<=600){let ok=allowed(x,y);range(x,y,TD.types[pick].range,ok);ctx.globalAlpha=ok?.85:.48;sprite(pick,x,y,75,false);ctx.globalAlpha=1}
+  const [x,y]=mouse;if(x>=0&&x<=960&&y>=0&&y<=600)aimHero(x,y)
  }
 }
 let last=0,elapsed=0,hudTime=0;
 function loop(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(!dlg.open&&!paused&&!globalThis.inCinema){
+ if(mode==='team')Team.frame(dt,now);
+ else if(!dlg.open&&!paused&&!globalThis.inCinema){
    const phase=s.phase,oldKills=s.kills,hp=s.lives;
    TD.step(s,dt*speed);credit();if(mode==='training')trainingTick();if(mode==='sandbox')s.coins=999999;
    if(s.kills!==oldKills&&now-lastAudio>70){sound(550+Math.random()*250,.07,.025,'triangle');lastAudio=now}

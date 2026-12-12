@@ -8,9 +8,9 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 
 1. Choose **Campaign**. Enter a made-up nickname of 1–10 letters or numbers. Leave out names, schools and contact details.
 2. Choose **Cloud save** for a private recovery code. Ask a grown-up to keep the nickname and code together somewhere safe. The game remembers them on this browser. Anyone using that browser can open the profile. **Device only** skips cloud backups.
-3. Choose Emerald Bay. Tap a hero and a plus sign near the road, then start the wave. Try Ember near a bend and add Frost to slow the crowd.
+3. Choose Emerald Bay. Pick a hero to see glowing buildable ground. Tap to place, or hold and slide to preview the range before lifting your finger. Try Ember near a bend and add Frost to slow the crowd.
 4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
-5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the flag for enemy and boss tips. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
+5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse all 25 profiles under **My Kingdom → Characters**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
 ## Play your way
 
@@ -31,9 +31,17 @@ For extra protection use **Download encrypted backup** and keep the .bgtd file a
 
 ## Friends
 
-The trophy opens the leaderboard. Choose Friends, create a group and copy the group link. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
+Choose **Friends group** on Home, then **Copy group link**. If needed, create a group first. Friends open that link, choose **Join group** and pick their own nicknames. Open the trophy to see the leaderboard. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
 
 See the [service notes](server/README.md) for limits and deployment.
+
+## Team Play
+
+Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
+
+Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. All five modes have separate temporary resources. Team runs never replace solo campaigns or contribute to permanent mastery and leaderboards.
+
+When the [online match server](multiplayer/README.md) is configured, **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
 ## Development
 
@@ -45,6 +53,7 @@ Run these checks with Node.js.
 node tests/engine.cjs
 node tests/expansion.cjs
 node tests/quest.cjs
+node tests/squad.cjs
 node --test tests/scores.cjs
 ```
 
@@ -54,4 +63,6 @@ For the browser checks install Python Playwright with Chromium. Set CHROME to th
 python tests/transfer.py
 python tests/training.py
 python tests/modes.py
+python tests/team.py
+python tests/placement.py
 ```

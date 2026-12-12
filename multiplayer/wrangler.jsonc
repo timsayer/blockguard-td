@@ -1,0 +1,17 @@
+{
+  "name": "blockguard-team",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "MATCHES", "class_name": "Match" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Match"] }],
+  "ratelimits": [{
+    "name": "CONNECTIONS",
+    "namespace_id": "780341",
+    "simple": { "limit": 60, "period": 60 }
+  }]
+}

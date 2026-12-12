@@ -1,0 +1,89 @@
+// Match rules shared by the Cloudflare room and one-screen play.
+// Never accept a balance, owner, simulation or time delta from a player.
+(() => {
+ 'use strict';
+ function create(kind,map,week){
+  return {kind,map:kind==='weekly'?week%8:map,week,players:[],host:0,s:null,speed:1,paused:false,round:0};
+ }
+ function ground(s,x,y){
+  const [ex,ey]=s.path.at(-1);
+  return TD.canPlace(s,x,y)&&!(Math.abs(x-ex)<55&&y>ey-127&&y<ey+22)&&!(x<235&&y<69)&&!(x<103&&y>486)&&!(x>766&&y>515)
+ }
+ function start(r){
+  const n=r.players.length;
+  const s=r.s=TD.create(paths[r.map],0,[],r.map,r.kind==='weekly'?4:0);
+  r.paused=false;r.speed=1;r.round++;r.pool=0;
+  s.teamScale=1+.38*(n-1);
+  if(r.kind==='weekly')s.week=r.week;
+  if(r.kind==='boss')s.wave=4;
+  for(const p of r.players){
+   p.gold=r.kind==='sandbox'?999999:r.kind==='boss'?550:200;
+   p.ready=false
+  }
+  s.coins=0;
+ }
+ function act(r,id,m){
+  const p=r.players.find(x=>x.id===id),s=r.s,host=id===r.host;
+  if(!p?.online||!m)return 'Join the team first';
+  if(!s){
+   if(m.op==='ready'){p.ready=!p.ready;return}
+   if(m.op!=='start'||!host)return 'Wait for the host';
+   if(r.players.length<2||r.players.length>4||!r.players.every(x=>x.online&&(x.id===id||x.ready)))return 'Wait for everyone to get ready';
+   return start(r);
+  }
+  if(m.op==='again'&&host&&['won','lost'].includes(s.phase)){
+   if(r.kind==='campaign'&&s.phase==='won'&&r.map<8)r.map++;
+   return start(r)
+  }
+  if(m.op==='jump'&&host&&r.kind==='sandbox'&&Number.isInteger(m.wave)&&m.wave>=1&&m.wave<=100){
+   TD.sandboxWave(s,m.wave);s.coins=0;r.paused=false;return
+  }
+  if(['won','lost'].includes(s.phase))return 'Match finished';
+  if(m.op==='speed'&&host){r.speed=r.speed===1?2:1;return}
+  if(m.op==='go'&&host){
+   if(s.phase==='wave'){r.paused=!r.paused;return}
+   if(!s.towers.length)return 'Place a hero first';
+   TD.start(s);r.paused=false;return
+  }
+  if(m.op==='gift'){
+   const friend=r.players.find(x=>x.id===m.to&&x.online&&x!==p);
+   if(!friend||p.gold<50||r.kind==='sandbox')return 'Cannot send gold';
+   p.gold-=50;friend.gold+=50;return
+  }
+  // TD operates on one wallet at a time. Simulation income goes into the pool.
+  s.coins=p.gold;
+  try{
+   if(m.op==='burst')return TD.ability(s)?null:'Burst is not ready';
+   if(m.op==='place'){
+    if(s.towers.filter(t=>t.owner===id).length>=8)return 'Eight heroes each. Upgrade or sell one first.';
+    if(!Number.isInteger(m.x)||!Number.isInteger(m.y)||!ground(s,m.x,m.y))return 'Find a clear spot';
+    const tower=TD.place(s,m.hero,m.x,m.y);
+    if(!tower)return 'Check your gold and try again';
+    tower.owner=id;return
+   }
+   const t=s.towers.find(t=>t.id===m.id);
+   if(!t||t.owner!==id)return 'Only the owner can change this hero';
+   if(m.op==='sell'){TD.sell(s,t);return}
+   if(m.op==='target'){
+    const choices=['first','strong','last','near'];
+    t.target=choices[(choices.indexOf(t.target)+1)%4];return
+   }
+   if(m.op==='upgrade'&&['a','b','c','d'].includes(m.track)&&TD.upgrade(s,t,m.track))return;
+   return 'Upgrade unavailable';
+  }finally{p.gold=r.kind==='sandbox'?999999:s.coins;s.coins=0}
+ }
+ function step(r,dt){
+  const s=r.s;
+  if(!s||r.paused||s.phase!=='wave')return;
+  s.coins=0;
+  TD.step(s,dt*r.speed);
+  if(r.kind==='survival'&&s.phase==='won')s.phase='build';
+  if(r.kind==='boss'&&s.phase==='build'){s.wave+=4;s.coins+=550+30*s.wave}
+  // Divide scaled income equally. Carry the fractional remainder in hundredths.
+  const n=r.players.length;
+  r.pool+=s.coins*(100+55*(n-1));s.coins=0;
+  const share=Math.floor(r.pool/(100*n));r.pool-=share*100*n;
+  for(const p of r.players)p.gold=r.kind==='sandbox'?999999:p.gold+share
+ }
+ globalThis.Squad={create,act,step,ground}
+})();

@@ -178,3 +178,4 @@ dialog.collection{background:radial-gradient(ellipse at 40% -20%,#42669b,#243456
 @media(prefers-reduced-motion:reduce){
  .kcStage::before,.kcMythic .kcStand i,.kcStand canvas{animation:none}
 }
+.collection .kcFooter:has([data-kc=characters]){grid-template-columns:.74fr 1fr 1.12fr}

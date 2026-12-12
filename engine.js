@@ -264,7 +264,7 @@
     const chapter=[m<=2?-.10:m===8?1.25:0,.32,.39,.72,1.25][h];
     const challenge=1+world*(.05+.18*progress)+chapter*progress+
       (world&&s.difficulty===2?(.20+world*.075+h*.13)*progress**2:0);
-    const base=(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge;
+    const base=(s.teamScale||1)*(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge;
     const endless=1.085**Math.max(0,s.wave-40);
     const crown=kind==='titan'?sovereign(s,s.wave):null;
     const hp=Math.round(base*endless*(crown===8?3.75:1)*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
@@ -277,6 +277,13 @@
     if(crown!==null)Object.assign(e,{sovereign:crown,spell:2,stage:0,leak:crown===8?s.maxLives:leak});
     if(leader)Object.assign(e,{x:leader.x,y:leader.y,dist:leader.dist,angle:leader.angle,segment:leader.segment});
     s.enemies.push(e);
+  }
+  // Preview a fresh enemy with the same rules as a spawn, without changing the live queue.
+  function enemyStats(s,kind,wave=s.wave){
+    const sample={...s,wave,enemies:[]};
+    spawn(sample,kind);
+    const {maxHp,speed,leak,bounty}=sample.enemies[0];
+    return {maxHp,speed,leak,bounty};
   }
   function effect(s,kind,from,to=from,type=-1,r=0,life=0.28){
     s.effects.push({kind,x:from.x,y:from.y,tx:to.x,ty:to.y,type,age:0,life,r});
@@ -616,5 +623,5 @@
     }
     return true;
   }
-  globalThis.TD={create,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,cooldown};
+  globalThis.TD={create,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
 })();

@@ -1,0 +1,29 @@
+@media(min-aspect-ratio:1/1) and (min-height:521px){
+ .homeTiles{grid-template-columns:repeat(4,1fr);gap:.95cqw}
+ .homeTile{padding:.23em .25em .43em;font-size:2.12cqw;gap:.18em}
+ .homeTile img,.homeTile svg{width:5.2cqw;height:5.2cqw}
+ .homeTile small{font-size:1.5cqw}
+}
+.homeTile[data-do=team]{background:linear-gradient(#9956cf,#56349f);box-shadow:inset 0 .23cqw #d294fe,inset 0 -.4cqw #36256c,0 .23cqw #050f24}
+.homeTile[data-do=groupHelp]{background:linear-gradient(#237e9c,#19537c);box-shadow:inset 0 .23cqw #56bed1,inset 0 -.4cqw #113254,0 .23cqw #050f24}
+.crewArt,.teamPreview{display:flex;align-items:center;justify-content:center;margin:.35em 0 1em;overflow:hidden;border-radius:14px;position:relative;background:radial-gradient(ellipse at 50% 115%,#49d4da,#325792 59%,#132342);border:2px solid #141b3b}
+.crewArt img{width:min(27%,15dvh);margin:0 -2% -1%;transform:rotate(-9deg);filter:drop-shadow(0 .25em 0 #09173370)}
+.crewArt img:last-child{transform:rotate(9deg)}
+.crewArt img:nth-child(2){width:min(33%,18dvh);z-index:1;transform:none}
+.teamPreview img{width:100%;height:clamp(90px,21dvh,200px);object-fit:cover}
+.teamPreview h3{position:absolute;bottom:6%;border-radius:9px;padding:.25em .6em;background:#111f3ddd}
+.teamPanel label{display:block;color:#d3eaff;font-weight:bold;margin:.6em 0}
+.teamPanel label input{margin-top:.3em}
+.teamPanel select{font-size:1em;min-width:min(100%,11em)}
+.tmCode{background:#111f3d;text-align:center;margin:1em auto;border-radius:12px;padding:.65em}
+.tmCode strong{font:1.95em var(--type);display:block;letter-spacing:.13em;color:#ffdf62;margin:.2em 0;user-select:all}
+.tmCode button{margin:auto;font-size:1em}
+.teamRow{border-radius:10px;background:#142643;padding:.4em .55em;margin:.38em 0;gap:.3em;flex-wrap:wrap}
+.teamRow button{font-size:.95em;padding:.45em}
+.teamRow .price{font-size:1em}
+.playerBadge{border-radius:.4em;background:var(--pc);color:#101b35;text-shadow:none;font:1em var(--type);padding:.15em .35em;display:inline-block}
+.teamGame #auto{color:var(--pc);border:2px solid var(--pc);max-width:14cqw;text-overflow:ellipsis;overflow:hidden;display:block}
+.teamGame #hint{max-width:49%;overflow:hidden;text-overflow:ellipsis}
+.teamCalls{display:grid;grid-template-columns:1fr 1fr;gap:.4em;font-size:.85em}
+#tmWave{max-width:6em}
+@media(max-width:480px){.teamPanel #panel{padding:1em}.teamRow{font-size:.91em}.teamGame #auto{max-width:17cqw}}

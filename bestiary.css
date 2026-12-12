@@ -1,0 +1,98 @@
+#stats [data-do=waveinfo] canvas{width:1.65em;height:1.65em;display:block;transform:scale(1.15);filter:drop-shadow(0 2px #0a0c22)}
+.scoutCall{pointer-events:auto;color:#ffeb93;min-height:2.5em}
+.scoutCall canvas{width:2.55em;margin:-.45em 0 0 -.4em;filter:drop-shadow(0 .12em #14122b)}
+dialog.characterBook{width:min(96vw,850px);background:linear-gradient(145deg,#405989,#1c2e55 65%)}
+.characterBook #panel{padding:1em 1.15em}
+.characterBook .modalhead h2{font-size:1.65em}
+#cast,.castRow,.castPage,.castScene,.castInfo,.castNums,.castActions{display:grid;gap:.65em}
+#cast canvas{display:block;width:100%;filter:drop-shadow(0 .15em .07em #090f27a6)}
+.castRow{grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:.44em;justify-content:center;max-width:calc(var(--count) * 5.25em);width:100%;margin:auto}
+.castRow button{min-width:0;aspect-ratio:1;background:radial-gradient(circle at 50% 75%,color-mix(in srgb,var(--shade) 72%,#0f1b37),#111e3a 88%);border:2px solid #111d38;box-shadow:inset 0 1px #8ea7c68f,0 2px #090c23}
+.castRow button[aria-pressed=true]{border-color:#fff5b5;box-shadow:0 0 0 2px #ec9714,0 0 .75em #ffd85766}
+.castPage{grid-template-columns:.88fr 1.12fr}
+.castScene,.castInfo{border-radius:1.05em;border:2px solid #0c1832}
+.castScene{position:relative;overflow:hidden;isolation:isolate;align-content:space-evenly;justify-items:center;padding:.85em .8em;gap:.25em;box-shadow:inset 0 0 0 1px #fff6;background:radial-gradient(ellipse at 50% 48%,var(--cast),color-mix(in srgb,var(--cast) 25%,#111a39) 75%,#0b142a)}
+.castScene::before,.castScene::after{content:"";position:absolute;z-index:-1}
+.castScene::before{inset:-60%;background:repeating-conic-gradient(#fff2 0deg 9deg,transparent 9deg 22.5deg);animation:castSweep 56s linear infinite}
+.castScene::after{inset:0;background:radial-gradient(circle at 26% 25%,#fff 0 1px,transparent 2px),radial-gradient(circle at 67% 75%,#fffb 0 1px,transparent 2px);background-size:27% 35%,45% 22%}
+.castStand{width:min(16em,100%);position:relative;margin-bottom:1em}
+.castStand::before{content:"";position:absolute;width:92%;left:4%;bottom:0;height:12%;border-radius:50%;background:radial-gradient(#151e3e 20%,#39497c 60%,var(--cast) 61%,#fff9c5 67%);box-shadow:0 .32em #506294,0 .65em #1d294c,0 .86em #0b142c66}
+.castStand canvas{animation:castBounce .4s ease-out,castBreathe 2.3s ease-in-out .4s infinite alternate;transform-origin:50% 94%}
+.castQuote{position:relative;background:#fffbe8;border:2px solid #181732;border-radius:1em;box-shadow:0 .19em #1518338c;color:#152444;text-align:center;padding:.64em .86em;font:1.15em/1.15 var(--type);text-wrap:balance;max-width:100%}
+.castQuote:before{content:"";position:absolute;width:.8em;height:.8em;top:-.5em;left:calc(50% - .4em);transform:rotate(45deg);border:solid #181732;border-width:2px 0 0 2px;background:#fffbe8}
+.castInfo{background:#102241;box-shadow:inset 0 2px .35em #060a2285;padding:1.1em;align-content:center;gap:.52em}
+.castInfo h3{color:var(--cast);font-size:2.28em;text-shadow:0 .09em #080d23}
+.castInfo>span{color:#bbd7ff;font-size:.95em}
+.castNums{grid-template-columns:repeat(4,minmax(0,1fr));gap:.35em}
+.castNums>div{text-align:center;color:#cde0ff;font-size:.88em;background:#223c66;border-radius:.72em;padding:.54em 0;min-width:0;container-type:inline-size}
+.castNums b{display:block;font:min(1.62em,25cqw)/1.28 var(--type);color:#fff6ae}
+.castTip{line-height:1.32;margin:.26em 0 .4em;text-wrap:pretty}
+.castReply{background:linear-gradient(110deg,color-mix(in srgb,var(--rival) 35%,#14224a),#243967 42%);border:2px solid #6284b6;box-shadow:0 3px #070e23,inset 0 1px #9baad366;text-align:left;padding:.4em .5em .5em .2em;gap:.25em;line-height:1.2;font-size:1.38em}
+#cast .castReply canvas{width:3.35em;flex:none}
+.castReply span{flex:1;font:.69em/1.32 Nunito,Arial,sans-serif;text-shadow:none}
+.castReply b{display:block;margin-bottom:.08em;color:var(--rival);font:1.25em var(--type);text-shadow:0 .11em #080d27}
+.castActions{grid-template-columns:repeat(2,1fr)}
+.castActions button{min-height:2.45em;font-size:1.1em;border-width:2px}
+@keyframes castSweep{to{transform:rotate(360deg)}}
+@keyframes castBounce{0%{transform:translateY(-14%) rotate(-5deg)}63%{transform:scaleY(.92)}85%{transform:translateY(-3%)}}
+@keyframes castBreathe{to{transform:translateY(-2%) rotate(2deg)}}
+@media(max-width:680px){
+ .characterBook #panel{padding:.7em}
+ .castInfo{padding:.75em}
+ .castRow{gap:.32em}
+ .castScene{padding:.64em}
+ .castNums>div{font-size:.81em}
+ .castQuote{font-size:1.08em}
+ .castInfo h3{font-size:1.84em}
+ #cast .castReply canvas{width:2.65em}
+}
+@media(max-width:560px){
+ #cast,.castPage{gap:.54em}
+ #cast .choices{gap:.1em}
+ #cast .tab{font-size:.96em;min-height:2.4em;white-space:nowrap;padding:0 .22em}
+ .castRow{max-width:none;gap:.42em .3em;display:flex;flex-wrap:wrap}
+ .castRow button{width:min(16.15%,3.2em);border-radius:9px!important}
+ .castPage{grid-template-columns:1fr}
+ .castScene{grid-template-columns:.9fr 1.1fr;align-items:center;gap:.7em}
+ .castQuote{padding:.65em .55em}
+ .castQuote:before{left:-.47em;top:46%;border-width:0 0 2px 2px}
+ .castInfo{gap:.38em}
+ .castInfo h3{font-size:1.72em}
+ .castNums>div{font-size:.88em}
+ .castActions button{font-size:1em;padding:.52em .15em;min-height:2.8em}
+ .castTip{margin:.08em 0 .15em}
+}
+@media(max-height:510px) and (min-width:561px){
+ .characterBook #panel{padding:.38em .68em}
+ .characterBook .modalhead{margin-bottom:.4em;font-size:.8em}
+ .characterBook .modalhead h2{font-size:1.6em}
+ #cast,.castPage,.castInfo{gap:.32em}
+ #cast .choices{padding:.17em}
+ .castRow button{width:auto;max-width:3.85em}
+ .castRow{max-width:calc(var(--count) * 4.1em)}
+ .castStand{width:min(34dvh,85%)}
+ .castScene,.castInfo{padding:.64em}
+ .castTip{margin:.13em 0}
+ .castInfo h3{font-size:1.65em}
+ .castNums>div{padding:.29em 0}
+ .castNums b{font-size:min(1.45em,24cqw)}
+ .castActions button{min-height:2.1em}
+ .castQuote{font-size:1.06em;padding:.48em .6em}
+ #cast .castReply canvas{width:2.7em}
+ .castReply{padding:.2em .4em .27em .08em}
+}
+@media(max-height:510px) and (min-width:681px){
+ .characterBook .modalhead{margin-bottom:.8em}
+ #cast .choices{position:absolute;top:.43em;right:3.5em;width:51%;gap:.15em}
+ #cast .choices .tab{white-space:nowrap;padding:.1em .22em}
+}
+@media(max-height:650px) and (max-width:560px){
+ .castInfo,.castScene{padding:.52em}
+ .castRow button{width:min(16%,2.95em)}
+ #cast .tab{min-height:1.95em;font-size:.89em}
+ .castQuote{font-size:1em;padding:.5em}
+ .castInfo>span{font-size:.84em}
+}
+@media(prefers-reduced-motion:reduce){
+ .castScene::before,.castStand canvas{animation:none}
+}

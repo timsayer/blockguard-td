@@ -5,7 +5,7 @@
  let controller;
  const lessons={
   hero:[1,'hero0','I’m Frost! Stop the monsters before they reach the castle. Tap <b>Ember</b> to hire a hero.'],
-  place:[2,'spot','Tap the glowing <b>+</b> by the bend. Ember can guard both sides of the corner.'],
+  place:[2,'spot','Tap this <b>+</b> to guard the bend. After training, try anywhere that glows!'],
   start:[3,'go','Monsters follow the path. Heroes fire on their own. Tap <b>Start wave</b>!'],
   incoming:[4,'','Here they come! Watch Ember fire when they get close.'],
   burst:[4,'nova','I’ve paused the battle. Tap <b>Burst</b> to hurt and stun every monster on the path.'],
