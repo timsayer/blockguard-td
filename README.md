@@ -41,7 +41,7 @@ Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured p
 
 Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. All five modes have separate temporary resources. Team runs never replace solo campaigns or contribute to permanent mastery and leaderboards.
 
-When the [online match server](multiplayer/README.md) is configured, **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
+For [online play](multiplayer/README.md), **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
 ## Development
 
