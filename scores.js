@@ -127,10 +127,24 @@
     write('room', '');
     if (location.hash.startsWith('#room=')) clearHash();
   }
-  async function sync(row) {
+  function identity(name) {
+    const key=room();
+    if(!key||!validName(name))return null;
+    const slot='player.'+key+'.'+name.toLowerCase();
+    let secret=read(slot);
+    if(!isToken(secret)){secret=token();write(slot,secret)}
+    return {key,secret};
+  }
+  function recover(name, proof) {
+    if(!proof||!validName(name)||!isToken(proof.key)||!isToken(proof.secret))return;
+    write('player.'+proof.key+'.'+name.toLowerCase(),proof.secret);
+    if(!room())write('room',proof.key);
+  }
+  let cards=[];
+  async function sync(row,hero) {
     const key = room();
     if (!key) throw new Error('Join a room first.');
-    const request = {room: key, version: 2};
+    const request = {room: key, version: 3};
     if (row !== undefined) {
       const r = clean(row);
       if (!r) throw new Error('Invalid result.');
@@ -142,6 +156,7 @@
       }
       if (!saved) throw new Error('Enable browser storage to post scores.');
       request.row = r;
+      if(hero)request.hero=hero;
       request.secret = secret;
     }
     const controller = new AbortController();
@@ -166,10 +181,11 @@
     }
     if (room() !== key) throw new Error('The room changed. Refresh the board.');
     write('room', key);
+    cards=Array.isArray(reply.heroes)?reply.heroes.filter(h=>h&&validName(h.name)&&Array.isArray(h.levels)&&Array.isArray(h.gear)):[];
     return reply.rows.map(clean).sort(order);
   }
   globalThis.Scores = Object.freeze({
-    validName, list, record, share, preview, merge: text => update(preview(text)),
+    identity, recover, get cards(){return cards}, validName, list, record, share, preview, merge: text => update(preview(text)),
     clearHash, live, room, invite, leave, sync, get saved() { return saved; }
   });
 })();

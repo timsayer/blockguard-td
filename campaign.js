@@ -17,7 +17,7 @@ const terrainTips=[
  'Cover the inner loops before guarding the last bend.'
 ];
 const chapterId=(m,h)=>m+8*h;
-const slot=(m,d,h)=>chapterId(m,h)+':'+d;
+const slot=(m,d,h)=>h===4?'weekly':m===8?'fortress':chapterId(m,h)+':'+d;
 const slotNow=()=>slot(map,level,chapter);
 const earned=w=>Number(w>=10)+Number(w>=25)+Number(w>=40);
 // Keep stars across replays, even if a shorter run scores more points.
@@ -45,24 +45,24 @@ function maps(m=map,d=level,h=chapter){
  const old=player.runs[slot(m,d,h)];
  const next=old&&old.phase!=='lost'&&(old.towers.length||old.wave);
  const tabs=chapters.map((name,i)=>btn('chapter'+i,name,h===i?'tab current':'tab')).join('');
- const cards=realms.map((name,i)=>{
+ const cards=realms.slice(0,8).map((name,i)=>{
   let key=slot(i,d,h),run=player.runs[key],best=bestWave(key);
-  const status=run?.phase==='wave'?'Wave '+run.wave:run?.phase==='lost'?'Retry':run?.phase==='won'?'Cleared':run?.wave?'Wave '+(run.wave+1):'Play';
+  const status=!freeOpen(i,d,h)?'Locked':run?.phase==='wave'?'Wave '+run.wave:run?.phase==='lost'?'Retry':run?.phase==='won'?'Cleared':run?.wave?'Wave '+(run.wave+1):'Play';
   const stars=[10,25,40].map(n=>'<i class="'+(best>=n?'lit':'')+'">'+icon('star')+'</i>').join('');
   return btn('map'+i,'<div class="view"><img src="'+miniature(i)+'" alt=""><b>'+(i+1)+'</b></div><div>'+name+'</div><div class="row progress"><span>'+status+'</span><div class="medals">'+stars+'</div></div>',i===m?'picked':'')
  }).join('');
  const diff=modes.map((x,i)=>btn('mode'+i,x,'tab '+(d===i?'current':''))).join('');
- show('Campaign','<section class="atlas">'+milestoneStrip()+'<div class="choices">'+tabs+'</div><p class="tip">'+chapterTips[h]+'</p><div class="maps">'+cards+'</div>'+
- '<div class="levelrow"><div class="choices">'+diff+'</div><div class="flex">'+(next?btn('load','Continue','green'):'')+btn('restart',next?'Restart':'Play '+realms[m],next?'blue':'green')+'</div></div>'+
+ show('Free Play','<section class="atlas">'+milestoneStrip()+'<div class="choices">'+tabs+'</div><p class="tip">'+chapterTips[h]+'</p><div class="maps">'+cards+'</div>'+
+ '<div class="levelrow"><div class="choices">'+diff+'</div><div class="flex">'+(next?btn('load','Continue','green'):'')+(freeOpen(m,d,h)?btn('restart',next?'Restart':'Play '+realms[m],next?'blue':'green'):btn('restart','See how to unlock','blue'))+'</div></div>'+
  '<div class="advice">'+[25,18,10][d]+' lives · '+terrainTips[m]+'</div></section>','wide');
 }
 function nextChallenge(){
  for(let i=1;i<=96;i++){
   const id=(map+chapter*8+level*32+i)%96;
   const m=id%8,d=Math.floor(id/32),h=Math.floor(id/8)%4;
-  if(bestWave(slot(m,d,h))<40)return maps(m,d,h);
+  if(freeOpen(m,d,h)&&bestWave(slot(m,d,h))<40)return maps(m,d,h);
  }
- maps()
+ maps(0,0,0)
 }
 const gearRankThresholds=[0,10,35,80,150,250];
 function gearInfo(i,k){
@@ -85,7 +85,7 @@ const gearIconCache={};
 function portrait(i,k='',tier=0){
  if(!k)return portraits[i];
  let id=i+k+tier;
- return gearIconCache[id]??=figure(i,0,k,tier).toDataURL()
+ return gearIconCache[id]??=figure(i,0,k,tier,transient()||chapter===4?0:rank(player.xp[i])).toDataURL()
 }
 function weaponBook(i,previewOnly=false){
  const t=previewOnly?null:selected;
@@ -103,11 +103,11 @@ function weaponBook(i,previewOnly=false){
   '<button class="green" data-do="gear'+k+'" '+(s.coins<cost?'disabled':'')+'>'+(tier?'Upgrade to '+(tier+1):'Equip')+' '+cash(cost)+'</button>';
   return '<article class="branch '+(locked?'other':'')+'"><div class="weaponTitle"><img src="'+portrait(i,k,5)+'" alt=""><div>'+TD.weapons[i][n]+'<small>Mastery '+info.rank+'/5</small></div></div>'+list+action+'</article>'
  }).join('');
- show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
+ show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(transient()||chapter===4?'Practice and Weekly battles do not count towards mastery. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
 }
 function equip(k){
  if(!selected||!TD.upgrade(s,selected,k))return;
- selected.gearBonus=gearInfo(selected.type,k).rank;
+ selected.gearBonus=transient()||chapter===4?0:gearInfo(selected.type,k).rank;
  sound(960,.2);closePanel();shop();save();
  toast(TD.weapons[selected.type][k==='c'?0:1]+' · Tier '+selected[k])
 }
@@ -129,5 +129,5 @@ function guide(){
  };
  const n=s.wave+Number(s.phase==='build'),w=TD.preview(n,s);
  const entries=Object.entries(info).sort(([a],[b])=>Number(w.kinds.includes(b))-Number(w.kinds.includes(a)));
- show('Wave '+n+' · '+w.count+' enemies','<div class="enemies">'+entries.map(([k,v])=>'<div class="flex block"><img class="mini" alt="" src="'+figure(k).toDataURL()+'"><div><h3>'+k[0].toUpperCase()+k.slice(1)+(w.kinds.includes(k)?' • This wave':'')+'</h3>'+v+'</div></div>').join('')+'</div>'+btn('close','Got it','green'),'wide')
+ show('Wave '+n+' · '+w.count+' enemies',(w.sovereign!=null?'<div class="flex block"><img class="mini" src="'+Cinema.boss(w.sovereign).toDataURL()+'"><div><h3>'+Cinema.names[w.sovereign]+'</h3>'+TD.bossTips[w.sovereign]+'</div></div>':'')+'<div class="enemies">'+entries.map(([k,v])=>'<div class="flex block"><img class="mini" alt="" src="'+figure(k).toDataURL()+'"><div><h3>'+k[0].toUpperCase()+k.slice(1)+(w.kinds.includes(k)?' • This wave':'')+'</h3>'+v+'</div></div>').join('')+'</div>'+btn('close','Got it','green'),'wide')
 }

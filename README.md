@@ -1,42 +1,57 @@
-# Blockguard TD
+# Blockguard TD · The Eight Kingdoms
 
-A browser tower defence game with six original voxel heroes. [Play on GitHub Pages](https://timsayer.github.io/blockguard-td/). Open **Maps** to choose a route, battle type and difficulty. All 96 challenges are available from the start.
+[Play the game](https://timsayer.github.io/blockguard-td/)
 
-## Campaign
+Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided battles with Frost.
 
-- Start on Emerald Bay, Frostfall or Lava Reach. Cactus Canyon, Blossom Bend, Moss Temple, Moon Marsh and Clockwork Keep have longer roads with crossings. Follow the gold trail to see the order of the turns.
-- In **Classic**, fight a boss every fifth wave. **Rush** sends fast packs and sprinting Dashers. **Siege** adds armoured convoys and double bosses from wave 10. **Eclipse** sends elite packs and twin Titans from wave 30.
-- Each map and battle type has Easy, Normal and Hard challenges. Earn stars for clearing waves 10, 25 and 40. Collect 288 stars to complete the campaign. After wave 40 you can keep playing in endless mode.
-- The automated playthrough in `tests/expansion.cjs` took about 49.8 hours of simulated combat across the 96 wins at 1× speed, about 18 to 43 minutes each. It tries several strategies and counts only winning runs. Your time depends on tactics, game speed, building time and retries.
+## Start an adventure
 
-## Play
+1. Choose **Campaign**. Enter a made-up nickname of 1–10 letters or numbers. Leave out names, schools and contact details.
+2. Choose **Cloud save** for a private recovery code. Ask a grown-up to keep the nickname and code together somewhere safe. The game remembers them on this browser. Anyone using that browser can open the profile. **Device only** skips cloud backups.
+3. Choose Emerald Bay. Tap a hero and a plus sign near the road, then start the wave. Try Ember near a bend and add Frost to slow the crowd.
+4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
+5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the flag for enemy and boss tips. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
-- Pick a hero and tap a plus sign or a clearing near the road. Dragging works too. Start with Ember and Frost near a bend.
-- Choose **Start wave** and pick a made-up nickname. Use 1–10 letters or numbers. Leave out names, schools and contact details.
-- Tap a placed hero to spend gold on five Power and five Skill upgrades. Tap **Choose weapon** to compare the two five-tier paths. Each placed hero can take one path. Place two copies to use both. For example, Ember can focus on a single enemy with Sun lance or hit a group with Fireflies. Change their aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
-- Use **Burst** to stun enemies. It recharges over 45 seconds of combat. Tap the flag for an enemy guide.
-- **Auto** starts the next wave after a short break. The speed button cycles through 1×, 2× and 3×. The game pauses when the browser tab loses visibility.
-- On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
-- Earn mastery XP for each type of hero you use. Each rank adds 1% damage to future runs. The maximum is rank 30 per type. Each of the 12 weapon paths also earns a rank after 10, 35, 80, 150 and 250 waves with that weapon equipped. Each permanent rank adds 2% damage when equipped. Duplicates count once per wave. Check **Mastery** for progress.
+## Play your way
 
-## Saves and friends
+- **Campaign** uses Classic Easy saves. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
+- **Free Play** offers Classic, Rush, Siege and Eclipse on each of the eight main maps at Easy, Normal and Hard. Earn stars on waves 10, 25 and 40. All 96 challenges together have 288 stars. Existing games are preserved. The simulator measured about 49.8 hours of winning runs at 1× across these challenges, excluding building time, retries, the extra fortress and endless waves. The main story covers a subset of these challenges.
+- **Sandbox** has unlimited spending and a wave selector from 1 to 100. All maps are open. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
+- **Endless** continues with your team after wave 40. Restarting a challenge replaces that run. Your best score, levels and stars survive.
+- **Weekly** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
+- **My Kingdom** shows armour, equipment, 12 achievements and six hero levels. Each hero rank up to 30 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
 
-Each nickname has a separate save for each combination of map, battle type and difficulty. Progress, nicknames, mastery and lifetime stats are kept in this browser. Use the same device and browser each time. Clearing site data deletes these saves. This is a local profile, with no password or account recovery. Use one tab per device.
+## Moving to a new device
 
-The trophy opens the leaderboard. Scores are ranked separately for each challenge. **Overall** adds up each player’s best score in every challenge. A snapshot link lets friends add high scores to their board. If live rooms are enabled, choose **Friends → Create group → Copy group link** and share only with trusted people. Anyone who receives the group link can join and see scores. Score links never contain saved games. The game calculates scores locally for friendly competition.
+Use **Save & restore** on the original device. Existing players can choose **Get my code**. Wait for **Cloud saved** before closing. Open **Restore game** on the next device, enter the nickname and private code, check the preview and select **Load this save**. No email is required. Play on one device and in one tab at a time. If you see a conflict, download a backup of the local game before loading the latest copy. The game keeps the most recent previous local profile when replacing a nickname.
 
-See the [score service notes](server/README.md) for privacy, deployment and storage limits.
+Local saves are frequent during battle. Cloud saves happen at important actions and wave boundaries, or on **Save now**. A dropped connection can leave the cloud copy behind. Clearing site data removes local saves. Private browsing can discard them on exit. Losing both the code and the original browser means losing access to the cloud copy. There is no email reset.
+
+For extra protection use **Download encrypted backup** and keep the .bgtd file and code safe. Choose **Use a downloaded backup** in Restore game. A current secure browser with Web Crypto and Compression Streams is required for cloud saving. Device-only games still work when the optional service is disabled.
+
+## Friends
+
+The trophy opens the leaderboard. Choose Friends, create a group and copy the group link. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
+
+See the [service notes](server/README.md) for limits and deployment.
 
 ## Development
 
-This is a buildless static game with no package installation. Open index.html or serve the directory with a local web server. For GitHub Pages, publish the root of main. The optional scoreboard endpoint is set in config.js. All map and character art is drawn in the browser. The fonts Lilita One and Nunito are bundled with their [licences](FONT-LICENCES.txt).
+This is a static game. Serve the root of main on GitHub Pages or use a local web server. Artwork and animated scenes are drawn in the browser. Lilita One and Nunito are bundled with [licences](FONT-LICENCES.txt). The [simulation guide](API.md) covers the engine. Keep the existing map and challenge IDs stable when extending the game.
 
 Run these checks with Node.js.
 
 ```sh
 node tests/engine.cjs
 node tests/expansion.cjs
+node tests/quest.cjs
 node --test tests/scores.cjs
 ```
 
-The [simulation guide](API.md) covers the game state and upgrade API.
+For the browser checks install Python Playwright with Chromium. Set CHROME to the browser executable if needed. Tests use synthetic profiles and the local in-memory Apps Script fixture.
+
+```sh
+python tests/transfer.py
+python tests/training.py
+python tests/modes.py
+```

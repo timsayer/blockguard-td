@@ -1,0 +1,180 @@
+/* Hero collection */
+dialog.collection{background:radial-gradient(ellipse at 40% -20%,#42669b,#243456 72%);width:min(96vw,884px)}
+.collection #panel{padding:1em 1.15em}
+.collection .modalhead{margin-bottom:.62em}
+.collection .modalhead h2{font-size:1.72em;overflow-wrap:anywhere}
+#kcRoot{display:grid;gap:.7em}
+.kcStats,.kcSquad,.kcStage,.kcHeroView,.kcFooter,.kcAbout,.kcAbout .kcEquip,.kcGear,.kcGear>div,.kcPips,.kcMeasure,.kcAwards,.kcWardrobe{display:grid}
+.kcStats{background:#101f3d;padding:.65em .2em;border-radius:.75em;grid-template-columns:1fr 1.06fr 1fr 1.23fr;box-shadow:inset 0 2px 4px #0005}
+.kcStats span,.kcHeroName,.kcXp,.kcAward{display:flex;align-items:center}
+.kcStats span{justify-content:center;gap:.35em;font:1em var(--type);border-left:1px solid #304263;white-space:nowrap}
+.kcStats span:first-child{border-left:none}
+.kcStats svg{width:1.12em;height:1.12em}
+.kcStats b,.kcHeroName span,.kcNote,.kcAward span{color:#c6dafa}
+.kcStats b{font:.82em Nunito}
+.kcTabs .tab{min-height:2.1em}
+.kcSquad{grid-template-columns:repeat(6,minmax(0,1fr));gap:.5em}
+.kcTile,.kcStage,.kcWardrobe article{
+ --deep:color-mix(in srgb,var(--hero),#08173b 80%);
+ border:2px solid #0d1731;box-shadow:inset 0 0 0 1px #bce5ff69,0 2px #10172c;
+ background:radial-gradient(ellipse at 48% 40%,var(--hero),var(--deep) 80%);
+ position:relative;isolation:isolate;overflow:hidden
+}
+.kcTile{display:grid;justify-items:center;align-content:start;gap:0;min-height:6.46em}
+.kcTile::before,.kcStage::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg,#fff2 0deg 11deg,transparent 12deg 24deg);z-index:-1}
+.kcTile[aria-pressed=true]{border-color:#ffeb91;box-shadow:0 0 0 2px #ffb629,inset 0 0 0 1px #a26404,0 0 .85em #ffb7175e}
+.kcPortrait{width:100%;aspect-ratio:1;display:block;filter:drop-shadow(0 .14em .04em #120f33aa)}
+.kcTile canvas{width:4.9em;margin-top:.04em}
+.kcTile span:not(.kcCrown){display:flex;align-items:center;justify-content:center;position:absolute;bottom:0;left:0;right:0;gap:.38em;background:#0a1431ef;font-size:1.03em;line-height:1.7}
+.kcTile small{color:#b9d6ff;font-size:.78em}
+.kcCrown{position:absolute;top:.09em;right:.12em;transform:rotate(13deg);filter:drop-shadow(0 2px #482231) drop-shadow(0 0 3px #0006);z-index:1}
+.kcCrown svg{width:1.35em;height:1.35em}
+.kcHeroView{grid-template-columns:.85fr 1.15fr;gap:.65em}
+.kcStage,.kcAbout,.kcAward,.kcWardrobe article{border-radius:.92em}
+.kcStage{grid-template-columns:1fr;justify-items:stretch;align-items:center;background:radial-gradient(ellipse at 50% 62%,var(--hero),var(--deep) 80%)}
+.kcVisiting .kcStage{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kcStage::before{inset:-66%;animation:kcSpin 50s linear infinite;background:repeating-conic-gradient(from 0deg,#fff1 0deg 11deg,transparent 12deg 26deg)}
+.kcStage::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 25% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 35% 80%,#fff8 0 1px,transparent 2px);background-size:21% 33%,39% 43%;z-index:-1}
+.kcPedestal{display:grid;justify-items:center;position:relative;gap:.4em;padding:.4em 0}
+.kcStand{width:min(90%,11.4em);position:relative;margin-bottom:.52em}
+.kcStand::before{content:"";position:absolute;width:105%;left:-2.5%;bottom:0;height:12%;background:radial-gradient(#413256 25%,#554f86 63%,#cbdcf5 65%);border-radius:50%;box-shadow:0 .24em #5676c0,0 .5em #162549,0 .6em #07193680}
+.kcStand canvas{animation:kcIdle 2.85s ease-in-out infinite alternate;transform-origin:50% 93%}
+.kcWho,.kcPedestal small{font:1.1em var(--type);text-align:center;text-shadow:0 2px #071936aa}
+.kcVisiting .kcPedestal,.kcMeasure{container-type:inline-size;min-width:0}
+.kcVisiting .kcWho{font-size:min(1.04em,9.4cqw)}
+.kcComparison .kcMeasure:first-child b{font-size:min(1em,3.7cqw)}
+.kcPedestal small{font-size:.99em;color:#fff2b4;padding:.15em .7em;background:#0a142e99;border-radius:.6em}
+.kcMythic .kcStand i{position:absolute;left:4%;top:40%;color:#fffb9d;font:1.4em var(--type);animation:kcGlow 2.1s ease-in-out infinite;text-shadow:0 0 .36em currentColor}
+.kcMythic .kcStand i:nth-of-type(2){left:90%;top:27%;color:#f4b7ff;animation-delay:-1s}
+.kcMythic .kcStand i:nth-of-type(3){left:83%;top:74%;color:#aeffff;animation-delay:-.4s}
+@keyframes kcSpin{to{transform:rotate(360deg)}}
+@keyframes kcIdle{to{transform:rotate(-2.2deg) translateY(-2%)}}
+@keyframes kcGlow{0%{transform:translateY(80%) scale(.2) rotate(20deg);opacity:0}45%{transform:scale(1.2);opacity:1}100%{transform:translateY(-80%) scale(.2) rotate(-20deg);opacity:0}}
+.kcAbout{background:#0f2040;padding:.86em 1em;align-content:space-between;gap:.39em;box-shadow:inset 0 1px 4px #0006}
+.kcHeroName,.kcXp{justify-content:space-between;gap:.35em}
+.kcHeroName h3{font-size:1.73em;color:var(--hero)}
+.kcHeroName span{font-size:.92em}
+.kcXp{margin-top:.25em;font:1.02em var(--type)}
+.kcXp span:first-child{color:#ffdc58}
+.kcXp span:last-child{font:.83em Nunito;color:#ccddf6}
+.kcAbout .bar{margin:0;background:#344e7d}
+.kcAbout .bar i{background:linear-gradient(#dfff76,#6cd437)}
+.kcNote{font-size:.8em}
+.kcGear{gap:.4em;margin:.4em 0}
+.kcGear>div{grid-template-columns:1fr .75fr 2.4em;gap:.6em;align-items:center;font:1em var(--type)}
+.kcGear b{justify-self:end;color:#ffde77}
+.kcPips{grid-template-columns:repeat(5,1fr);gap:.16em}
+.kcPips i{height:.58em;border-radius:.14em;background:#304777}
+.kcPips i.lit{background:linear-gradient(#fff297,#f9ad15)}
+.kcEquip,.kcFooter{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+.collection .kcFooter button,.kcEquip button{font-size:1.02em;padding:.5em .2em;min-height:2.55em;border-width:2px}
+.kcChosen{background:#584832;color:#ffef91;border:2px solid #bf9348}
+.kcComparison{display:grid;gap:.28em}
+.kcMeasure{grid-template-columns:1.15fr 1fr 1fr;align-items:center;padding:.48em .55em;gap:.25em;background:#243c66;border-radius:.5em;text-align:center;font:1em var(--type)}
+.kcMeasure:first-child{background:none;color:#ffdd76;font-size:.91em}
+.kcMeasure span{text-align:left}
+.kcMeasure b{overflow-wrap:anywhere}
+.kcMeasure b:last-child{color:#80e6ff}
+.kcWardrobe{grid-template-columns:repeat(7,minmax(0,1fr));gap:.45em}
+.kcWardrobe article{padding:.5em 0 .7em;text-align:center;background:#152442}
+.kcWardrobe .earned{background:radial-gradient(ellipse at 48% 40%,var(--hero),var(--deep) 80%);border:2px solid #ffd962}
+.kcWardrobe canvas{margin:0 auto .5em;width:98%}
+.kcWardrobe h3{font-size:1em;color:white}
+.kcWardrobe span{font-size:.85em;color:#c3dbfb}
+.kcWardrobe .earned span{color:#fff38c}
+.kcTip{font-size:.94em;color:#d4e7ff;text-align:center;padding:.5em}
+.kcAwards{grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
+.kcAward{background:#14284a;border:2px solid #102141;padding:.66em .55em;gap:.5em;line-height:1.16}
+.kcAward.earned{background:linear-gradient(115deg,#2c436d,#203255);border-color:#ffdf67}
+.kcAward h3{font-size:1.02em;color:#d9ebff}
+.kcAward.earned h3,.kcAward.earned small{color:#ffdf67}
+.kcAward span,.kcAward small{display:block;font-size:.78em;margin-top:.28em}
+.kcAward small{font: .85em var(--type)}
+.kcMedallion{position:relative;flex:none;width:2.8em;height:2.8em;border-radius:50%;display:grid;place-items:center;box-shadow:0 .2em #ac7324,inset 0 0 0 .16em #fff5a3,inset 0 0 0 .28em #edb237;background:radial-gradient(var(--badge),#342347 83%);transform:rotate(-7deg)}
+.kcMedallion svg{width:58%;height:58%;filter:drop-shadow(0 2px 0 #0004)}
+.kcAward:not(.earned) .kcMedallion{filter:grayscale(.95);opacity:.48}
+@media(max-width:760px){
+ .collection #panel{padding:.73em}
+ .kcTile span:not(.kcCrown){font-size:.93em}
+ .kcStats b{display:none}
+ .kcStats span:last-child{grid-column:auto}
+ .kcStats span{font-size:.92em}
+ .kcStats span:last-child svg{color:#f4beff}
+ .kcSquad{gap:.35em}
+ .kcTile canvas{width:4.5em}
+ .kcTile{min-height:6em}
+ .kcWardrobe{grid-template-columns:repeat(4,1fr)}
+ .kcAwards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kcVisiting .kcPedestal small{font-size:.88em}
+ .kcMeasure{padding:.55em .35em;font-size:.91em}
+}
+@media(max-width:560px){
+ #kcRoot{gap:.6em}
+ .collection .modalhead h2{font-size:1.55em}
+ .kcStats{grid-template-columns:1fr 1fr;gap:.6em 0}
+ .kcStats span:nth-child(3){border-left:none}
+ .kcStats b{display:inline}
+ .kcSquad{grid-template-columns:repeat(3,minmax(0,1fr));gap:.48em}
+ .kcTile{display:flex;align-items:center;justify-content:center;min-height:4.45em}
+ .kcTile canvas{width:50%;margin:-.28em 0 0 -.25em}
+ .kcTile span:not(.kcCrown){display:grid;position:static;background:transparent;gap:.28em;line-height:1.05;text-align:left;font-size:.99em;text-shadow:0 .11em .03em #07152c}
+ .kcTile small{font-size:.9em;color:#fff8b5}
+ .kcCrown{top:0;left:.15em;right:auto;font-size:.8em;transform:rotate(-16deg)}
+ .kcHeroView{grid-template-columns:1fr;gap:.5em}
+ .kcAbout{padding:.66em .9em}
+ .kcHeroView:not(.kcVisiting) .kcPedestal{display:flex;justify-content:space-evenly;align-items:center;padding:.5em}
+ .kcHeroView:not(.kcVisiting) .kcWho{display:none}
+ .kcHeroView:not(.kcVisiting) .kcPedestal small{font-size:1.05em}
+ .kcStand{width:min(45%,8.6em)}
+ .kcVisiting .kcStand{width:7em}
+ .kcHeroName h3{font-size:1.48em}
+ .kcXp{margin-top:.05em}
+ .kcMeasure{font-size:.98em}
+ .kcAbout .kcEquip button,.collection .kcFooter button{min-height:2.85em}
+ .kcAward{padding:.58em .44em;align-items:flex-start;flex-direction:column}
+ .kcAward span{font-size:.88em}
+ .kcAward h3{font-size:1.11em}
+ .kcMedallion{width:2.3em;height:2.3em}
+ .kcWardrobe{gap:.32em}
+ .kcWardrobe h3{font-size:.94em}
+ .kcWardrobe span{font-size:.82em}
+}
+@media(max-width:360px){
+ .kcTile span:not(.kcCrown){font-size:.91em}
+ .kcTile{min-height:4em}
+ .kcStats span{font-size:.84em}
+ .kcTabs .tab{font-size:.94em}
+ .kcEquip button{font-size:.96em}
+ .kcWardrobe h3{font-size:.81em}
+ .kcWardrobe span{font-size:.75em}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .collection #panel{padding:.45em .7em}
+ #kcRoot{gap:.5em}
+ .collection .modalhead{font-size:.78em;margin-bottom:.46em}
+ .collection .kcStats{position:absolute;top:.68em;right:4.25em;gap:0;padding:.42em .4em;font-size:.85em}
+ .kcStats span{padding:0 .55em}
+ .kcStats b{display:none}
+ .kcTile{display:flex;min-height:3.65em}
+ .kcTile canvas{width:44%}
+ .kcTile span:not(.kcCrown){position:static;display:grid;font-size:.92em;line-height:1;background:none;gap:.25em}
+ .kcTile small{color:#fff89d}
+ .kcCrown{left:.06em;right:auto;font-size:.74em}
+ .kcAbout{padding:.48em .72em;gap:.27em}
+ .kcXp,.kcGear{margin:.1em 0}
+ .kcHeroName h3{font-size:1.4em}
+ .kcMeasure{padding:.39em .46em}
+ .kcStand{width:8.75em}
+ .kcVisiting .kcStand{width:min(9em,92%)}
+ .kcHeroView{grid-template-columns:.8fr 1.2fr}
+ .kcWardrobe{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .kcTip{padding:.1em}
+ .kcFooter button,.kcEquip button{min-height:2.25em!important}
+ .kcAwards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:690px) and (orientation:landscape){
+ .collection .kcStats{position:static;font-size:.93em}
+}
+@media(prefers-reduced-motion:reduce){
+ .kcStage::before,.kcMythic .kcStand i,.kcStand canvas{animation:none}
+}

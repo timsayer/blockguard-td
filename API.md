@@ -27,3 +27,9 @@ TD.step(s, 1 / 60)
 - `TD.next(t,track)` returns name, desc and cost, or null at tier 5. Pass `'a'` for power or `'b'` for reach, speed and special effects. Pass `'c'` or `'d'` for the two weapon paths in `TD.weapons[t.type]`. Purchasing a weapon locks out the other path on that tower. The profile supplies `t.gearBonus` from 0 to 5 for an extra 2% damage per rank. `TD.upgrade(s,t,track)` purchases the next tier. `TD.sell(s,t)` returns `TD.refund(t)` coins to the account. Actions report success as booleans unless specified otherwise.
 - `s.towers` includes id, type, x, y, a, b, c, d, gearBonus, angle, cost, damage dealt, kills and target. `s.enemies` includes id, kind, x, y, angle, hp, maxHp, dist and remaining slow, poison and stun seconds. Kinds are grunt, swift, tank, shield, healer, dasher, ward, wisp, boss and titan.
 - Draw `s.effects` using kind, x, y, tx, ty, type, age, life and r. Effects include shot, blast, pop, leak, nova and heal. Type −1 denotes a neutral effect.
+
+## The Eight Kingdoms
+
+The first eight maps and four chapters retain their existing numbers. Map 8 is the finale and has the unique local slot `fortress`. It is excluded from the original 96 challenge rows. Weekly runs use `weekly`, chapter 4, normal difficulty and an integer `s.week` set before previewing or starting. They finish on wave 20. `TD.sandboxWave(s, n)` selects a practice wave between 1 and 100 on a Classic run. Training, weekly and sandbox are excluded from permanent mastery.
+
+At wave 40 of Classic, check `e.sovereign != null` to draw a kingdom boss with `Cinema.boss(e.sovereign)`. Index zero is valid. The trainer, world map, cinematics, collection and leaderboard have separate scripts and styles. For future expansions allocate fresh slots rather than changing the eight-map stride of shared results.

@@ -1,4 +1,4 @@
-/* Eight hand-drawn battlefields. Rasterise once on map change or resize. */
+/* Nine hand-drawn battlefields. Rasterise once on map change or resize. */
 ;(() => {
   globalThis.sites = [
     [[130,267],[296,194],[305,355],[519,473],[529,229],[633,365],[805,290],[689,500]],
@@ -8,7 +8,8 @@
     [[165,193],[171,375],[308,282],[266,516],[388,138],[506,138],[575,300],[673,191],[669,536],[817,297],[806,462]],
     [[94,177],[222,177],[220,343],[93,347],[383,180],[406,303],[423,431],[604,176],[610,306],[611,423],[786,445],[857,313]],
     [[92,153],[222,161],[220,305],[320,397],[320,291],[453,155],[449,460],[595,289],[638,410],[700,162],[758,284],[788,457]],
-    [[98,202],[233,196],[246,339],[395,194],[412,323],[390,437],[561,174],[558,323],[565,467],[706,438],[716,331],[822,350]]
+    [[98,202],[233,196],[246,339],[395,194],[412,323],[390,437],[561,174],[558,323],[565,467],[706,438],[716,331],[822,350]],
+    [[211,304],[342,174],[341,304],[211,434],[341,434],[471,174],[471,304],[471,434],[601,174],[601,304],[601,434],[731,174],[731,304],[731,434],[864,330]]
   ]
   globalThis.drawTerrain = function(c,m,path) {
     c.save()
@@ -59,9 +60,17 @@
         grass:['#2a364d','#42617f','#7987a2','#b4dcf8'],
         roof:['#704026','#c7661c','#ffe360','#4c2515'],
         water:'M-5 418 Q78 404 89 507 Q120 601 256 620 H-5Z M960 424 Q814 514 744 487 Q632 526 680 608 L979 610 Z'
+      },
+      {
+        turf:['#101334','#332956','#46316b','#332355','#121636'],
+        road:['#170c2b','#1e1036','#f75873','#733763','#351839','#90436c','#ad6092','#ca8397','#e8b4bb','#fff9c080'],
+        tree:['#0c0b27','#201c40','#483167','#6d4a85','#c9a9ec'],
+        grass:['#382042','#170c30','#7c3870','#eb7a71'],
+        roof:['#1c54c0','#258dff','#a9ffff','#311475'],
+        water:'M-50 435 L25 440 42 481 91 495 100 544 177 553 216 632 H-50 Z M1051 408 L927 410 896 450 824 452 800 496 768 506 718 540 708 598 657 640 H1051Z M-60 -40 L958 -50 967 69 764 37 599 77 451 42 355 73 254 34 210 74 60 55 -50 103Z'
       }
     ][m-3]
-    const mode=(a,b,d)=>[a,b,d][[0,1,2,0,0,0,1,0][m]]
+    const mode=(a,b,d)=>[a,b,d][[0,1,2,0,0,0,1,0,2][m]]
     const shade=theme?.tree[0] || mode('#225e46','#498bb1','#21132d')
     const g=(x,y,X,Y,...cols)=>{
       const p=c.createLinearGradient(x,y,X,Y)
@@ -124,6 +133,20 @@
       at(x,y,rng(.25,1.7),()=>{
         svg('M-31 3 Q-37 -6 -15 -7 Q-7 -16 12 -10 Q24 -10 23 -4 Q39 -2 31 4 Q17 8 -1 7 Q-23 9 -31 3',rand()<.56?mode('#297b2412','#38728a11','#321b481a'):mode('#ffff9a20','#ffffff4d','#ffe49410'))
       })
+    }
+    if(m===8){
+      // Slate bricks and bright fissures around the Shadow King's keep.
+      for(let j=0;j<21;j++)for(let i=-1;i<17;i++){
+        const x=i*61+(j%2)*30.5,y=j*30
+        rect(x,y,61,30,rand()>.5?'#201b4773':'#19132c6c','#130f2c73',2,3)
+        rect(x+3,y+1,54,2,'#a493c73a')
+        if(rand()<.25)poly([x+6,y+30,x+18,y+17,x+16,y+10,x+30,y],null,'#1309288c',1.1)
+      }
+      for(let [x,y] of sites[m]){
+        oval(x,y+4,30,29,'#140e2e','#100626',2)
+        oval(x,y,30,29,'#42316c','#9766a7',2)
+        for(let k=0;k<8;k++)at(x,y,1,()=>poly([0,-23,-3,-27,0,-30,3,-27],'#f6a472'),k*Math.PI/4)
+      }
     }
     if(m===7){
       // The floor of the mechanical fortress is tiled with steel plates.
@@ -202,6 +225,10 @@
         }
       }
     }
+    if(m===8){
+      // Gemstones set in the paving mark out the way through the crossings.
+      c.save();c.setLineDash([2,20]);fill(road,null,'#ab587794',3);c.restore()
+    }
     // Inlaid brass turntables mark true junctions. Each spoke follows a road.
     if(theme){
       for(let i=1;i<path.length;i++)for(let j=i+2;j<path.length;j++){
@@ -248,7 +275,7 @@
     const transform=c.getTransform()
     for(let i=0;i<1740;i++){
       let x=rng(0,960),y=rng(0,600)
-      if(roadDist(x,y)<41||c.isPointInPath(water,...transformCoords(x,y)))continue
+      if((m===8&&sites[m].some(p=>dist([x,y],p)<32))||roadDist(x,y)<41||c.isPointInPath(water,...transformCoords(x,y)))continue
       if(i<1380) {
         let radius=rng(.6,2.9)
         oval(x,y,radius*1.4,radius*.75,rand()<.42?shade+'32':grasses[3]+'ad')
@@ -257,7 +284,7 @@
         tufts(x,y,rng(.38,1.01),rand()<.52)
       } else {
         const col=pick(mode(['#fffef8','#fffafa','#ff85d3','#ffff5d','#ffa144'],['#ffffff','#c0cafa','#a687ff'],['#ff8039','#ffbd1a','#ef59ac']))
-        if(i%3===0||snow||lava||m===7)svg('M'+x+' '+(y-5)+' q0 5 5 5 q-5 0 -5 5 q0 -5 -5 -5 q5 0 5 -5',lava?'#ffb32c':'#ffffec')
+        if(i%3===0||snow||lava||m===7||m===8)svg('M'+x+' '+(y-5)+' q0 5 5 5 q-5 0 -5 5 q0 -5 -5 -5 q5 0 5 -5',lava?'#ffb32c':'#ffffec')
         else for(let j=0;j<3;j++){
           const fx=x+rng(-7,7),fy=y+rng(-7,7)
           tufts(fx,fy+3,.75);flower(fx,fy,rng(.52,.97),col)
@@ -528,7 +555,112 @@
         for(let i=0;i<9;i++)oval(x+rng(-14,14),y-rng(0,42),rng(.65,1.7),rng(1,2.6),i%3?'#ffaf21':'#fff79b',null,null,.51)
       }
     }
-    if(theme){
+    if(m===8){
+      // The dark citadel faces the little blue castle across a lake of fire.
+      const ink='#0d0825',gold='#ffba62',ruby='#fe2359',trim='#9868ae'
+      function battlement(x,y,w,h){
+        rect(x,y,w,h,g(x,y,x+w,y,'#744774','#4b2c5c','#251a48','#160f34'),ink,2,2)
+        rect(x+1,y+2,w-2,2,trim)
+        for(let i=0;i<h/11-1;i++){
+          const row=y+10+i*11
+          poly([x+2,row,x+w-2,row],null,'#21143e',1)
+          for(let j=0;j<w-16;j+=21)poly([x+9+j+i%2*6,row,x+9+j+i%2*6,row-10],null,'#25133d',1)
+        }
+        for(let i=x;i<x+w-10;i+=16){
+          rect(i,y-6,10,10,'#5c3f77',ink,1.6)
+          rect(i+1,y-5,8,2,'#bd7c90')
+        }
+      }
+      function lancet(x,y,k){
+        at(x,y,k,()=>{
+          poly([-5,0,-5,-15,0,-21,5,-15,5,0],ink,'#905578',1.3)
+          glow(0,-9,19,'#ff3155a3','#ff0d3d00')
+          poly([-3,-2,-3,-14,0,-18,3,-14,3,-2],g(0,-18,0,-1,'#e3255f','#ff7150','#ffcb56'))
+          rect(-.8,-18,1.6,18,ink)
+        })
+      }
+      function spire(){
+        floorShadow(0,0,27)
+        battlement(-18,-54,36,54)
+        rect(-22,-60,44,11,'#492e62',ink,2)
+        rect(-20,-58,40,2,trim)
+        for(const x of [-8,8])lancet(x,-18,1)
+        rect(-21,-9,42,10,'#23163f',ink,2)
+        rect(-20,-8,39,2,trim)
+        poly([-25,-59,-11,-79,0,-115,11,-79,25,-59,0,-53],g(-25,-61,25,-61,'#322858','#7b569d','#291947','#110e2e'),ink,2.5)
+        poly([-24,-59,-11,-79,0,-114,-3,-76,-6,-63],'#b45682')
+        poly([0,-114,3,-70,11,-64,7,-79],'#422958')
+        for(let j=0;j<3;j++){
+          let z=22-6*j,a=-61-j*12
+          poly([-z,a,0,a+5-j,z,a],null,ink,3)
+          poly([-z,a-1,0,a+4-j,z,a-1],null,j?'#bc6797':gold,1.4)
+        }
+        glow(0,-112,25,'#ff1a79ae','#f52b5500')
+        poly([0,-125,-5,-114,0,-107,5,-114],ruby,ink,1.5)
+        poly([0,-122,-3,-114,0,-112],gold)
+      }
+      function stronghold(){
+        floorShadow(0,-4,93)
+        for(let k of [-1,1]){
+          at(k*59,-20,.94,spire)
+          at(k*32,-29,1.19,spire)
+        }
+        at(0,-24,1.43,spire)
+        battlement(-71,-75,142,74)
+        for(let k of [-1,1]){
+          at(k*75,1,.84,spire)
+          at(k*44,3,.71,spire)
+        }
+        battlement(-34,-99,68,99)
+        for(let i=-1;i<2;i++)lancet(i*17,-69,1.02)
+        svg('M-26 2V-24L-17 -41 0 -54 17 -41 26 -24V2Z',ink,'#9a5586',3)
+        svg('M-19 2V-22L-13 -36 0 -47 13 -36 19 -22V2Z',g(0,-38,0,0,'#280837','#911147','#ff2b56','#ff9663'),ruby,2)
+        glow(0,-12,57,'#ff3c5189','#ff184400')
+        for(let x=-12;x<=12;x+=6)poly([x-2,-28,x+2,-28,x,-18],ink)
+        rect(-16,-32,32,6,ink)
+        for(let k=0;k<3;k++){
+          let w=22+5*k
+          rect(-w,k*5,w*2,6,'#402046',ink,1.5)
+          rect(-w+1,k*5+1,w*2-2,2,'#dc6d81')
+        }
+        // The King's crest.
+        poly([-18,-62,-9,-56,0,-66,9,-56,18,-62,13,-46,-13,-46],gold,ink,2)
+        poly([0,-61,-5,-54,0,-48,5,-54],ruby,'#5a1534',1.5)
+      }
+      function flame(){
+        floorShadow(0,2,16)
+        rect(-8,-17,16,20,'#4b2f60',ink,2)
+        rect(-11,-4,22,6,'#72507e',ink,2)
+        poly([-17,-23,-12,-9,12,-9,17,-23],g(-17,-19,17,-18,'#874445',gold,'#763047'),ink,2)
+        glow(0,-30,47,'#ff5337ce','#fa225500')
+        svg('M-13 -21 Q-21 -30 -8 -45 Q-9 -33 -5 -34 Q5 -48 0 -61 Q19 -42 9 -33 L15 -37 Q18 -22 9 -21Z',g(0,-57,0,-20,'#f03a8b','#ff342b','#ff7926'))
+        svg('M-9 -21 Q-13 -30 -4 -38 L-4 -30 Q4 -33 4 -47 Q14 -30 7 -21Z','#ffd134')
+        poly([-5,-21,2,-34,4,-21],'#fff8ad')
+        rect(-17,-23,34,4,g(-16,-22,14,-22,gold,'#ffef96','#bb6129'),ink,1.4)
+      }
+      function chains(x,y,endX,endY){
+        const r=Math.hypot(endX-x,endY-y)
+        at(x,y,1,()=>{
+          for(let i=0;i<r;i+=12){
+            const h=i%24?2:5
+            oval(i,0,9,h,null,ink,5)
+            oval(i,-1,9,h,null,'#ad83b1',1.7)
+          }
+        },Math.atan2(endY-y,endX-x))
+      }
+      for(let x of [326,392,465,593,723,811,912])at(x,54,rng(.38,.85),spire)
+      for(let [x,y,k] of [[194,608,.75],[743,616,1.07],[876,500,.82],[932,497,1.13],[44,510,.91],[23,279,1.2],[89,277,.68],[962,370,.7]])at(x,y,k,spire)
+      chains(39,474,180,591);chains(738,594,942,443)
+      row(stronghold,[[148,184,.96]])
+      row(flame,[[59,205,.74],[240,204,.83],[85,466,.82],[865,455,.97],[422,592,.93],[534,592,.93],[598,83,.77],[801,62,.68],[812,488,.82],[930,335,.97]])
+      row(crystal,[[642,595,1],[808,545,1],[86,560,.8],[914,427,.8],[222,64,.5],[322,588,.7],[57,122,.85],[58,305,.61]])
+      for(let i=0;i<250;i++){
+        let x=rng(0,960),y=pick([rng(0,80),rng(535,600),rng(100,520)])
+        if((x>102&&x<825&&y>80&&y<536)||roadDist(x,y)<37)continue
+        oval(x,y,1.3,2.4,i%2?'#ff8184':'#ffd458',null,null,.4)
+      }
+    }
+    if(theme&&m!==8){
       // Five sets of landmarks, sharing the same clearing rules as the build pads.
       function cactus(){
         floorShadow(0,0,19)

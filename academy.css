@@ -1,0 +1,98 @@
+/* The guide sits on the open side of the field, leaving the first bend clear. */
+.academy :is(#map,#mission,#hint,#toast,#time,#goal){display:none}
+.academy #stats [data-do=waveinfo]>span:after{content:" / 2";color:#bad1f6}
+.academy-done #stats [data-do=waveinfo]>span{display:none}
+.academy-done #stats [data-do=waveinfo]:after{content:"Training 2 / 2";color:#a8f275}
+.academy-done #go{visibility:hidden}
+.academy :is(#shop button,#go,#nova):not(.lesson-focus){filter:saturate(.75) brightness(.8)}
+.academy #nova.lesson-focus{min-width:42px;min-height:42px}
+.academy #nova.lesson-focus #charge{font-size:max(10px,1.2cqw)}
+.academy #game .lesson-focus,.academy .branch .green{
+ outline:3px solid #ffeb59;outline-offset:1px;animation:lesson-shine 1.35s ease-in-out infinite;
+}
+@keyframes lesson-shine{
+ 0%,100%{box-shadow:0 0 0 4px #b4750c,0 0 9px 6px #ffb61452;outline-color:#ffed45}
+ 50%{box-shadow:0 0 0 5px #df8018,0 0 0 9px #ffce1f55,0 0 20px 12px #ffdb1438;outline-color:#ffffe6}
+}
+.lesson-marker{position:absolute;transform:translate(-50%,-50%);width:max(44px,6cqw);aspect-ratio:1;border-radius:50%;background:#fbf74a15;z-index:2}
+.lesson-marker:enabled:active{transform:translate(-50%,-50%) scale(.96)}
+.lesson-marker::before{content:"";position:absolute;top:-32%;width:36%;height:26%;background:#ffe94d;clip-path:polygon(0 0,100% 0,50% 100%);animation:lesson-hop .85s ease-in-out infinite}
+.lesson-marker[hidden],.lesson-stars[hidden]{display:none}
+.lesson-coach{
+ display:flex;align-items:center;position:absolute;top:4%;right:2.6%;width:60%;max-width:610px;
+ color:#16284a;font-size:clamp(13px,1.52cqw,25px);line-height:1.26;pointer-events:none;z-index:3;
+}
+.lesson-guide{width:21%;flex:none;position:relative;margin-right:2.4%;isolation:isolate}
+.lesson-guide:before{content:"";position:absolute;inset:13% 5% 0;background:radial-gradient(#4dc9ff,#325ebc);border-radius:100%;border:.18em solid #aaf3ff;box-shadow:0 0 0 .18em #0e2a58,0 .4em 0 #0b1a3eaa}
+.lesson-guide img{width:100%;position:relative;filter:drop-shadow(0 .13em .05em #100e37a8);animation:lesson-hop 1.95s ease-in-out infinite}
+@keyframes lesson-hop{0%,100%{translate:0 -4%;rotate:-2deg}50%{translate:0 2%;rotate:2deg}}
+.lesson-speech{
+ position:relative;padding:.55em .82em .75em .9em;background:linear-gradient(160deg,#fffef2,#fff);
+ border:.17em solid #111d3d;border-radius:1em;box-shadow:inset 0 -.21em 0 #d8e6fa,0 .2em 0 #0b1f48bb,0 .5em .8em #0b254733;
+ flex:1;min-width:0;
+}
+.lesson-speech:before{
+ content:"";position:absolute;left:-.55em;top:36%;width:.84em;height:.84em;transform:rotate(45deg);
+ background:#fffef8;border:solid #111d3d;border-width:0 0 .17em .17em;
+}
+.lesson-top{display:flex;align-items:center;gap:.64em;margin-bottom:.21em}
+.lesson-top b{font:1.18em/1 var(--type);color:#154fc7}
+.lesson-top i{flex:1;background:#d7e5fb;border-radius:1em;height:.48em;box-shadow:inset 0 .08em #abc7e3;overflow:hidden}
+.lesson-top i:before{content:"";display:block;background:linear-gradient(90deg,#1463da,#1dc5ee);height:100%;width:var(--done);transition:width .24s ease-out}
+.lesson-top button{padding:.35em .72em;border-radius:.65em;background:#e6eefc;color:#254780;text-shadow:none;font-size:.94em;pointer-events:auto;min-height:29px;position:relative}
+.lesson-top button:after{content:"";position:absolute;inset:-.4em}
+.lesson-line b,.lesson-note b{font:1.04em var(--type);color:#154fc7}
+.lesson-win{top:50%;right:50%;transform:translate(50%,-50%);width:84%;max-width:700px}
+.lesson-win .lesson-top button{color:#fff;background:linear-gradient(#35a941,#187e2a);text-shadow:0 .1em #1733267a;box-shadow:0 .15em #14531b;padding:.46em 1em;font-size:1.1em}
+.lesson-stars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lesson-stars i{position:absolute;font-size:clamp(12px,1.7cqw,32px);animation:lesson-party 3s linear infinite;filter:drop-shadow(0 2px #955923)}
+@keyframes lesson-party{0%{top:-12%;transform:rotate(0)}100%{top:107%;transform:rotate(320deg)}}
+.lesson-note{display:flex;align-items:center;background:#fffdf4;color:#18294c;gap:.6em;padding:.5em .95em;border-radius:.85em}
+.lesson-note img{width:3.4em}
+.academy .armoury>.row,.academy .armoury>p{display:none}
+.academy .branch .green{margin:.45em .35em .35em}
+@media(max-aspect-ratio:1/1){
+ .academy #game{width:min(97vw,81dvh)}
+ .lesson-coach{font-size:clamp(13px,2.35cqw,24px)}
+}
+@media(max-aspect-ratio:3/4){
+ .academy #game{width:min(97vw,61dvh)}
+}
+@media(max-width:700px),(max-height:520px){
+ .lesson-coach{width:69%;font-size:clamp(12px,1.88cqw,16px)}
+ .lesson-speech{padding:.33em .65em .62em .79em}
+ .lesson-top{gap:.48em;margin-bottom:.15em}
+ .lesson-top b{font-size:1.1em}
+ .lesson-guide{width:18%;margin-right:3.7%}
+ .lesson-win{width:94%}
+ .lesson-note{padding:.38em .56em;font-size:.93em}
+ .lesson-note img{width:2.9em}
+ .academy #game .lesson-focus{outline-width:2px;outline-offset:0}
+}
+@media(max-width:520px) and (orientation:portrait){
+ .lesson-coach{width:93%;font-size:clamp(12px,3.36cqw,17px)}
+ .lesson-coach:not(.lesson-win){top:auto;bottom:4%}
+ .lesson-coach[data-lesson=burst]{width:76%}
+ .lesson-coach[data-lesson=burst] .lesson-guide{position:absolute;bottom:97%;right:2%}
+ .lesson-coach[data-lesson=burst] .lesson-speech:before{display:none}
+ .lesson-coach:is([data-lesson=place],[data-lesson=select]){width:79%}
+ .lesson-coach[data-lesson=watching],.lesson-coach[data-lesson=last],.lesson-coach[data-lesson=incoming]{width:80%}
+ .lesson-top button{min-height:25px}
+ .lesson-guide{width:16.5%}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .academy .wide #panel{padding:.5em}
+ .academy .armoury .branches{margin-top:.5em}
+ .academy .armoury .perk{padding:.21em .4em}
+ .academy .wide .modalhead{margin-bottom:.4em}
+ .lesson-note{font-size:1em;line-height:1.2;padding:.3em .6em}
+}
+@media(max-height:620px) and (orientation:portrait){
+ .academy .wide #panel{padding:.6em}
+ .academy .armoury .perk{padding:.31em}
+ .academy .armoury .branch .green{font-size:.9em}
+}
+@media(prefers-reduced-motion:reduce){
+ .academy #game .lesson-focus,.academy .branch .green,.lesson-guide img,.lesson-marker:before{animation:none}
+ .lesson-stars{display:none}
+}

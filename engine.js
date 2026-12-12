@@ -68,6 +68,8 @@
   const beaconReach=t=>t.d>=4?245:t.d>=2?190:135;
   const dist2 = (p,q) => (p.x-q.x)**2+(p.y-q.y)**2;
   function create(path, difficulty=0, mastery=[], map=0, chapter=0) {
+    // The weekly challenge gives every player the same starting resources.
+    if(chapter===4){difficulty=1;mastery=[]}
     const lengths = [0];
     for(let i=1;i<path.length;i++) {
       lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
@@ -88,7 +90,7 @@
       c>=5?1200:c>=3?84:c?42:0,c>=2?25:0][t.type];
     const haste=[c>=4?1.2:d>=4?1.15:1,d>=4?1.25:1,c>=4?1.2:1,c>=2?1.15:1,d>=2?1.2:1,1][t.type];
     return {
-      damage: Math.round(u.damage*power[t.a]*(1+(t.mastery||0)/100)*(1+(t.gearBonus||0)*.02)*100)/100,
+      damage: Math.round(u.damage*power[t.a]*(1+(t.mastery||0)/100)*(1+(t.weekly?0:t.gearBonus||0)*.02)*100)/100,
       range: Math.round(u.range*reach[t.b])+extra,
       rate: Math.round(u.rate*speed[t.b]*haste*100)/100
     };
@@ -129,6 +131,7 @@
     if(s.phase==='lost'||!Number.isInteger(type)||!u||s.coins<u.cost||!canPlace(s,x,y))return null;
     const tower={id:++s.serial,type,x,y,a:0,b:0,c:0,d:0,angle:0,cost:u.cost,kills:0,damage:0,
       target:'first',timer:0,hits:0,mastery:s.mastery[type]};
+    if(s.chapter===4)tower.weekly=true;
     s.coins-=u.cost;
     s.towers.push(tower);
     return tower;
@@ -151,11 +154,32 @@
     return true;
   }
 
+  const bossTips=[
+    'Heals nearby monsters. Try Venom with Spore bell.',
+    'Freezes nearby heroes for a moment. Space your heroes out.',
+    'Surges forward in hot bursts. Bring Frost to slow the rush.',
+    'Calls sprinting Dashers. Guard the last bend.',
+    'Shields the pack. Save Burst to break through.',
+    'Brings armoured guards. Try Ranger with Hawk eye.',
+    'Blinks ahead twice. Guard the final stretch.',
+    'Heals once. Spore bell blocks the repair.',
+    'Summons guards, blinks and charges. If he gets through, you lose all your lives.'
+  ];
+  const sovereign=(s,w)=>s&&(s.chapter||0)===0&&w===40?s.map||0:null;
+  function sandboxWave(s,n){
+    if(!Number.isInteger(n)||n<1||n>100||s.chapter===4)return false;
+    Object.assign(s,{sandbox:true,phase:'build',wave:n-1,coins:999999,lives:s.maxLives,score:0,
+      kills:0,enemies:[],effects:[],queue:[],spawnIn:0,cooldown:0,time:0});
+    for(const t of s.towers)t.timer=t.hits=t.kills=t.damage=0;
+    s.xp.fill(0);
+    return true;
+  }
   // Maps shift the order of the packs so each crossing meets a different mix.
   function formation(w,s={}){
     const mode=s.chapter||0,map=s.map||0;
     const reinforcements=mode||map>=3?Math.floor(w*1.34):0;
-    const count=Math.min(160,9+reinforcements+Math.floor(w*1.4)+[0,Math.ceil(w*.48)+2,0,Math.ceil(w*.26)][mode]);
+    const seed=mode===4?Math.abs(s.week|0):0;
+    const count=Math.min(160,9+reinforcements+Math.floor(w*1.4)+[0,Math.ceil(w*.48)+2,0,Math.ceil(w*.26),seed%4+Math.floor(w/4)][mode]);
     const list=[];
     for(let i=0;i<count;i++){
       let k='grunt';
@@ -182,6 +206,14 @@
         if(w>=4&&j%8===1)k='ward';
         if(w>=7&&j%8===2)k='healer';
         if(w>=10&&j%8===0)k='tank';
+      }else if(mode===4){
+        const p=(j+seed*7)%11;
+        switch((w+Math.floor(seed/3))%4){
+          case 0: if(p<3)k='swift';if(w>=4&&p===5)k='dasher';break;
+          case 1: if(p===3)k='tank';if(w>=6&&p===4)k='healer';break;
+          case 2: if(p<2)k='shield';if(w>=8&&p===4)k='ward';break;
+          case 3: if(p<2)k=w>=5?'wisp':'swift';break;
+        }
       }
       // Geography changes the cadence as well as the path. Interleave a
       // signature pack on waves ending in 2 or 4 of each five-wave set.
@@ -192,11 +224,12 @@
         if(map===5&&pack<3)k=['tank','healer','tank'][pack];
         if(map===6&&pack<4)k='wisp';
         if(map===7&&pack<5)k=['shield','ward','tank','healer','dasher'][pack];
+        if(map===8&&pack<5)k=['wisp','tank','dasher','ward','swift'][pack];
       }
       if(w%5===0){
-        const titan=(w>=30&&w%10===0)||(mode===3&&w>=15);
+        const titan=(w>=30&&w%10===0)||(mode===3&&w>=15)||(mode===4&&w===20);
         if(i===Math.floor(count*.35))k=titan?'titan':'boss';
-        if(mode>=2&&w>=10&&i===Math.floor(count*.70))k=mode===3&&w>=30?'titan':'boss';
+        if(((mode===2||mode===3)&&w>=10||mode===4&&w>=15)&&i===Math.floor(count*.70))k=mode===3&&w>=30?'titan':'boss';
       }
       list.push(k);
     }
@@ -204,14 +237,14 @@
   }
   function preview(wave,s){
     const list=formation(wave,s);
-    return {count:list.length,boss:list.includes('boss')||list.includes('titan'),kinds:[...new Set(list)]};
+    return {count:list.length,sovereign:sovereign(s,wave),boss:list.includes('boss')||list.includes('titan'),kinds:[...new Set(list)]};
   }
   function start(s) {
-    if(s.phase!=='build'&&s.phase!=='won')return false;
+    if(s.phase!=='build'&&s.phase!=='won'||s.chapter===4&&s.wave>=20)return false;
     s.phase='wave';
     s.queue=formation(++s.wave,s);
     s.spawnIn=0;
-    s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98][s.chapter||0];
+    s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98,.90][s.chapter||0];
     return true;
   }
   // Relative HP, movement in pixels per second, leak cost, coin bounty
@@ -220,26 +253,30 @@
     shield:[1.55,53,2,5], healer:[1.22,49,2,6], boss:[7,36,5,42],
     dasher:[1.05,66,1,5], ward:[2.1,45,2,7], wisp:[1.18,72,1,5], titan:[9,32,6,60]
   };
-  function spawn(s) {
-    const kind=s.queue.shift(), [hpFactor,move,leak,bounty]=enemyTypes[kind];
+  function spawn(s,kind=s.queue.shift(),leader=null) {
+    const [hpFactor,move,leak,bounty]=enemyTypes[kind];
     const n=s.wave-1,m=s.map||0,h=s.chapter||0;
     const progress=Math.min(1,n/39);
     const scale=[1,1.14,1.26][s.difficulty]+[0,0.4,1.14][s.difficulty]*progress**1.8;
     // Classic is forgiving on the original maps. Later crossings compensate
     // for longer roads and concentrated fire from several directions.
     const world=Math.max(0,m-2);
-    const chapter=[m<=2?-.10:0,.32,.39,.72][h];
+    const chapter=[m<=2?-.10:m===8?1.25:0,.32,.39,.72,1.25][h];
     const challenge=1+world*(.05+.18*progress)+chapter*progress+
       (world&&s.difficulty===2?(.20+world*.075+h*.13)*progress**2:0);
     const base=(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge;
     const endless=1.085**Math.max(0,s.wave-40);
-    const hp=Math.round(base*endless*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
+    const crown=kind==='titan'?sovereign(s,s.wave):null;
+    const hp=Math.round(base*endless*(crown===8?3.75:1)*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
     const [x,y]=s.path[0];
-    s.enemies.push({
+    const e={
       id:++s.serial,kind,x,y,dist:0,angle:0,segment:1,hp,maxHp:hp,leak,bounty,
-      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty]*[1,1.06,1,1.08][h],
+      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty]*[1,1.06,1,1.08,1.04][h],
       slow:0,poison:0,stun:0,resist:0,healIn:2,venom:[],chill:0,age:0,ward:0
-    });
+    };
+    if(crown!==null)Object.assign(e,{sovereign:crown,spell:2,stage:0,leak:crown===8?s.maxLives:leak});
+    if(leader)Object.assign(e,{x:leader.x,y:leader.y,dist:leader.dist,angle:leader.angle,segment:leader.segment});
+    s.enemies.push(e);
   }
   function effect(s,kind,from,to=from,type=-1,r=0,life=0.28){
     s.effects.push({kind,x:from.x,y:from.y,tx:to.x,ty:to.y,type,age:0,life,r});
@@ -262,7 +299,7 @@
     s.score+=e.bounty*(5+s.wave);
     if(t){
       t.kills++;
-      s.xp[t.type]+=boss(e)?10:1;
+      if(s.chapter!==4&&!s.sandbox)s.xp[t.type]+=boss(e)?10:1;
     }
     effect(s,'pop',e,e,t?t.type:-1,boss(e)?58:22,0.33);
   }
@@ -285,6 +322,66 @@
     removeDead(s);
     return true;
   }
+  // All phase and spell timers live on the monster so restoring a save never
+  // repeats a summon. Reinforcements join at their leader's current distance.
+  function cast(s,e,dt){
+    const pulse=(r,type)=>effect(s,'blast',e,e,type,r,.56);
+    const blink=()=>{pulse(55,3);e.dist+=115};
+    const summon=kind=>{pulse(48,5);spawn(s,kind,e)};
+    const health=e.hp/e.maxHp;
+    e.spell-=dt;
+    switch(e.sovereign){
+      case 0:
+        if(e.spell<=0){
+          e.spell=4;pulse(120,5);
+          for(const ally of s.enemies)if(ally!==e&&ally.hp>0&&!(ally.silence>0)&&dist2(e,ally)<120**2){
+            ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*.15);
+            effect(s,'heal',ally,ally,5,22);
+          }
+        }
+        break;
+      case 1:
+        if(e.spell<=0){
+          e.spell=5;pulse(154,1);
+          for(const t of s.towers)if(dist2(e,t)<154**2)t.timer+=.65;
+        }
+        break;
+      case 2:
+        if(e.spell<=0){e.spell=5;pulse(65,0)}
+        if(e.spell>4)e.dist+=dt*e.speed*.8;
+        break;
+      case 3:
+        if(e.spell<=0){e.spell=6;summon('dasher')}
+        break;
+      case 4:
+        if(e.spell<=0){
+          e.spell=5;pulse(140,1);
+          for(const ally of s.enemies)if(dist2(e,ally)<140**2)ally.ward=2;
+        }
+        break;
+      case 5:
+        if(e.spell<=0){e.spell=8;summon('shield');summon('tank')}
+        break;
+      case 6:
+        if(e.stage<2&&health<.75-.4*e.stage){e.stage++;blink()}
+        break;
+      case 7:
+        if(!e.stage&&health<.48){
+          e.stage++;
+          if(!(e.silence>0)){e.hp+=.15*e.maxHp;effect(s,'heal',e,e,4,76,.62)}
+        }
+        break;
+      case 8:
+        if(!e.stage&&health<.7){e.stage=1;blink();summon('ward')}
+        if(e.stage===1&&health<.3){e.stage=2;pulse(130,3);e.speed*=1.25}
+        if(e.spell<=0){
+          e.spell=5;
+          summon(['shield','wisp','dasher'][e.stage]);
+          if(e.stage===2)summon('swift');
+        }
+        break;
+    }
+  }
   function moveEnemy(s,e,dt){
     if(e.hp<=0)return;
     if(e.venom.length) {
@@ -306,6 +403,7 @@
     if(e.thorns>0)e.thorns-=dt;
     if(e.snare>0)e.snare-=dt;
     if(e.silence>0)e.silence-=dt;
+    if(e.sovereign!=null&&e.stun<=0)cast(s,e,dt);
     let speed=e.speed*(e.snare>0?.85:1);
     if(e.kind==='dasher'&&e.age%3.5>2.7)speed*=2.4;
     if(e.kind==='titan'&&e.hp<=e.maxHp*.5)speed*=1.55;
@@ -499,9 +597,9 @@
     if(!s.queue.length&&!s.enemies.length){
       s.coins+=45+s.wave*2;
       s.score+=100*s.wave+s.lives*5;
-      for(const type of new Set(s.towers.map(t=>t.type)))s.xp[type]+=5;
+      if(s.chapter!==4&&!s.sandbox)for(const type of new Set(s.towers.map(t=>t.type)))s.xp[type]+=5;
       for(const t of s.towers)t.timer=0;
-      s.phase=s.wave===40?'won':'build';
+      s.phase=s.wave===(s.chapter===4?20:40)?'won':'build';
     }
   }
   function step(s,dt) {
@@ -518,5 +616,5 @@
     }
     return true;
   }
-  globalThis.TD={create,types,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,cooldown};
+  globalThis.TD={create,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,cooldown};
 })();

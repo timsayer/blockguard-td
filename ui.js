@@ -39,25 +39,28 @@ function sound(freq=560,dur=.08,vol=.05,kind='sine'){
 addEventListener('pointerdown',()=>{try{if(!ac)ac=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}});
 function toast(msg){clearTimeout(toastTimer);$('toast').textContent=msg;toastTimer=setTimeout(()=>$('toast').textContent='',2300)}
 function save(){
- if(!s)return;
- player.map=map;player.difficulty=level;player.chapter=chapter;player.runs[slotNow()]=s;
+ if(!s||transient())return;
+ player.mode=mode;player.map=map;player.difficulty=level;player.chapter=chapter;player.runs[slotNow()]=s;
  if(db.active)db.players['@'+db.active]=player;
  else db.guest=player;
- try{localStorage.setItem(storeKey,JSON.stringify(db))}catch{if(!memoryOnly)toast('Saving is unavailable in this browser');memoryOnly=true}
+ persist()
 }
 function clearSelection(){pick=-1;selected=spot=mouse=null}
 function load(m,d,restart=false,h=player.chapter||0){
  chapter=h;
  map=m;level=d;clearSelection();autoTime=0;auto=false;speed=1;
- s=(!restart&&player.runs[slotNow()])||TD.create(paths[m],d,player.xp.map(rank),m,h);
+ s=(!restart&&player.runs[slotNow()])||TD.create(paths[m],d,transient()?[]:player.xp.map(rank),m,h);
  s.chapter=h;s.map=m;
+ if(h===4)s.week??=currentWeek();
+ heroes.forEach((_,i)=>portraits[i]=figure(i,0,'',0,transient()||h===4?0:rank(player.xp[i])).toDataURL());
+ for(const key in gearIconCache)delete gearIconCache[key];
  for(const t of s.towers){
    t.c??=0;t.d??=0;
-   t.gearBonus=t.c||t.d?gearInfo(t.type,t.c?'c':'d').rank:0;
+   t.gearBonus=h!==4&&(t.c||t.d)?gearInfo(t.type,t.c?'c':'d').rank:0;
  }
  paused=s.phase==='wave';
- $('map').innerHTML=icon('map')+'Maps · '+realms[m]+icon('down');
- $('mission').innerHTML=chapters[h]+' · '+modes[d];
+ $('map').innerHTML=icon('map')+(m===8?'Fortress':realms[m])+icon('down');
+ $('mission').textContent=mode==='story'?'Campaign':mode==='training'?'Training':mode==='sandbox'?'Sandbox ▾':h===4?'Weekly':chapters[h]+' · '+modes[d];
  $('speed').textContent='1×';$('auto').classList.remove('on');$('sound').innerHTML=icon(db.sound?'sound':'mute');
  $('toast').textContent='';shop();hud();save();
 }
@@ -67,7 +70,9 @@ function show(title,html,layout=''){
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;save()
 }
 function closePanel(){if(location.hash.startsWith('#room=')||Scores.preview().length)Scores.clearHash();dlg.close();afterName=null;hud()}
-dlg.addEventListener('cancel',()=>{afterName=null});
+dlg.addEventListener('cancel',e=>{
+ afterName=null;if(atHome){e.preventDefault();if(!dlg.classList.contains('mainMenu'))home()}
+});
 function shop(){
  const t=selected;
  if(!t){
@@ -86,52 +91,67 @@ function shop(){
 }
 let lastGo='',lastHint='';
 function hud(){
- for(let [id,v] of [['lives',s.lives],['coins',size(s.coins)],['wave',s.wave+(s.phase==='build'?1:0)],['goal',s.wave>=40?'':' / 40'],['charge',s.cooldown?Math.ceil(s.cooldown)+'s':'Burst']]){
+ for(let [id,v] of [['lives',s.lives],['coins',size(s.coins)],['wave',s.wave+(s.phase==='build'?1:0)],['goal',mode==='sandbox'?'':chapter===4?' / 20':s.wave>=40?'':' / 40'],['charge',s.cooldown?Math.ceil(s.cooldown)+'s':'Burst']]){
   if($(id).textContent!==String(v))$(id).textContent=v
  }
  document.querySelectorAll('.card').forEach((el,i)=>el.classList.toggle('poor',s.coins<TD.types[i].cost));
  document.querySelectorAll('[data-cost]').forEach(el=>{el.disabled=s.coins<+el.dataset.cost});
  let running=s.phase==='wave'&&!paused;
- let action=s.phase==='lost'?'Try again':s.phase==='won'?'Endless':running?'Pause':paused?'Resume':autoTime?'Wait '+Math.ceil(autoTime):'Start wave';
+ let action=s.phase==='lost'?'Try again':s.phase==='won'?(chapter===4?'Results':'Endless'):running?'Pause':paused?'Resume':autoTime?'Wait '+Math.ceil(autoTime):'Start wave';
  if(action!==lastGo){lastGo=action;$('go').innerHTML=icon(running||autoTime?'pause':'play')+action;$('go').className=running||autoTime?'blue':'green'}
  let hint=s.phase==='lost'?'Castle lost · Try a new defence':paused?'Game paused':spot?'Now choose a hero':pick>=0?heroes[pick]+' · '+powers[pick]+' · Tap a clearing':!s.towers.length?'Pick a hero and tap a + spot':selected?'Choose an upgrade or tap the map':s.phase==='build'&&TD.preview(s.wave+1,s).boss?'A boss is coming!':s.phase==='build'&&!s.wave?'Ready? Start the wave!':'';
  if(lastHint!==hint){lastHint=hint;$('hint').textContent=hint}
 }
 function nameBox(cb){
  afterName=cb;
- show('Choose a nickname','<p>Use a made-up name, up to 10 letters or numbers. Your progress stays in this browser.</p><form id="nickname"><input id="nick" maxlength="10" autocomplete="off" spellcheck="false" placeholder="e.g. FoxCub7" aria-label="Nickname" required pattern="[a-zA-Z0-9]{1,10}"><p class="small">No real names. '+(Scores.room()?'This browser is in a friends group. Your nickname and scores will appear after each wave.':'Friends see your nickname and scores when you share.')+'</p>'+btn('nameSave','Let’s play','green grow')+'</form>'+
- (Object.keys(db.players).length?'<div class="flex">'+Object.keys(db.players).map(k=>btn('switch:'+k.slice(1),k.slice(1))).join('')+'</div>':''));
+ show('Choose a nickname','<p>Pick a made-up name with 1–10 letters or numbers. Leave out real names and school details.</p><form id="nickname"><input id="nick" maxlength="10" autocomplete="off" spellcheck="false" placeholder="e.g. FoxCub7" aria-label="Nickname" required pattern="[a-zA-Z0-9]{1,10}"><p class="small">'+(Scores.room()?'Your friends group sees your nickname, scores and hero achievements. ':'')+'Choose cloud save for a private code. Your encrypted game will be saved online. No email needed.</p><div class="flex"><button class="green" type="submit">Cloud save</button><button class="blue" type="submit" value="local">Device only</button></div></form><div class="flex">'+btn('restore','Restore game','text')+'</div>'+
+ (Object.keys(db.players).length?'<h3>On this device</h3><div class="flex">'+Object.keys(db.players).map(k=>btn('switch:'+k.slice(1),k.slice(1))).join('')+'</div>':''));
  $('nick').focus();
- $('nickname').onsubmit=e=>{e.preventDefault();changeName($('nick').value)}
+ $('nickname').onsubmit=e=>{e.preventDefault();changeName($('nick').value,e.submitter?.value!=='local')}
 }
-function changeName(n){
+function changeName(n,cloud=false){
  if(!Scores.validName(n))return;
  const key=Object.keys(db.players).find(k=>k.toLowerCase()==='@'+n.toLowerCase());
  const f=afterName,had=!!db.active;
+ if(transient())resetPractice();
  save();db.active=key?key.slice(1):n;
  player=key?db.players[key]:had?empty():player;
- delete db.guest;closePanel();load(player.map,player.difficulty);
- if(f&&!key)f();else toast('Playing as '+db.active);
+ delete db.guest;closePanel();resumeProfile();
+ const next=key?home:(f||home);
+ if(cloud&&!vaultFor()){nextAfterCard=next;enableBackup()}
+ else{next();checkCloud()}
 }
-
 function menu(){
- show(db.active||'Game menu',milestoneStrip()+'<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('maps','Maps')+btn('mastery','Mastery')+'</div><div class="flex">'+btn('board','Leaderboard')+btn('how','How to play')+'</div><div class="flex">'+btn('player',db.active?'Switch player':'Name player')+btn('again','Restart','red')+'</div><p class="small">'+(memoryOnly?'Storage unavailable. Keep this tab open.':'Saves automatically on this browser.')+' Current score '+size(s.score)+'.</p>'+btn('close','Back to game','green'))
+ if(mode==='sandbox')return sandboxMenu();
+ show(db.active||'Game menu',milestoneStrip()+'<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('home','Home')+btn('maps','Change map')+'</div><div class="flex">'+btn('kingdom','My Kingdom')+btn('board','Leaderboard')+'</div><div class="flex">'+btn('saves','Save & restore')+btn('player','Switch player')+'</div><div class="flex">'+btn('how','How to play')+btn('again','Restart','red')+'</div><p class="small" data-save-status></p>'+btn('close','Back to game','green'));
+ refreshSaveStatus();
+ if(vaultFor()&&!vaultFor().conflict)scheduleCloud(100)
 }
 function how(){
- show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap a + spot or a clear patch of ground. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Tap Maps to try eight realms, four types of battle and three difficulties. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('close','Play','green')+'</div>')
+ show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap a + spot or a clear patch of ground. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Recover eight crystals in Campaign and defeat the Shadow King. Try four battle types and three difficulties in Free Play. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('train','Learn to play','green')+'</div>')
 }
 let filterMap=0,filterChapter=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
 function result(){
  return {name:db.active,map:chapterId(map,chapter),difficulty:level,wave:s.wave-Number(['wave','lost'].includes(s.phase)),score:s.score,kills:s.kills}
 }
 function credit(){
+ if(transient()||chapter===4)return;
+ player.heroKills??=Array(6).fill(0);
+ for(const t of s.towers){
+   player.heroKills[t.type]+=t.kills-(t.knownKills||0);t.knownKills=t.kills
+ }
  const prev=s.credited||[0,0,0,0,0,0];
  s.xp.forEach((v,i)=>player.xp[i]+=v-prev[i]);s.credited=s.xp.slice();
  player.kills+=s.kills-(s.counted||0);s.counted=s.kills;
 }
 function submitScore(){
- if(!db.active||!s.score)return;
- const row=result();Scores.record(row);
+ if(!db.active||!s.score||transient()||chapter===4)return;
+ const row=result();
+ if(map===8){
+   player.clears??={};player.clears.fortress=Math.max(storyWave(8),row.wave);
+   shareProfile();return
+ }
+ Scores.record(row);
  let key=slotNow(),prior=player.bests[key];
  player.clears??={};
  player.clears[key]=Math.max(bestWave(key),row.wave);
@@ -142,39 +162,14 @@ async function syncBoard(row){
  const id=++requestId;
  netMsg='Updating…';updateBoard();
  try{
-  const rows=await Scores.sync(row);
+  const rows=await Scores.sync(row,row?publicProfile():undefined);
   if(id!==requestId)return;
-  liveRows=rows;netMsg='Up to date';
+  liveHeroes=Scores.cards;liveRows=rows;netMsg='Up to date';
  }catch(err){if(id!==requestId)return;netMsg=err.message;if(row)toast('Score saved locally · Check the trophy')}
  updateBoard()
 }
 function rowsHTML(rows){
  return rows.length?'<table><thead><tr><th>#</th><th>Player</th><th>Wave</th><th>Defeated</th><th>Score</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(db.active===r.name?'gold':'')+'"><td>'+(i+1)+'</td><td>'+r.name+'</td><td>'+r.wave+'</td><td>'+size(r.kills)+'</td><td>'+size(r.score)+'</td></tr>').join('')+'</tbody></table>':'<p>No scores here yet. Finish a wave to set the first one!</p>'
-}
-function updateBoard(){
- if(!dlg.open||!$('rows'))return;
- const rows=boardLive?liveRows:Scores.list();
- $('panel').querySelector('[data-do="total"]').classList.toggle('gold',overall);
- $('chapter').style.opacity=$('realm').style.opacity=$('difficulty').style.opacity=overall?'.55':'1';
- if(overall){
-  const totals=new Map();
-  for(const r of rows){
-   const k=r.name.toLowerCase(),v=totals.get(k)||{name:r.name,wave:0,kills:0,score:0};
-   v.wave+=r.wave;v.score+=r.score;v.kills+=r.kills;totals.set(k,v)
-  }
-  $('rows').innerHTML='<p class="small">Total of each player’s best result in all 96 challenges.</p>'+rowsHTML([...totals.values()].sort((a,b)=>b.score-a.score||b.wave-a.wave||b.kills-a.kills));
- }else $('rows').innerHTML=rowsHTML(rows.filter(r=>r.map===chapterId(filterMap,filterChapter)&&r.difficulty===filterMode));
- $('status').textContent=boardLive?netMsg:'Best scores saved in this browser and added from friends.'
-}
-function board(live=!!Scores.room()){
- boardLive=live;
- let choices=(items,k,n)=>'<select aria-label="'+k+'" id="'+k+'">'+items.map((x,i)=>'<option '+(i===n?'selected':'')+' value="'+i+'">'+x+'</option>').join('')+'</select>';
- show('Leaderboard','<div class="flex">'+btn('local','This device',!live?'green':'blue')+(Scores.live?btn('friends','Friends',live?'green':'blue'):'')+'</div><div class="flex">'+btn('total','Overall','text')+choices(chapters,'chapter',filterChapter)+choices(realms,'realm',filterMap)+choices(modes,'difficulty',filterMode)+'</div><div id="rows"></div><p class="small" id="status"></p>'+
- (live?'<div class="flex">'+btn('invite','Copy group link','green')+btn('refresh','Refresh')+'</div><p class="small">Scores update after each wave. Anyone with this link can join. Use a nickname and share only with friends.</p>'+btn('leave','Leave group','text'):'<div class="flex">'+btn('share','Share scores','green')+btn('paste','Add scores')+'</div><p class="small">Share a snapshot of the top 54 results. To see new results, ask a friend for their latest link.</p>')+'<div id="copy"></div>');
- $('chapter').onchange=e=>{overall=false;filterChapter=+e.target.value;updateBoard()};
- $('realm').onchange=e=>{overall=false;filterMap=+e.target.value;updateBoard()};
- $('difficulty').onchange=e=>{overall=false;filterMode=+e.target.value;updateBoard()};
- if(live)syncBoard();else updateBoard()
 }
 async function copyLink(link){
  let el=$('copy');el.innerHTML='<input id="code" readonly aria-label="Share link"><p class="small" id="copied">Select and copy this link.</p>';
@@ -189,7 +184,7 @@ function preview(text){
  filterMap=r.map%8;filterChapter=Math.floor(r.map/8);filterMode=r.difficulty
 }
 function invitePrompt(){
- show('Play with friends','<p>Join this group to compare scores. People with this link will see your nickname, scores, waves and enemies defeated. Use a made-up name.</p><p class="small">Game progress stays on this device. You can leave from the trophy menu.</p><div class="flex">'+btn('ignore','Play solo')+btn('join','Join group','green')+'</div>')
+ show('Play with friends','<p>Join this group to compare scores. Anyone with this link can see your nickname, scores, hero levels and awards. Your recovery code is private. Use a made-up name.</p><p class="small">Game progress stays on this device. You can leave from the trophy menu.</p><div class="flex">'+btn('ignore','Play solo')+btn('join','Join group','green')+'</div>')
 }
 function choose(i){
  if(s.phase==='lost')return endPanel();
@@ -203,23 +198,24 @@ function allowed(x,y){
 }
 function place(i,x,y){
  if(!allowed(x,y)||!TD.place(s,i,x,y)){toast('Find some clear ground beside the path');return}
- clearSelection();sound(380,.18);shop();save()
+ clearSelection();sound(380,.18);shop();save();if(!transient())scheduleCloud()
 }
-function endPanel(){
- const won=s.phase==='won';
- const done=progress().cleared;
- show(won?(done===96?'Campaign complete!':'Castle defended!'):'The castle fell',milestoneStrip()+'<p>'+realms[map]+' · '+chapters[chapter]+' · '+modes[level]+'</p><div class="block row"><span>'+result().wave+' waves</span><span>'+s.kills+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div><p>'+(won?(done===96?'You’ve won all 96 challenges and 288 stars!':'Three stars! Try the next challenge or keep going in endless mode.'):'Try placing heroes where they can reach two parts of the path. Your mastery stays with you.')+'</p><div class="flex">'+btn(won?'endless':'again',won?'Play endless':'Try again','green')+btn('board','Leaderboard')+btn(won?'nextMap':'maps',won?'Next challenge':'Maps')+'</div>')
-}
+function endPanel(){finalPanel()}
 function go(){
- if(s.phase==='lost'){load(map,level,true);return}
+ if(chapter===4&&s.phase==='won')return finalPanel();
+ if(s.phase==='lost'){if(mode==='sandbox')return sandboxMenu();load(map,level,true);return}
  if(autoTime){autoTime=0;auto=false;$('auto').classList.remove('on');hud();return}
  if(s.phase==='wave'){paused=!paused;hud();save();return}
  if(!s.towers.length){if(pick<0&&!spot)choose(0);toast(spot?'Choose a hero first':'Place a hero first');return}
- if(!db.active)return nameBox(go);
- if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.wave%5===0)toast(s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save()}
+ if(!db.active&&!transient())return nameBox(go);
+ if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.wave%5===0)toast(s.wave===40&&chapter===0?Cinema.names[map]+' incoming!':s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save();if(!transient())scheduleCloud(800)}
 }
 function act(a){
+ if(globalThis.inCinema)return;
+ if(vaultFor()?.conflict&&!transient()&&['go','fresh','restart','load','nextMap','endless'].includes(a))return saveCard();
  if(a!=='audio'&&a!=='nameSave')sound();
+ if(newAction(a))return;
+ if(!transient()&&['gearc','geard','upa','upb','target','sold','fresh','go','nova'].includes(a))scheduleCloud();
  if(/^chapter[0-3]$/.test(a))return maps(chosenMap,chosenMode,+a.at(-1));
  if(/^inspect[0-5]$/.test(a))return weaponBook(+a.at(-1),true);
  if(/^hero\d$/.test(a))return choose(+a.at(-1));
@@ -227,10 +223,10 @@ function act(a){
  if(/^mode\d$/.test(a))return maps(chosenMap,+a.at(-1),chosenChapter);
  if(a.startsWith('switch:'))return changeName(a.slice(7));
  switch(a){
- case 'close':closePanel();break;
+ case 'close':closePanel();if(atHome)home();break;
  case 'go':go();break;
  case 'endless':closePanel();go();break;
- case 'audio':db.sound=!db.sound;$('sound').innerHTML=icon(db.sound?'sound':'mute');sound();save();break;
+ case 'audio':db.sound=!db.sound;$('sound').innerHTML=icon(db.sound?'sound':'mute');sound();save();if(dlg.classList.contains('mainMenu'))home();break;
  case 'speed':speed=speed===1?2:speed===2?3:1;$('speed').textContent=speed+'×';break;
  case 'auto':auto=!auto;$('auto').classList.toggle('on',auto);if(!auto)autoTime=0;toast(auto?'Next waves start automatically':'Start each wave yourself');hud();break;
  case 'nova':if(TD.ability(s)){sound(130,.45,.14,'triangle');save()}else toast(s.cooldown?'Burst recharging':'Use Burst when enemies arrive');break;
@@ -240,39 +236,47 @@ function act(a){
  case 'gearc':case 'geard':equip(a.at(-1));break;
  case 'nextMap':nextChallenge();break;
  case 'waveinfo':guide();break;
- case 'player':nameBox();break;
+ case 'player':nameBox(home);break;
  case 'mastery':mastery();break;
- case 'maps':maps();break;
+ case 'maps':if(mode==='story')worldMap(map);else if(mode==='sandbox')sandboxMenu();else if(chapter===4)weekly();else maps();break;
  case 'again':chosenMap=map;chosenMode=level;chosenChapter=chapter;
  case 'restart':{
+ if(a==='restart'&&!freeOpen(chosenMap,chosenMode,chosenChapter))return worldMap(chosenMap);
  let run=player.runs[slot(chosenMap,chosenMode,chosenChapter)];
- if(run&&run.phase!=='lost'&&(run.towers.length||run.wave)){show('Start again?','<p>Replace your '+realms[chosenMap]+' '+chapters[chosenChapter]+' '+modes[chosenMode]+' save? You’ll keep your mastery and best scores.</p><div class="flex">'+btn('close','Cancel')+btn('fresh','Start again','red')+'</div>');break}
+ if(run&&run.phase!=='lost'&&(run.towers.length||run.wave)){show('Start again?','<p>Replace your '+realms[chosenMap]+' '+(chapters[chosenChapter]||'Weekly')+' '+modes[chosenMode]+' save? You’ll keep your mastery and best scores.</p><div class="flex">'+btn('close','Cancel')+btn('fresh','Start again','red')+'</div>');break}
  }
- case 'fresh':case 'load':closePanel();save();load(chosenMap,chosenMode,a!=='load',chosenChapter);break;
+ case 'fresh':case 'load':{
+  if(chosenChapter===4)return runWeek(true);
+  const isStory=chosenMap===8||chosenMode===0&&chosenChapter===0;
+  save();mode=isStory?'story':'free';enterGame();load(chosenMap,chosenMode,a!=='load',chosenChapter);scheduleCloud();break
+ }
  case 'back':clearSelection();shop();break;
  case 'upa':case 'upb':if(selected&&TD.upgrade(s,selected,a.at(-1))){sound(920,.19);save();shop()}break;
  case 'target':if(selected){let choices=['first','strong','last','near'];selected.target=choices[(choices.indexOf(selected.target)+1)%4];save();shop()}break;
  case 'sell':if(selected)show('Sell '+heroes[selected.type]+'?','<p>Get '+TD.refund(selected)+' gold back and clear this spot.</p><div class="flex">'+btn('close','Keep')+btn('sold','Sell','red')+'</div>');break;
  case 'sold':TD.sell(s,selected);closePanel();clearSelection();shop();save();break;
  case 'total':overall=!overall;updateBoard();break;
- case 'board':overall=false;filterMap=map;filterMode=level;filterChapter=chapter;board();break;
+ case 'board':overall=false;filterMap=map%8;filterMode=level;filterChapter=chapter%4;board();break;
  case 'local':board(false);break;
  case 'friends':if(Scores.room())board(true);else show('Start a friends group','<p>Create a link for up to 20 nicknames. Anyone with the link can see scores and join. Use a made-up name. Play a wave to post your score automatically.</p>'+btn('create','Create group','green'));break;
- case 'create':Scores.invite();board(true);break;
- case 'join':Scores.invite();Scores.clearHash();liveRows=[];closePanel();toast('Group joined · Play a wave to appear');syncBoard();break;
+ case 'create':Scores.invite();liveHeroes=[];liveRows=[];scheduleCloud();board(true);break;
+ case 'join':Scores.invite();Scores.clearHash();liveRows=[];liveHeroes=[];closePanel();home();scheduleCloud();if(db.active)shareProfile();else syncBoard();break;
  case 'invite':copyLink(Scores.invite());break;
- case 'leave':Scores.leave();liveRows=[];board(false);break;
- case 'refresh':syncBoard(player.bests[slot(filterMap,filterMode,filterChapter)]);break;
+ case 'leave':requestId++;Scores.leave();liveHeroes=[];liveRows=[];scheduleCloud();board(false);break;
+ case 'refresh':{
+  const row=player.bests[slot(filterMap,filterMode,filterChapter)];
+  if(row)syncBoard(row);else if(db.active)shareProfile();else syncBoard();break
+ }
  case 'share':copyLink(Scores.list().length?Scores.share():location.href.split('#')[0]);break;
  case 'paste':show('Add scores','<p>Paste a score link or code from a friend.</p><input id="incoming" maxlength="4096" aria-label="Score link"><p id="err" class="message"></p>'+btn('preview','Check scores','green'));break;
  case 'preview':preview($('incoming').value);break;
- case 'ignore':Scores.clearHash();closePanel();break;
+ case 'ignore':if(location.hash.startsWith('#room='))Scores.leave();Scores.clearHash();closePanel();if(atHome)home();break;
  case 'merge':overall=false;Scores.merge(incoming);Scores.clearHash();board(false);break;
  }
 }
 document.addEventListener('click',e=>{let a=e.target.closest('button')?.dataset.do;if(a)act(a)});
 document.addEventListener('keydown',e=>{
- if(dlg.open||e.repeat)return;
+ if(dlg.open||globalThis.inCinema||e.repeat)return;
  if(e.code==='Space'){e.preventDefault();go()}
  if(e.key==='Escape')act('back');
  if(/^[1-6]$/.test(e.key))choose(+e.key-1);
@@ -285,4 +289,4 @@ function onLink(){
 dlg.addEventListener('cancel',()=>{if(location.hash.startsWith('#room=')||Scores.preview().length)Scores.clearHash()});
 window.addEventListener('hashchange',onLink);
 addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(s.phase==='wave')paused=true;hud();save()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(s.phase==='wave')paused=true;hud();save();if(!transient()&&s.phase==='wave')scheduleCloud(0)}});

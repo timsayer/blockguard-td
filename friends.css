@@ -1,0 +1,86 @@
+/* Friends board */
+dialog.friends{width:min(95vw,812px);background:radial-gradient(ellipse at 50% -20%,#3f6fa6,#23345f 74%)}
+.friends #panel{padding:1.1em 1.25em .96em;position:relative}
+.friends .modalhead{margin-bottom:1.1em}
+.leagueSources,.leagueButtons,#leagueFilters:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+.leagueSources{position:absolute;top:.86em;right:4.75em;width:42%}
+.leagueSources button,.leagueButtons button{font-size:1.05em;min-height:2.48em;border-width:2px;padding:.42em .2em}
+.leagueTabs.choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:.35em;gap:.32em}
+.leagueTabs .tab{font-size:1.02em;color:#cfe4ff;background:#243f6a;min-height:2.32em;padding:.2em}
+.leagueTabs .tab.current{background:linear-gradient(#50acff,#2370ed);color:white}
+#leagueTip,#leagueNote{line-height:1.24;margin:.72em 0;text-align:center;color:#d5e7ff}
+#leagueTip{font-size:.91em}
+#leagueNote{font-size:.84em;margin:1em 0 0;color:#bdd7ff}
+#leagueFilters:not([hidden]){margin-bottom:.68em;grid-template-columns:1fr 1.6fr 1fr}
+#leagueFilters select{font-size:.94em}
+#league #rows{max-height:min(34dvh,19em);background:#102244;border-radius:.77em;box-shadow:inset 0 1px 2px #0005;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#league table{font:1.07em var(--type);line-height:1.12;white-space:nowrap}
+#league th{font:.86em var(--type);color:#bed7ff;background:#152c52;position:sticky;top:0;z-index:1}
+#league th,#league td{padding:.42em .7em;border-bottom:1px solid #334c75;text-align:right;vertical-align:middle}
+#league td{height:3.04em;padding-block:.23em;font-variant-numeric:tabular-nums}
+#league tbody tr:last-child td{border-bottom:none}
+#league tr:nth-child(2n){background:#172e54}
+#league tr.leagueMe{background:#24457a}
+#league .leagueMe td:nth-child(2){color:#ffdf67}
+#league :is(td,th):first-child{width:3.7em;text-align:center}
+#league :is(td,th):nth-child(2){text-align:left;padding-left:.13em}
+#league td:last-child{color:#ffdb57}
+.leaguePlace,.leagueEmpty,.leagueFoot,.leagueHero,.leagueLegacy{display:flex;align-items:center}
+.leaguePlace{width:1.86em;height:1.86em;border-radius:50%;justify-content:center;margin:auto;color:#c8d9f4;font-size:.92em}
+.leaguePlace.medal1,.leaguePlace.medal2,.leaguePlace.medal3{color:#462922;box-shadow:inset 0 .13em #fffead,inset 0 -.17em #c1680b,0 .14em #091328;background:linear-gradient(#ffef76,#f8ad18)}
+.leaguePlace.medal2{color:#18264d;box-shadow:inset 0 .13em #fff,inset 0 -.17em #647ba3,0 .14em #091328;background:linear-gradient(#edfbff,#96b4df)}
+.leaguePlace.medal3{color:#532315;box-shadow:inset 0 .13em #ffca8d,inset 0 -.17em #983918,0 .14em #091328;background:linear-gradient(#ffbb70,#d7703b)}
+.leagueEmpty{justify-content:center;gap:.63em;padding:1.7em .6em;color:#daeaff}
+.leagueEmpty svg{width:2.15em;height:2.15em}
+.leagueHero,.leagueLegacy{justify-content:flex-start;gap:.45em;font-size:1.02em;min-height:2.4em}
+.leagueHero b{font-size:1.35em;color:#a3d0ff}
+.leagueHero canvas{width:2.3em;height:2.3em;border-radius:.48em;background:radial-gradient(#5988c5,#254687);border:1px solid #6083b9;flex:none}
+.leagueFoot{justify-content:space-between;margin:.42em 0 .62em;min-height:1.6em}
+.leagueFoot span,.leagueFoot button{font-size:.85em;color:#c4dfff;text-align:left}
+.leagueFoot button{padding:.4em .2em;color:#ffb7ad}
+.leagueButtons{grid-template-columns:.84fr 1.3fr 1fr}
+.friends #copy:not(:empty){margin-top:.78em}
+@media(max-width:660px){
+ .friends #panel{padding:.78em}
+ .friends .modalhead{margin-bottom:.7em}
+ .leagueSources{position:static;width:auto;margin-bottom:.8em}
+ .leagueSources button,.leagueButtons button{font-size:1.04em;min-height:2.86em}
+ .leagueTabs.choices{gap:.25em}
+ .leagueTabs .tab{font-size:.99em;min-height:2.82em}
+ #league table{font-size:1em}
+ #league :is(td,th){padding-inline:.35em}
+ #league :is(td,th):first-child{width:2.55em}
+ #league #rows{max-height:37dvh}
+ .leagueHero,.leagueLegacy{gap:.23em;font-size:.96em;min-height:2.8em}
+ .leagueHero canvas{width:2.1em;height:2.1em}
+ .leagueFoot button{min-height:2.55em}
+ #leagueFilters select{font-size:.92em;padding:.55em .28em}
+ #leagueFilters:not([hidden]){gap:.3em}
+}
+@media(max-width:380px){
+ .leagueTabs .tab{font-size:.91em}
+ #league table{font-size:.94em}
+ #league :is(td,th){padding-inline:.23em}
+ .leagueHero canvas{width:1.84em;height:1.84em}
+ .leagueHero,.leagueLegacy{white-space:normal;overflow-wrap:anywhere}
+ .leagueHero span,.leagueLegacy span{max-width:6.25em;text-align:left}
+ .leagueButtons{gap:.35em}
+ .leagueButtons button{font-size:.94em}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .friends #panel{padding:.55em .72em}
+ .friends .modalhead{margin-bottom:.65em}
+ .leagueSources{top:.43em;right:3.9em;position:absolute;width:45%}
+ .leagueSources button,.leagueButtons button{font-size:1em;min-height:2.23em}
+ .leagueTabs.choices{grid-template-columns:repeat(8,minmax(0,1fr));gap:.18em}
+ .leagueTabs .tab{font-size:.89em;min-height:2.45em}
+ #leagueTip,#leagueNote{margin:.54em 0}
+ #leagueNote{margin-bottom:0}
+ #leagueFilters:not([hidden]){margin-bottom:.44em}
+ #leagueFilters select{padding:.32em .42em}
+ #league #rows{max-height:39dvh}
+ #league:has(#leagueFilters:not([hidden])) #leagueTip{display:none}
+ #leagueFilters:not([hidden]){margin-top:.54em}
+ #league:has(#leagueFilters:not([hidden])) #rows{max-height:35dvh}
+ .leagueFoot{margin:.1em 0 .38em}
+}

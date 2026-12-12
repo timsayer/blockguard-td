@@ -1,0 +1,589 @@
+// Blockguard story theatre. All scenery, effects and characters run locally.
+;(()=>{
+  'use strict'
+  const names=['Brambleback','Frostbite','Cinderhorn','Spikeclaw','Petalwing','Mossjaw','Moonblink','Ticktock','Shadow King']
+  const crystals=['Tide','Ice','Flame','Sun','Bloom','Leaf','Moon','Time']
+  const light=['#28ffca','#63eaff','#ff581c','#ffdc35','#ff78be','#a8f427','#bb8dff','#ff9a27','#e965ff']
+  const armour=['#259468','#2485cb','#872e48','#c75e21','#de3e87','#467a42','#53479b','#bf6026','#382061']
+  const dark='#121834',snow='#fffbe7',brass='#ffbc34'
+  const {sin,cos,PI}=Math, tau=2*PI
+  const clamp=n=>Math.max(0,Math.min(1,n))
+  const ease=n=>clamp(n)**2*(3-2*clamp(n))
+  function tint(hex,k){
+    const n=parseInt(hex.slice(1),16)
+    return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+k*(k>0?255-v:v)).toString(16).padStart(2,'0')).join('')
+  }
+  function surface(w,h=w){
+    const el=document.createElement('canvas')
+    el.width=w; el.height=h
+    return el
+  }
+  function brush(c){
+    function poly(a,col,border=0){
+      c.beginPath()
+      for(let i=0;i<a.length;i+=2)c[i?'lineTo':'moveTo'](a[i],a[i+1])
+      c.closePath();c.fillStyle=col;c.fill()
+      if(border){c.lineJoin='round';c.strokeStyle='#100d2480';c.lineWidth=border;c.stroke()}
+    }
+    function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+    function oval(x,y,w,h,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fill()}
+    function halo(x,y,r,col,a='ff'){
+      const g=c.createRadialGradient(x,y,0,x,y,r)
+      g.addColorStop(0,col+a);g.addColorStop(1,col+'00');rect(x-r,y-r,2*r,2*r,g)
+    }
+    function glint(x,y,r,col=snow){
+      poly([x,y-r,x+r*.25,y-r*.22,x+r,y,x+r*.25,y+r*.22,x,y+r,x-r*.25,y+r*.22,x-r,y,x-r*.25,y-r*.22],col)
+    }
+    return {poly,rect,oval,halo,glint}
+  }
+  const gems=[],bosses=[]
+  function gem(i){
+    if(gems[i])return gems[i]
+    const pic=surface(160),ctx=pic.getContext('2d'),{poly,glint}=brush(ctx)
+    const g=light[i]
+    poly([80,5,130,46,130,88,80,155,30,88,30,46],tint(g,-.72),5)
+    poly([80,5,130,46,105,59,78,18],tint(g,.55))
+    poly([80,5,30,46,52,59,105,59],snow)
+    poly([30,46,52,59,54,94,30,88],tint(g,.42))
+    poly([52,59,105,59,105,95,54,94],g)
+    poly([105,59,130,46,130,88,105,95],tint(g,-.28))
+    poly([30,88,54,94,80,155],tint(g,-.14))
+    poly([54,94,105,95,80,155],tint(g,-.31))
+    poly([105,95,130,88,80,155],tint(g,-.53))
+    poly([54,94,105,95,78,105],tint(g,.45))
+    glint(47,54,19); glint(83,78,9);glint(85,120,5)
+    return gems[i]=pic
+  }
+  // Pixel armour is built from bevelled blocks in oblique projection.
+  // Each guardian has a different silhouette so it reads at battlefield sizes.
+  function boss(i){
+    if(!Number.isInteger(i)||i<0||i>8)i=8
+    if(bosses[i])return bosses[i]
+    const pic=surface(256),c=pic.getContext('2d')
+    c.scale(2.56,2.56)
+    const {poly,glint,halo}=brush(c)
+    const base=armour[i],glow=light[i],metal=tint(base,.28),shadow=tint(base,-.44)
+    const gold=i===8?'#ffc744':i===1?'#c9f8ff':brass
+    // Place shapes in front-face coordinates, then project the shared slant.
+    c.transform(1,-.08,0,1,0,4)
+    function box(x,y,w,h,d,col,b=0.78){
+      const a=.58*d,f=.44*d,X=x+w,Y=y+h
+      poly([x,y,x-a,y-f,x-a,Y-f,x,Y],tint(col,-.38))
+      poly([x,y,x-a,y-f,X-a,y-f,X,y],tint(col,.34))
+      poly([x,y,X,y,X,Y,x,Y],col)
+      if(b){poly([x-a,y-f,X-a,y-f,X,y,X,Y,x,Y,x-a,Y-f],'#00000000',b);poly([x,y,X,y,X,y+1,x,y+1],'#ffffff36')}
+    }
+    const plate=(x,y,w,h,col)=>box(x,y,w,h,0,col,0)
+    const sides=fn=>{for(const s of [-1,1])fn(s,55+s*26)}
+    // Cloak, wings and side ornaments lie behind the shoulders.
+    if(i===8){
+      poly([28,40,76,40,98,85,82,82,80,94,53,85,17,91,3,82,9,66],'#4b157f',1.5)
+      poly([24,48,42,65,6,82,14,75,13,67],'#8f2ed0')
+      poly([67,53,81,59,94,83,80,74],'#8f2ed0')
+    }
+    if(i===4||i===6){
+      sides((s,x)=>{
+        for(let j=0;j<3;j++){
+          let a=x+8*s-7
+          box(a,24+j*15,16,24-j*3,9,j===1?gold:metal)
+          plate(a+3,27+j*15,10,12,glow)
+          plate(a+4,30+j*15,4,7,snow)
+        }
+        box(x-6,28,11,33,6,shadow)
+      })
+    }
+    if(i===3||i===5){
+      sides((s,x)=>{
+        box(x+8*s-6,29,11,38,8,i===3?'#6fba40':shadow)
+        box(x+8*s-5,20,8,15,5,i===3?gold:glow)
+      })
+    }
+    for(const x of [34,59]){
+      box(x,80,17,14,15,dark)
+      box(x,84,18,8,12,shadow)
+      plate(x+2,88,14,2,gold)
+    }
+    box(30,48,48,34,17,shadow);box(34,53,40,22,14,base)
+    box(32,75,44,7,13,dark);plate(36,77,36,3,gold)
+    if(i===2||i===1||i===8){
+      sides((s,x)=>{
+        box(x-6,28,12,21,9,shadow)
+        box(x+3*s-5,18,10,18,7,i===8?gold:glow)
+        box(x+6*s-3,11,6,14,5,i===1?snow:tint(glow,.55))
+      })
+    }
+    box(28,30,53,35,24,base)
+    box(29,35,52,23,7,shadow)
+    plate(31,37,48,18,dark)
+    for(const x of [35,62]){
+      plate(x,41,13,9,glow);plate(x+3,43,7,5,snow)
+      halo(x+6,46,13,glow,'85')
+      poly(x<55?[31,36,49,40,49,44,31,40]:[60,40,78,36,78,40,60,44],dark)
+    }
+    box(27,27,55,9,22,metal)
+    if(i===0){
+      box(25,26,62,9,14,'#643f36')
+      for(let j=0;j<4;j++)box(24+j*15,20-(j%2)*6,18,12,13,j%2?'#64b821':'#90d951')
+      box(47,13,14,12,10,'#35cc63')
+      box(30,52,47,12,10,'#905330')
+      for(let x of [32,68])box(x,48,8,12,5,snow)
+      plate(45,53,16,5,dark)
+    }else if(i===1){
+      for(let j=0;j<3;j++)box(32+j*18,j===1?9:17,11,j===1?24:16,8,glow)
+      box(35,54,39,12,9,'#a3efff')
+      for(let x of [39,60])box(x,58,7,13,6,snow)
+      box(47,51,14,9,5,shadow)
+    }else if(i===2){
+      box(43,20,23,16,10,shadow)
+      box(47,14,14,19,7,'#ff6219')
+      plate(52,15,5,16,'#fff14c')
+      box(33,55,41,12,8,dark);plate(35,56,37,5,glow)
+      for(let x of [35,48,62])box(x,58,7,9,4,'#ffd894')
+    }else if(i===3){
+      for(let x of [32,48,65])box(x,x===48?10:17,11,x===48?21:14,8,x===48?gold:'#80bc25')
+      plate(28,29,52,4,gold)
+      box(39,52,31,14,12,'#e88e32')
+      for(let x of [44,59])plate(x,55,6,5,dark)
+    }else if(i===4){
+      for(const [x,y] of [[39,18],[57,17],[47,11],[48,25]])box(x,y,14,14,7,'#ffabcf')
+      box(48,19,12,12,8,'#fff03b')
+      for(let x of [32,64])plate(x,51,12,3,'#ff5c92')
+      plate(50,52,9,4,snow);box(47,56,15,6,6,'#ffc440')
+    }else if(i===5){
+      box(33,19,42,15,17,'#94924b');box(45,13,20,12,10,base)
+      for(let x of [39,50,61])plate(x,24,7,6,glow)
+      box(31,51,47,15,12,'#69b345')
+      plate(32,56,45,6,dark);for(let x=35;x<=69;x+=11)plate(x,56,6,5,snow)
+      box(45,48,21,9,7,shadow)
+    }else if(i===6){
+      box(35,20,38,11,15,'#927aee')
+      box(45,13,15,15,8,gold);plate(50,13,11,10,metal)
+      plate(31,35,47,20,shadow);plate(39,36,31,19,dark)
+      plate(44,39,22,12,glow);plate(51,37,7,16,dark);glint(56,43,5)
+      for(let x of [32,45,58,71])box(x,57,8,10+(x%2)*4,6,metal)
+    }else if(i===7){
+      box(34,18,38,10,17,shadow)
+      box(49,11,11,9,5,gold)
+      for(let x of [33,61]){
+        box(x,38,17,16,5,gold);plate(x+2,40,13,12,dark);plate(x+5,42,8,7,glow);plate(x+7,44,4,4,snow)
+      }
+      box(40,55,30,9,6,dark)
+      for(let x=42;x<68;x+=5)plate(x,57,3,5,gold)
+      box(19,29,10,25,10,gold)
+    }else{
+      box(26,28,57,7,14,shadow)
+      box(30,23,49,8,12,gold)
+      for(let x of [30,49,68]){
+        const y=x===49?7:13
+        box(x,y,11,27-y,8,gold);plate(x+3,y+2,5,7,glow);glint(x+5,y+4,3)
+      }
+      box(47,26,15,11,6,'#a055df');plate(51,27,8,8,'#ff84f6');glint(54,30,5)
+      for(let j=0;j<3;j++)box(38+j*12,55,10,j===1?17:12,6,'#562c89')
+      box(51,39,7,19,6,'#66319b')
+    }
+    sides((s,x)=>{
+      box(x-8,61,18,21,10,shadow);box(x-9,59,19,11,10,metal)
+      box(x-6,71,14,11,8,base);plate(x-5,65,14,3,gold)
+      if(i===3||i===0)for(let j=0;j<2;j++)box(x-7+j*9,78,6,8,4,snow)
+      else if(i===8||i===2)box(x-5,53,10,10,6,gold)
+      else plate(x-1,72,4,7,glow)
+    })
+    box(46,67,17,15,8,gold)
+    plate(48,69,13,11,shadow);halo(54,74,14,glow)
+    glint(54,74,8,glow);glint(54,74,4)
+    return bosses[i]=pic
+  }
+
+  // A side view of each kingdom. The castle, mountains and meadow scroll
+  // independently. Only small animated details are repainted each frame.
+  const skies=[
+    ['#1061bb','#64ddfc','#ffefab','#4caaac','#257964','#7cd739'],
+    ['#2448b4','#7bceff','#e9feff','#4a90cf','#2761a4','#e9fdff'],
+    ['#401650','#ef4740','#ffcb5e','#884058','#431f47','#ff5f1b'],
+    ['#613389','#ff8758','#fff297','#c95d3e','#963c37','#ffc145'],
+    ['#7e52cb','#fd9cb8','#ffecbb','#bd658a','#873e7c','#ffb4ca'],
+    ['#00546a','#51ca9b','#f8ff91','#277973','#094e53','#80ce3d'],
+    ['#111239','#442b95','#ff88bc','#402b78','#191949','#8b67d2'],
+    ['#22338e','#ff8059','#ffe582','#9e5361','#38375c','#dd8c30'],
+    ['#110e35','#4f2099','#fc6ad4','#421e72','#1b163e','#9747bc']
+  ]
+  const cache=new Map()
+  function scenery(i){
+    if(cache.has(i))return cache.get(i)
+    const [top,mid,bottom,far,near,grass]=skies[i]
+    const night=i===8||i===6
+    let seed=i+17
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    const sky=surface(1080,460),land=surface(1080,460),stage=surface(1080,460)
+    {
+      const c=sky.getContext('2d'),{rect,halo,oval,glint}=brush(c)
+      const g=c.createLinearGradient(0,0,0,345)
+      g.addColorStop(0,top);g.addColorStop(.56,mid);g.addColorStop(1,bottom)
+      rect(0,0,1080,460,g)
+      halo(735,137,211,night?'#ff4cf2':bottom)
+      oval(735,137,70,70,night?'#ffc9ff':'#ffffbf')
+      if(i===8)oval(735,137,63,63,'#281755')
+      if(i===6)oval(756,121,61,61,mid)
+      if(night)for(let j=0;j<80;j++)glint(rand()*1080,rand()*210,rand()*3+1,'#ffffffa0')
+      for(let j=0;j<26;j++){
+        const x=rand()*1120-70,y=rand()*210+35
+        for(let u=0;u<3;u++)rect(x+rand()*90,y+u*9,48+rand()*90,10,night?'#ffc3ff14':'#ffffff40')
+      }
+      for(let q=0;q<2;q++){
+        for(let x=0;x<1080;x+=15){
+          const h=81*sin(x/125+q*3)+37*sin(x/45+i)+rand()*15
+          const y=Math.round((245+62*q+h)/15)*15
+          rect(x,y,15,430,q?far:far+'80')
+          if(i===1||i===0)rect(x,y,15,20,i===1?'#ffffffa8':'#d6f7e960')
+        }
+      }
+    }
+    {
+      const c=land.getContext('2d'),{rect,poly,halo}=brush(c)
+      for(let x=0;x<1080;x+=19){
+        const y=302+Math.floor(2*cos(x/44)+3*sin(x/122)+rand()*1.5)*14
+        rect(x,y,20,200,near);rect(x,y,20,8,tint(near,.17))
+      }
+      // Keep with four lantern turrets, central gate and pennants.
+      const stone=night?'#3f266e':tint(far,.35),roof=night?'#713199':i===1?'#318bdf':'#b83556'
+      const lamps=night?'#ff7cf4':'#ffe581'
+      function tower(x,y,w){
+        rect(x,y,w,330-y,stone)
+        rect(x+w*.6,y,w*.4,330-y,tint(stone,-.38))
+        rect(x-4,y,w+8,10,tint(stone,.3))
+        rect(x-4,y+10,w+8,4,tint(stone,-.33))
+        for(let k=0;k<4;k++){
+          rect(x-8+8*k,y-10*(k+1),w+16-k*16,11,tint(roof,k*.08))
+        }
+        rect(x+w/2-2,y-69,4,34,night?stone:brass)
+        poly([x+w/2,y-68,x+w/2+32,y-65,x+w/2+25,y-59,x+w/2+33,y-51,x+w/2,y-54],night?'#fe4abc':'#ff435a')
+        for(let j=0;j<2;j++){
+          rect(x+8+j*14,y+24,8,19,near)
+          rect(x+10+j*14,y+26,4,12,lamps)
+          halo(x+12+j*14,y+32,16,lamps,'96')
+        }
+      }
+      tower(477,196,46);tower(570,184,46);tower(513,128,68)
+      rect(447,219,188,107,stone)
+      for(let j=0;j<12;j++)rect(447+j*16,209,9,12,stone)
+      rect(447,219,188,8,tint(stone,.37))
+      rect(447,228,188,9,tint(stone,-.3))
+      rect(513,265,62,66,near);rect(524,254,40,12,near)
+      for(let j=0;j<5;j++)rect(516+j*12,266,6,20,tint(stone,-.3))
+      tower(413,204,54);tower(616,204,54)
+      rect(307,315,477,52,near)
+      for(let j=0;j<70;j++)rect(312+rand()*465,316+rand()*42,rand()*18,5,far)
+      for(let j=0;j<18;j++){
+        const x=rand()*1080,y=340-rand()*39
+        rect(x,y,107,60,near)
+        rect(x+12,y-18,73,21,near)
+      }
+    }
+    {
+      const c=stage.getContext('2d'),{rect,poly}=brush(c)
+      const tree=i===4?'#f58ab8':i===1?'#d6faff':i===8?'#68268b':i===3?'#489968':tint(near,.09)
+      for(const dir of [-1,1]){
+        for(let j=0;j<4;j++){
+          const x=540+dir*(359+49*j),y=234-j*51+rand()*46
+          rect(x-18,y,36,320,near)
+          for(let n=0;n<3;n++){
+            const X=x-73+n*21,Y=y-n*40,W=146-n*42
+            rect(X,Y,W,61,tint(tree,n*.15))
+            rect(X,Y+45,W,16,tint(tree,-.23))
+            rect(X,Y,W,9,tint(tree,.49))
+            rect(X+W*.7,Y,W*.3,45,tree)
+            if(i===4||i===0)rect(X+12,Y+22,11,10,i===4?snow:'#ff6559')
+          }
+        }
+      }
+      rect(0,354,1080,112,near)
+      rect(0,354,1080,47,grass)
+      for(let j=0;j<61;j++){
+        const x=j*18,y=396+Math.floor(rand()*4)*7
+        rect(x,y,19,48,tint(near,rand()*.3-.09))
+        rect(x,y-9,19,10,tint(grass,-.24))
+        rect(x+2,355+rand()*23,15,4,rand()>.5?'#ffffff52':'#00000024')
+        if(j<13||j>45){
+          const h=13+rand()*30
+          poly([x,357,x-6,355-h,x+10,343,x+16,348-h,x+18,357],grass)
+          if(j%3===1)rect(x,350-h,12,11,light[i])
+        }
+      }
+      const g=c.createLinearGradient(0,360,0,460)
+      g.addColorStop(0,'#10093200');g.addColorStop(1,'#100932aa');rect(0,360,1080,100,g)
+    }
+    if(cache.size>=3)cache.delete(cache.keys().next().value)
+    cache.set(i,[sky,land,stage])
+    return cache.get(i)
+  }
+
+  // Each shot lists the action, speaker, line, duration and voice position.
+  const intro=[
+    ['guard','Ember','Look up! The eight crystals are lighting the sky.',5.4,0],
+    ['guard','Frost','One for every kingdom. They keep the shadows away.',5.5,1],
+    ['rift','Ember','Hang on. Is that a hole in the sky?',4.6,0],
+    ['steal','Shadow King','Missed me? I’ve come for those crystals!',5.4,1],
+    ['scatter','Shadow King','Eight guardians! Take one each and guard it well.',5.4,1],
+    ['march','Frost','He’s sending his army down the road to our castle!',5.4,1],
+    ['march','Ember','We’ll need a team. I can hit those speedy ones.',5.5,0],
+    ['team','Frost','I’ll slow them down. You choose where we stand!',5.3,1],
+    ['quest','Ember','Beat the guardians. Win back the crystals. Then we can open his fortress.',6.7,0],
+    ['team','Ember','Ready, captain? Let’s save the Eight Kingdoms!',5.2,0]
+  ]
+  const challenge=[
+    'My vines will heal my friends as fast as you can hit them!',
+    'Feel that chill? Your heroes will be frozen to the spot!',
+    'When I roar, I race ahead in a burst of fire!',
+    'Think I’m alone? My Dashers are waiting under the sand.',
+    'Every petal is a shield. Try getting through those!',
+    'Listen to the temple drums. My guards are coming!',
+    'Now you see me. Now I’m halfway down the road!',
+    'Watch the clock. I can wind back the damage you deal!',
+    'You brought all eight crystals to my gate? My guards and I are ready for you!'
+  ]
+  const tips=[
+    'Place us near bends so we can hit the same monster twice.',
+    'Spread us out along the path so someone can always help.',
+    'It’s a short road. Put Frost near the start to slow them down.',
+    'Cover both crossings. Save Burst for the Dashers.',
+    'Aim across the middle. Use Burst to break those shields!',
+    'Put Ranger inside the loop. Try Hawk eye against those guards.',
+    'Leave a hero near the end to catch anyone who jumps ahead.',
+    'Try Venom. Poison stops that pesky clock from turning back!',
+    'Aim at the strongest enemy. Watch for the king’s sudden charge!'
+  ]
+  const restored=[
+    'The tide is back! Look at the little boats coming home.',
+    'The river is thawing. I can hear the waterfall again!',
+    'The mountain has gone quiet. Even the dragons are asleep.',
+    'The sandstorm has cleared. We can see the road for miles!',
+    'Every tree is bursting into flower at once!',
+    'The little stone guards are dancing again!',
+    'The lanterns are shining all across the marsh!',
+    'Hear that ticking? The great clock is running again!'
+  ]
+  function script(kind,index){
+    if(kind==='intro')return intro
+    if(kind==='arrival')return [
+      ['face',names[index],challenge[index],6,1],
+      ['face','Ember',tips[index],6,0]
+    ]
+    if(kind==='crystal'&&index<8)return [
+      ['win','Ember','You won back the '+crystals[index]+' Crystal!',4,0],
+      ['win','Frost',restored[index],4.8,1]
+    ]
+    if(kind==='ending')return [
+      ['break','Shadow King','My crown! How did you find its one tiny crack?',5,1],
+      ['guard','Frost','The crystals are back in the sky. All eight of them!',5,1],
+      ['team','Ember','You saved every kingdom, captain. Come on, everyone. Give our hero a cheer!',6,0]
+    ]
+    if(kind==='milestone')return [
+      ['star',index===10?'Ember':'Frost',index===10?'You cleared wave 10! That’s a star for your collection.':'Wave 25 clear! Two stars won. Just 15 waves to go!',4,0]
+    ]
+    return [['team','Ember','The castle is safe. Three cheers for the captain!',4,0]]
+  }
+  function paint(c,kind,index,shot,p,t){
+    const [action,,,,side]=shot
+    const {poly,rect,oval,glint,halo}=brush(c)
+    const foe=action==='face'?index:8
+    const world=action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
+    const [sky,land,ground]=scenery(world)
+    const motion=sin(t*.52)
+    c.drawImage(sky,-60+2*motion,0)
+    c.drawImage(land,-60+7*motion,0)
+    c.drawImage(ground,-60+13*motion,0)
+    for(let j=0;j<50;j++){
+      const x=(j*137+t*16)%960,y=360-(j*107+t*27)%345
+      glint(x,y,(1.2+sin(j+t*4))*2.25,j%3===0?light[world]:snow)
+    }
+    function hero(id,x,y,w,flip=false,jump=0){
+      oval(x,y-2,w*.34,12,'#15112755')
+      c.save();c.translate(x,y+6-jump);if(flip)c.scale(-1,1)
+      c.drawImage(typeof id==='object'?id:figure(id),-w*.50,-w*.939,w,w);c.restore()
+    }
+    function portal(x,y,r){
+      if(r<1)return
+      halo(x,y,r*1.55,'#c132ff')
+      oval(x,y,r*.92,r,'#130825e0')
+      c.save();c.translate(x,y);c.rotate(t*.66)
+      for(let j=0;j<24;j++){
+        c.rotate(tau/24)
+        rect(-r*.035,r*(.89+.06*sin(j+t*6)),.07*r,.075*r,j%4?'#ae47ff':'#fff2ff')
+        rect(-r*.085,r*.77,.17*r,.011*r,'#ffc0ff99')
+      }
+      c.restore()
+    }
+    function jewel(j,x,y,w){
+      halo(x,y,w,light[j],'dd')
+      c.drawImage(gem(j),x-w*.5,y-w*.5,w,w)
+      glint(x-w*.175,y-w*.135,w*.16*(1+sin(t*6+j)*.4))
+    }
+    function burst(x,y,col){
+      c.save();c.translate(x,y);c.rotate(t*.2)
+      for(let j=0;j<16;j++){
+        c.rotate(PI/8)
+        poly([-10,0,-20,230,22,230,10,0],col+'2f')
+      }
+      c.restore();halo(x,y,170,col)
+    }
+    const hop=k=>Math.abs(sin(t*5+k))*4+(side===k?9:0)*Math.max(0,sin(t*4))
+    if(action==='guard'||action==='rift'||action==='steal'||action==='quest'||action==='scatter'||action==='break'){
+      const a=action==='steal'?ease((p-.1)*1.45):action==='scatter'?1-ease(p*1.85):0
+      const vanish=action==='break'?ease((p-.25)*1.7):0
+      if(world===8){
+        const appear=action==='rift'?ease(p*1.4):1-vanish
+        portal(600,199,172*appear)
+        if(appear>.05)hero(boss(8),600,338-130*(1-appear),285*appear,true,10*sin(t*3))
+      }
+      for(let j=0;j<8;j++){
+        const x=110+j*105,y=84+3.3*(j-3.5)**2+9*sin(j+t*3)
+        const outgoing=action==='scatter'
+        const angle=(j+t*.8)*tau/8
+        const drift=outgoing?(1-a)*960:0
+        if(action!=='break'){
+          const raised=action==='rift'?ease(p*2):action==='steal'?1-a:0
+          jewel(j,(1-a)*(x-41*raised)+a*(600+161*cos(angle))+drift*cos(angle),(1-a)*(y-38*raised)+a*(191+133*sin(angle))+drift*sin(angle),65+12*a-12*raised)
+        }
+      }
+      if(action==='scatter'&&p>.32){
+        for(let j=0;j<8;j++)hero(boss(j),74+116*j,388,117,false,Math.abs(sin(t*4+j))*12)
+      }else{
+        hero(0,215,389,201,false,hop(0))
+        if(world===0)hero(1,733,389,201,true,hop(1))
+      }
+    }
+    if(action==='march'){
+      for(let j=0;j<9;j++){
+        const x=931-(j*106+t*97)%995
+        hero(['grunt','swift','tank','dasher'][j%4],x,330,105,true,Math.abs(sin(j+t*7))*15)
+      }
+      hero(0,252,401,203,false,hop(0));hero(1,705,401,203,true,hop(1))
+    }
+    if(action==='team'){
+      for(const [k,x] of [[4,110],[2,236],[3,716],[5,852],[0,395],[1,564]]){
+        const big=k<2
+        hero(k,x,big?396:369,big?203:165,x>480,Math.abs(sin(k+t*4))*22)
+      }
+    }
+    if(action==='face'){
+      portal(684,201,175)
+      hero(0,229,385,216,false,hop(0))
+      hero(boss(foe),686,369,298,true,hop(1)+7*sin(t*2))
+      if(foe<8)jewel(foe,475,181+10*sin(t*3),116)
+    }
+    if(action==='win'||action==='star'){
+      const star=action==='star'
+      const y=180+10*sin(t*3)
+      burst(480,y,star?brass:light[index])
+      if(star){
+        const points=[]
+        for(let j=0;j<10;j++){
+          const r=j%2?45:99,a=PI*j/5-PI/2
+          points.push(480+r*cos(a),y+r*sin(a))
+        }
+        poly(points,'#ffae18',6)
+        poly([480,y,480,y-98,506,y-36,574,y-30,525,y+6],snow+'ba')
+        glint(453,y-25,26)
+      }else jewel(index,480,y,185)
+      hero(0,253,390,199,false,hop(0)+Math.abs(sin(t*4))*22)
+      hero(1,703,390,199,true,hop(1)+Math.abs(sin(t*4))*22)
+    }
+    if(['star','win','team','break'].includes(action)){
+      for(let j=0;j<71;j++){
+        const x=(j*131+sin(j+t*2)*32+960)%960,y=(j*93+t*(60+j%5*12))%480-20
+        rect(x,y,9*cos(t*6+j),10,light[j%8])
+      }
+    }
+    // Soft vignette and a short dissolve to separate shots.
+    const shade=c.createRadialGradient(480,220,255,480,220,554)
+    shade.addColorStop(0,'#0c103000');shade.addColorStop(1,'#100e386e')
+    rect(0,0,960,460,shade)
+    if(p<.055||p>.965){
+      c.globalAlpha=.62*(1-Math.min(p/.055,(1-p)/.035))
+      rect(0,0,960,460,'#22154a');c.globalAlpha=1
+    }
+  }
+  function play(kind='intro',index=0,done=()=>{}){
+    if(globalThis.inCinema)return
+    globalThis.inCinema=true
+    const shots=script(kind,index)
+    const title=kind==='intro'?'The Eight Kingdoms':kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'
+    const el=document.createElement('dialog')
+    el.id='bg-cinema'
+    el.setAttribute('aria-label',title)
+    el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-line"></div>'
+    const find=q=>el.querySelector(q)
+    const screen=find('canvas')
+    const res=innerWidth<780?1:1.5
+    screen.width=960*res;screen.height=460*res
+    const c=screen.getContext('2d')
+    c.scale(res,res)
+    const skip=find('.cine-skip'),next=find('.cine-next'),toggle=find('.cine-pause'),line=find('.cine-line')
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+    let n=0,playing=true,elapsed=0,clock=0,raf=0,last=0,finished=false,chime=0
+    find('.cine-controls b').textContent=title
+    for(const shot of shots)line.append(document.createElement('i'))
+    document.body.append(el)
+    el.showModal()
+    const ding=(freq,duration=.2)=>{if(typeof sound==='function')sound(freq,duration,.04)}
+    function finish(){
+      if(finished)return
+      finished=true;cancelAnimationFrame(raf)
+      el.close();el.remove()
+      globalThis.inCinema=false
+      done?.()
+    }
+    function draw(){
+      const shot=shots[n],p=clamp(elapsed/shot[3])
+      line.children[n].style.setProperty('--pct',(p*100).toFixed(1)+'%')
+      if(!reduced||elapsed===0)paint(c,kind,index,shot,reduced ? .5 : p,reduced?2.1:clock)
+    }
+    function start(){
+      if(n>=shots.length)return finish()
+      const [action,speaker,text,,side]=shots[n]
+      elapsed=0;chime=0
+      el.classList.toggle('cine-right',!!side)
+      const tint=speaker==='Ember'?'#ff8539':speaker==='Frost'?'#5ddfff':light[action==='face'?index:8]
+      el.style.setProperty('--voice',tint)
+      find('.cine-bubble b').textContent=speaker
+      find('.cine-bubble span').textContent=text
+      next.textContent=n===shots.length-1?'Continue ›':'Next ›'
+      if(n>0)line.children[n-1].style.setProperty('--pct','100%')
+      draw()
+      ding(['rift','steal','scatter','face','break'].includes(action)?165:523)
+    }
+    function advance(){
+      n++;start()
+    }
+    function pause(){
+      playing=!playing
+      toggle.setAttribute('aria-label',playing?'Pause':'Play')
+    }
+    function frame(now){
+      if(finished)return
+      const dt=Math.min(.1,(now-last)/1000)
+      if(dt<1/36){raf=requestAnimationFrame(frame);return}
+      last=now
+      if(playing&&!document.hidden){
+        clock+=dt;elapsed+=dt
+        if(['win','team','star','guard'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
+          ding([659,784,1047][chime++],.33)
+        }
+        if(elapsed>=shots[n][3])advance()
+        else draw()
+      }
+      if(!finished)raf=requestAnimationFrame(frame)
+    }
+    skip.onclick=finish;next.onclick=advance;toggle.onclick=pause
+    el.oncancel=e=>{e.preventDefault();finish()}
+    el.onkeydown=e=>{
+      e.stopPropagation()
+      if(e.repeat)return
+      if(e.code==='ArrowRight'){e.preventDefault();advance()}
+      if(e.code==='Space'){e.preventDefault();pause()}
+    }
+    start()
+    last=performance.now();raf=requestAnimationFrame(frame)
+  }
+  globalThis.Cinema={play,boss,gem,names,crystals}
+})()

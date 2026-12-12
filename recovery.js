@@ -29,8 +29,29 @@ const Vault=(()=>{
   if(!/^[a-f0-9]{32}$/.test(reply?.rev))throw Error('Backup unconfirmed. Please try again.');
   return reply
  }
+ // Use a compact layout for completed or between-wave battles. Mid-wave
+ // games keep the full simulation, including status effects and attack timers.
+ function packRun(r){
+  if(r.phase==='wave')return r;
+  const units=r.towers.map(t=>[t.type,t.x,t.y,t.a,t.b,t.c||0,t.d||0,t.target,t.cost,t.kills,t.hits,t.id,t.knownKills??t.kills]);
+  return [r.map||0,r.difficulty,r.chapter||0,r.mastery,r.wave,r.phase,r.coins,r.lives,r.score,r.kills,r.cooldown,
+    r.serial,r.week||0,units,r.xp,r.credited||r.xp,r.counted??r.kills,Math.round(r.time)]
+ }
+ function unpackRun(r){
+  if(!Array.isArray(r)){
+    const terrain=TD.create(paths[r.map||0]);
+    return Object.assign(r,{path:terrain.path,lengths:terrain.lengths,effects:[]})
+  }
+  const [map,difficulty,chapter,mastery,wave,phase,coins,lives,score,kills,cooldown,serial,week,units,xp,credited,counted,time]=r;
+  const run=TD.create(paths[map],difficulty,mastery,map,chapter);
+  const towers=units.map(([type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills])=>({
+    type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills,angle:0,damage:0,timer:0,mastery:mastery[type],weekly:chapter===4
+  }));
+  return Object.assign(run,{wave,phase,coins,lives,score,kills,cooldown,serial,week,towers,xp,credited,counted,time})
+ }
  function packageSave(name,p){
-   return JSON.stringify({version:1,name,when:Date.now(),group:Scores.identity(name),player:p},(k,v)=>['path','lengths','effects'].includes(k)?undefined:v);
+   const runs=Object.fromEntries(Object.entries(p.runs).map(([key,r])=>[key,packRun(r)]));
+   return JSON.stringify({version:1,name,when:Date.now(),group:Scores.identity(name),player:{...p,runs}},(k,v)=>['path','lengths','effects'].includes(k)?undefined:v)
  }
  async function seal(name,p,code){
    const raw=packageSave(name,p),{key,cipher}=await keys(name,code);
@@ -56,10 +77,7 @@ const Vault=(()=>{
    const bundle=JSON.parse(json);
    if(bundle.version!==1||!Scores.validName(bundle.name)||bundle.name.toLowerCase()!==name.toLowerCase())throw Error('Please check your nickname.');
    const p=bundle.player;
-   for(const run of Object.values(p.runs)){
-    const terrain=TD.create(paths[run.map||0]);
-    Object.assign(run,{path:terrain.path,lengths:terrain.lengths,effects:[]})
-   }
+   for(const key of Object.keys(p.runs))p.runs[key]=unpackRun(p.runs[key]);
    return {...bundle,v:{rev:r.rev,time:bundle.when,code}}
  }
  return {create,ready,normal,display,read,upload,seal,keys,post}
@@ -76,7 +94,7 @@ function stateOf(v){
 function refreshSaveStatus(){
  const v=vaultFor(),msg=v?stateOf(v).msg:memoryOnly?'Saving unavailable':'Device only';
  for(const el of document.querySelectorAll('[data-save-status]'))el.textContent=msg;
- if($('syncNow'))$('syncNow').disabled=!!(v&&stateOf(v).busy);
+ if($('syncNow'))$('syncNow').disabled=!!(v&&(v.conflict||stateOf(v).busy));
  if($('latest'))$('latest').hidden=!v?.conflict;
 }
 function scheduleCloud(delay=1100){
@@ -114,18 +132,18 @@ async function pushCloud(v=vaultFor(),p=player,name=db.active){
  }finally{
   state.busy=false;
   persist();refreshSaveStatus();
-  if(state.queued){state.queued=false;if(v===vaultFor()&&!transient())scheduleCloud(250);else v.dirty=true}
+  if(state.queued){state.queued=false;if(v===vaultFor()&&!transient())scheduleCloud(250);else {v.dirty=true;persist()}}
  }
 }
 async function checkCloud(){
  const v=vaultFor(),name=db.active;
  if(!v||stateOf(v).busy||v.conflict)return;
  if(!v.rev){if(v.dirty)scheduleCloud();return}
- const state=stateOf(v);state.msg='Checking cloud…';refreshSaveStatus();
+ const state=stateOf(v),checkedRev=v.rev;state.msg='Checking cloud…';refreshSaveStatus();
  try{
    const {key}=await Vault.keys(name,v.code);
    const {rev}=await Vault.post({key,action:'read'});
-   if(v!==vaultFor()||state.busy)return;
+   if(v!==vaultFor()||state.busy||checkedRev!==v.rev)return;
    if(rev===v.pending){v.rev=rev;v.pending=''}
    if(rev!==v.rev){v.conflict=true;state.msg='Newer cloud save · Load it first';persist()}
    else if(v.dirty)scheduleCloud();else state.msg='Cloud saved'
@@ -142,10 +160,10 @@ function enableBackup(){
 function saveCard(reveal=false){
  const v=vaultFor();
  if(!db.active)return nameBox(home);
- const words='<p>Keep this code with a grown-up. On another device, choose <b>Restore game</b> and enter both details. Anyone with the code and nickname can play your game. Keep them out of group chats.</p>';
+ const words='<p>Ask a grown-up to save your nickname and code so you can come back later. On another device, choose <b>Restore game</b> and enter both details. Anyone with the code and nickname can play your game. Keep them out of group chats.</p>';
  show('Save & restore','<section class="vault"><div class="saveBox"><small>Your nickname</small><strong>'+db.active+'</strong>'+
  (v?'<small>Your private recovery code</small>'+(reveal?'<code id="privateCode">'+Vault.display(v.code)+'</code><div class="flex">'+btn('copyCode','Copy code')+btn('hideCode','Hide code','text')+'</div>':btn('reveal','Show my code','blue')):'<p>Turn on cloud backup to get a private recovery code. You can then move between devices without an email address.</p>')+'</div>'+
- (v?words+'<p class="saveStatus" data-save-status role="status"></p><p class="small">Wait for “Cloud saved” before switching devices. Play on one device at a time. The code stays on this browser. Use a trusted device.</p><div class="flex"><button class="blue" id="syncNow" data-do="syncNow">Save now</button><button class="green" id="latest" data-do="latest" hidden>Load latest</button></div>':
+ (v?words+'<p class="saveStatus" data-save-status role="status"></p><p class="small">Wait for “Cloud saved” before switching devices. Play on one device at a time. People using this browser can see your code. Only use a trusted device.</p><div class="flex"><button class="blue" id="syncNow" data-do="syncNow">Save now</button><button class="green" id="latest" data-do="latest" hidden>Load latest</button></div>':
  '<p>Your adventure saves on this browser. Clearing site data removes it. Cloud backups are encrypted and stored by the game service.</p>'+btn('enableBackup','Get my code','green'))+
  '<div class="flex">'+btn('restore','Restore game')+btn('accountDone',reveal?'I’ve kept my code':'Back','green')+'</div>'+(v?btn('download','Download encrypted backup','text'):'')+(db.previous?.name.toLowerCase()===db.active.toLowerCase()?btn('undoRestore','Recover previous local game','text'):'')+'<p class="small" id="copyNote"></p></section>','saveDialog');
  refreshSaveStatus()

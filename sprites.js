@@ -3,13 +3,15 @@ const heroes=['Ember','Frost','Boom','Volt','Ranger','Venom'],
 powers=['Rapid fire','Slows enemies','Area blast','Chain lightning','Piercing shots','Poison cloud'],
 tones=['#ff7036','#49ddff','#ffb32f','#b882ff','#84e450','#ff60b3'];
 const spriteCache=new Map();
-function figure(id,rank=0,weapon='',tier=0){
+const armourNames=['Starter','Bronze','Silver','Gold','Crystal','Legendary','Mythic'];
+function figure(id,rank=0,weapon='',tier=0,mastery=0){
  const enemy=typeof id==='string';
+ const suit=enemy?0:Math.min(6,Math.max(0,Math.floor((mastery|0)/5)));
  // Only distinct outfits occupy a sprite slot, even for very high ranks.
  rank=enemy?0:Math.min(2,Math.max(0,rank|0));
  if(enemy||!['c','d'].includes(weapon)||!tier){weapon='';tier=0}
  tier=Math.min(5,Math.max(0,tier|0));
- const key=[id,rank,weapon,tier].join('-');
+ const key=[id,rank,weapon,tier,suit].join('-');
  if(spriteCache.has(key))return spriteCache.get(key);
  let img=document.createElement('canvas');img.width=img.height=256;
  let c=img.getContext('2d'); c.scale(2.56,2.56); c.translate(48,95);
@@ -46,6 +48,26 @@ function figure(id,rank=0,weapon='',tier=0){
  const gem=(primary?['#ff431a','#1ecdfa','#ff5c1d','#ffca15','#ffa528','#7cea28']:['#faff45','#9bfaff','#ffcfff','#47edff','#21ffa9','#dc73ff'])[id];
  const metal=primary?'#ffb32b':'#86e2ff';
  const trim=primary?'#613040':'#42389f';
+ // Armour follows career mastery. Keep the face and signature colours
+ // visible even under a complete suit, so each hero is easy to recognise.
+ const plate=['', '#d47c40','#b7cbe7','#ffc229','#34dffd','#9b64f7','#fff2ae'][suit];
+ const inlay=['','#64383b','#304879','#a74712','#2055ac','#461795','#962fb6'][suit];
+ const light=suit===6?'#63ffff':suit===5?'#ffed75':suit===4?'#c2faff':white;
+ if(suit>=4){
+   glow(-18,-48,light,32);
+   const base=suit===6?'#ef62ef':plate;
+   // A fan of crystal vanes turns into a gilded mantle at Mythic rank.
+   for(let side of [-1,1]){
+     for(let k=0;k<suit-2;k++){
+       let x=(side<0?-40:36)+(side<0?k:-k),y=-51-(suit-4)*10+k*13;
+       if(tier===5&&side<0)continue;
+       box(x,y,9-k,15,6,k%2?light:base);
+       box(x+2,y-4,5-k,6,3,light);
+       tile(x+1,y,3,8,white);
+       box(x-5*side,y+11,8,9,5,inlay);
+     }
+   }
+ }
  if(tier===5){
   // A radiant wing or floating crystals mark the final tier from a distance.
   glow(-22,-45,gem,40);
@@ -170,6 +192,34 @@ function figure(id,rank=0,weapon='',tier=0){
   }
   if(rank>0){box(-21,-32,12,7,11,gold);box(18,-32,12,7,10,gold)}
   if(rank>=2){box(-13,-66,40,5,14,gold);for(let x of [-13,3,21])box(x,-73,6,8,5,gold)}
+  if(suit){
+    for(let x of [-15,4]){
+      box(x,-8,13,7,11,plate);
+      tile(x+1,-6,11,2,inlay)
+    }
+    for(let x of [-22,18]){
+      box(x,-31,12,10,10,plate);
+      tile(x+1,-28,10,4,inlay);
+      tile(x+5,-28,3,4,light)
+    }
+    box(-12,-22,28,10,4,plate);
+    tile(-10,-19,24,4,inlay);
+    box(-2,-23,10,12,3,inlay);tile(0,-21,6,8,light);tile(2,-19,3,4,p);
+    // The circlet fits between the ears, brim or goggles.
+    const h=id===2?-61:id===3?-64:-63;
+    box(-16,h,46,6,8,plate);tile(-15,h+3,44,2,inlay);
+    if(suit>=2)for(let x of [-15,22]){
+      box(x,h-4,7,10,4,plate);tile(x+2,h-1,3,4,light)
+    }
+    if(suit>=3){
+      box(0,h-7,12,14,5,plate);tile(2,h-4,8,9,inlay);tile(4,h-2,4,5,light);
+      if(suit>=5)for(const x of [-8,15])box(x,h-8,5,10,4,light);
+      if(suit===6){
+        box(3,h-13,6,8,4,light);tile(4,h-11,4,4,'#ff70fc');
+        glint(-28,-73,light,5);glint(33,-77,white,4);glint(-33,-9,'#ffadff',4)
+      }
+    }
+  }
   // The alternate paths grow in hand, gain a socket, then an armoured glove,
   // a badge and finally their own magical trail and a radiant off-hand wing.
   if(weapon){
@@ -300,5 +350,19 @@ function figure(id,rank=0,weapon='',tier=0){
   }
   box(22,-24,9,9,7,id===4||id===2?skin:q);
  }
+ // Avoid retaining every possible combination of weapons and career armour.
+ if(spriteCache.size>=160)spriteCache.delete(spriteCache.keys().next().value);
  spriteCache.set(key,img);return img;
+}
+function drawMythic(ctx,x,y,w,timeSeconds){
+ ctx.save();
+ for(let i=0;i<6;i++){
+  const f=(timeSeconds*.67+i*.38+x*.004)%1,
+   a=x+w*(i%2===0?1:-1)*(.34+.06*Math.sin(f*8+i)),
+   b=y-w*(.03+f*.87),r=w*.055*Math.sin(f*Math.PI);
+  ctx.fillStyle=i%3===0?'#fff176':i%3===1?'#8bffff':'#ffaaff';
+  ctx.fillRect(a-r,b-r*.25,r*2,r*.5);
+  ctx.fillRect(a-r*.25,b-r,r*.5,r*2)
+ }
+ ctx.restore()
 }
