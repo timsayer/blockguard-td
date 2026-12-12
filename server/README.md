@@ -10,15 +10,15 @@ When the game runs from a local file, the same snapshot is a short text code. It
 
 ## Optional live rooms for a small group
 
-An adult can host the optional service in a dedicated [Google Apps Script project](https://script.google.com/home). This lets everyone with a room link see the same scores without creating player accounts. The default setup makes no network requests for scores.
+An adult can host the optional service in a dedicated [Google Apps Script project](https://script.google.com/home). This lets everyone with a room link see the same scores without creating player accounts. The game sends results only after a group has been created or joined in that browser. If you fork the project, clear the endpoint in config.js before using your own deployment.
 
 1. Create a standalone project. Paste the contents of [Code.gs](Code.gs) into the editor, replacing the sample function. Save it.
 2. Select **Deploy → New deployment → Web app**. Choose **Execute as me** and **Who has access → Anyone**. If your account disallows anonymous access, use the static sharing option.
 3. Deploy the app and copy the web app URL ending in `/exec`. The service uses only the project's own storage. It does not need Gmail, Drive files or Sheets.
-4. Put the following line immediately before the script that loads `scores.js` in the game page. Replace the sample URL with the deployment URL and publish the updated page.
+4. Set the endpoint in `config.js`. Replace the sample URL with the deployment URL and publish the updated page.
 
-```html
-<script>window.SCORE_ENDPOINT = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';</script>
+```js
+window.SCORE_ENDPOINT = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
 ```
 
 5. Use two separate browser profiles to test an invite with different nicknames. Post a score in each profile, refresh the room and check that both results appear. The local test suite simulates the service. A deployed test checks the account's access settings and browser cross-origin behaviour.

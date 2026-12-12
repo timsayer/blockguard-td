@@ -90,7 +90,7 @@ function hud(){
 }
 function nameBox(cb){
  afterName=cb;
- show('Choose a nickname','<p>Use a made-up name, up to 10 letters or numbers. Your progress stays in this browser.</p><form id="nickname"><input id="nick" maxlength="10" autocomplete="off" spellcheck="false" placeholder="e.g. FoxCub7" aria-label="Nickname" required pattern="[a-zA-Z0-9]{1,10}"><p class="small">No real names. Friends see your nickname and scores when you share.</p>'+btn('nameSave','Let’s play','green grow')+'</form>'+
+ show('Choose a nickname','<p>Use a made-up name, up to 10 letters or numbers. Your progress stays in this browser.</p><form id="nickname"><input id="nick" maxlength="10" autocomplete="off" spellcheck="false" placeholder="e.g. FoxCub7" aria-label="Nickname" required pattern="[a-zA-Z0-9]{1,10}"><p class="small">No real names. '+(Scores.room()?'This browser is in a friends group. Your nickname and scores will appear after each wave.':'Friends see your nickname and scores when you share.')+'</p>'+btn('nameSave','Let’s play','green grow')+'</form>'+
  (Object.keys(db.players).length?'<div class="flex">'+Object.keys(db.players).map(k=>btn('switch:'+k.slice(1),k.slice(1))).join('')+'</div>':''));
  $('nick').focus();
  $('nickname').onsubmit=e=>{e.preventDefault();changeName($('nick').value)}
@@ -117,7 +117,7 @@ function miniature(i){
 function maps(m=map,d=level){
  chosenMap=m;chosenMode=d;
  const old=player.runs[m+':'+d];
- show('Choose a map','<div class="maps">'+realms.map((r,i)=>{let run=player.runs[i+':'+d];return btn('map'+i,'<img src="'+miniature(i)+'" alt="">'+r+'<small>'+(run?.wave?(run.phase==='lost'?'Defeated':run.phase==='won'?'Cleared!':'Wave '+run.wave):'New game')+'</small>',i===m?'picked':'')}).join('')+'</div><div class="flex">'+modes.map((x,i)=>btn('mode'+i,x,'blue '+(d===i?'picked':''))).join('')+'</div><p>'+['A gentle start with 25 lives.','Faster enemies and 18 lives.','Just 10 lives and tougher bosses.'][d]+'</p><p class="small">Each map and difficulty has its own save. Switch whenever you like.</p><div class="flex">'+(old&&old.phase!=='lost'?btn('load','Continue','green'):'')+btn('restart','New game',old&&old.phase!=='lost'?'blue':'green')+'</div>')
+ show('Choose a map','<div class="maps">'+realms.map((r,i)=>{let run=player.runs[i+':'+d],best=player.bests[i+':'+d]?.wave||0;return btn('map'+i,'<img src="'+miniature(i)+'" alt="">'+r+'<small>'+(run?.wave?(run.phase==='lost'?'Defeated':run.phase==='won'?'Cleared!':'Wave '+run.wave):'New game')+'</small><div class="medals">'+[10,25,40].map(n=>'<i class="'+(best>=n?'lit':'')+'">'+icon('star')+'</i>').join('')+'</div>',i===m?'picked':'')}).join('')+'</div><div class="flex">'+modes.map((x,i)=>btn('mode'+i,x,'blue '+(d===i?'picked':''))).join('')+'</div><p>'+['A gentle start with 25 lives.','Faster enemies and 18 lives.','Just 10 lives and tougher bosses.'][d]+'</p><p class="small">Each challenge has its own save. Earn stars for clearing waves 10, 25 and 40.</p><div class="flex">'+(old&&old.phase!=='lost'?btn('load','Continue','green'):'')+btn('restart','New game',old&&old.phase!=='lost'?'blue':'green')+'</div>')
 }
 function menu(){
  show(db.active||'Game menu','<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('maps','Maps')+btn('mastery','Mastery')+'</div><div class="flex">'+btn('board','Leaderboard')+btn('how','How to play')+'</div><div class="flex">'+btn('player',db.active?'Switch player':'Name player')+btn('again','Restart','red')+'</div><p class="small">'+(memoryOnly?'Storage unavailable. Keep this tab open.':'Saves automatically on this browser.')+' Current score '+size(s.score)+'.</p>'+btn('close','Back to game','green'))
@@ -132,7 +132,7 @@ function waveinfo(){
  let n=s.wave+(s.phase==='build'?1:0),w=TD.preview(n);
  show('Wave '+n+' · '+w.count+' enemies',Object.entries({grunt:'Marches straight to your castle.',swift:'Runs fast. Frost can slow it.',tank:'Heavy armour. Try Ranger.',boss:'Costs 5 lives if it gets through.',shield:'Ranger and Venom ignore its shield.',healer:'Restores health to nearby enemies.'}).map(([k,v])=>'<div class="flex block"><img class="mini" alt="" src="'+figure(k).toDataURL()+'"><div><h3>'+k[0].toUpperCase()+k.slice(1)+(w.kinds.includes(k)?' • This wave':'')+'</h3>'+v+'</div></div>').join('')+btn('close','Got it','green'))
 }
-let filterMap=0,filterMode=0,boardLive=false,requestId=0,incoming='';
+let filterMap=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
 function result(){
  return {name:db.active,map,difficulty:level,wave:s.wave-Number(['wave','lost'].includes(s.phase)),score:s.score,kills:s.kills}
 }
@@ -164,16 +164,25 @@ function rowsHTML(rows){
 function updateBoard(){
  if(!dlg.open||!$('rows'))return;
  const rows=boardLive?liveRows:Scores.list();
- $('rows').innerHTML=rowsHTML(rows.filter(r=>r.map===filterMap&&r.difficulty===filterMode));
+ $('panel').querySelector('[data-do="total"]').classList.toggle('gold',overall);
+ $('realm').style.opacity=$('difficulty').style.opacity=overall?'.55':'1';
+ if(overall){
+  const totals=new Map();
+  for(const r of rows){
+   const k=r.name.toLowerCase(),v=totals.get(k)||{name:r.name,wave:0,kills:0,score:0};
+   v.wave+=r.wave;v.score+=r.score;v.kills+=r.kills;totals.set(k,v)
+  }
+  $('rows').innerHTML='<p class="small">Total of each player’s best result in all nine challenges.</p>'+rowsHTML([...totals.values()].sort((a,b)=>b.score-a.score||b.wave-a.wave||b.kills-a.kills));
+ }else $('rows').innerHTML=rowsHTML(rows.filter(r=>r.map===filterMap&&r.difficulty===filterMode));
  $('status').textContent=boardLive?netMsg:'Best scores saved in this browser and added from friends.'
 }
 function board(live=!!Scores.room()){
  boardLive=live;
  let choices=(items,k,n)=>'<select aria-label="'+k+'" id="'+k+'">'+items.map((x,i)=>'<option '+(i===n?'selected':'')+' value="'+i+'">'+x+'</option>').join('')+'</select>';
- show('Leaderboard','<div class="flex">'+btn('local','This device',!live?'green':'blue')+(Scores.live?btn('friends','Friends',live?'green':'blue'):'')+'</div><div class="flex">'+choices(realms,'realm',filterMap)+choices(modes,'difficulty',filterMode)+'</div><div id="rows"></div><p class="small" id="status"></p>'+
+ show('Leaderboard','<div class="flex">'+btn('local','This device',!live?'green':'blue')+(Scores.live?btn('friends','Friends',live?'green':'blue'):'')+'</div><div class="flex">'+btn('total','Overall','text')+choices(realms,'realm',filterMap)+choices(modes,'difficulty',filterMode)+'</div><div id="rows"></div><p class="small" id="status"></p>'+
  (live?'<div class="flex">'+btn('invite','Copy group link','green')+btn('refresh','Refresh')+'</div><p class="small">Scores update after each wave. Anyone with this link can join. Use a nickname and share only with friends.</p>'+btn('leave','Leave group','text'):'<div class="flex">'+btn('share','Share scores','green')+btn('paste','Add scores')+'</div><p class="small">Share a snapshot of the top 54 results. To see new results, ask a friend for their latest link.</p>')+'<div id="copy"></div>');
- $('realm').onchange=e=>{filterMap=+e.target.value;updateBoard()};
- $('difficulty').onchange=e=>{filterMode=+e.target.value;updateBoard()};
+ $('realm').onchange=e=>{overall=false;filterMap=+e.target.value;updateBoard()};
+ $('difficulty').onchange=e=>{overall=false;filterMode=+e.target.value;updateBoard()};
  if(live)syncBoard();else updateBoard()
 }
 async function copyLink(link){
@@ -248,19 +257,20 @@ function act(a){
  case 'target':if(selected){let choices=['first','strong','last','near'];selected.target=choices[(choices.indexOf(selected.target)+1)%4];save();shop()}break;
  case 'sell':if(selected)show('Sell '+heroes[selected.type]+'?','<p>Get '+TD.refund(selected)+' gold back and clear this spot.</p><div class="flex">'+btn('close','Keep')+btn('sold','Sell','red')+'</div>');break;
  case 'sold':TD.sell(s,selected);closePanel();clearSelection();shop();save();break;
- case 'board':filterMap=map;filterMode=level;board();break;
+ case 'total':overall=!overall;updateBoard();break;
+ case 'board':overall=false;filterMap=map;filterMode=level;board();break;
  case 'local':board(false);break;
  case 'friends':if(Scores.room())board(true);else show('Start a friends group','<p>Create a link for up to 20 nicknames. Anyone with the link can see scores and join. Use a made-up name. Play a wave to post your score automatically.</p>'+btn('create','Create group','green'));break;
  case 'create':Scores.invite();board(true);break;
  case 'join':Scores.invite();Scores.clearHash();liveRows=[];closePanel();toast('Group joined · Play a wave to appear');syncBoard();break;
  case 'invite':copyLink(Scores.invite());break;
  case 'leave':Scores.leave();liveRows=[];board(false);break;
- case 'refresh':syncBoard(player.bests[map+':'+level]);break;
+ case 'refresh':syncBoard(player.bests[filterMap+':'+filterMode]);break;
  case 'share':copyLink(Scores.list().length?Scores.share():location.href.split('#')[0]);break;
  case 'paste':show('Add scores','<p>Paste a score link or code from a friend.</p><input id="incoming" maxlength="4096" aria-label="Score link"><p id="err" class="message"></p>'+btn('preview','Check scores','green'));break;
  case 'preview':preview($('incoming').value);break;
  case 'ignore':Scores.clearHash();closePanel();break;
- case 'merge':Scores.merge(incoming);Scores.clearHash();board(false);break;
+ case 'merge':overall=false;Scores.merge(incoming);Scores.clearHash();board(false);break;
  }
 }
 document.addEventListener('click',e=>{let a=e.target.closest('button')?.dataset.do;if(a)act(a)});

@@ -125,3 +125,9 @@ dialog .bar{background:#3a5076}.text{font:1em Nunito;color:#aed6ff;padding:.5em}
  #stats>*{height:6.6cqw}
  #stats svg{width:4cqw;height:4cqw}
 }
+.medals{display:flex;justify-content:center;gap:.15em;margin-top:.55em}
+.medals i{filter:grayscale(1);opacity:.35}
+.medals .lit{filter:drop-shadow(0 2px #a25413);opacity:1}
+.medals svg{width:1.1em;height:1.1em}
+#panel [data-do=total]{min-width:0;flex:0;padding:.5em .2em;font-size:.88em}
+#panel [data-do=total].gold{color:#ffdb67}
