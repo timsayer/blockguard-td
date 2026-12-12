@@ -1,4 +1,4 @@
-// Google Apps Script, V8. Only scores are returned, even to other room members.
+// Google Apps Script V8. Room members see only scores and whitelisted hero stats.
 function send_(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -29,9 +29,10 @@ function doPost(e) {
   let lock;
   try {
     if (!e || !e.postData || typeof e.postData.contents !== 'string' ||
-        e.postData.contents.length > 512) return send_({error: 'invalid'});
+        e.postData.contents.length > 26500) return send_({error: 'invalid'});
     const req = JSON.parse(e.postData.contents);
-    if (!req || !token_(req.room)) return send_({error: 'invalid'});
+    if (req && req.vault === 1) return vault_(req);
+    if (e.postData.contents.length > 1500 || !req || !token_(req.room)) return send_({error: 'invalid'});
     const r = req.row;
     if (r !== undefined && (!validRow_(r) || !token_(req.secret))) return send_({error: 'invalid'});
     const db = PropertiesService.getScriptProperties();
@@ -39,13 +40,20 @@ function doPost(e) {
     // The original nine results stay in the room record. Each player has
     // space for all 87 additional challenges in a separate small property.
     function reply(players) {
-      if (req.version !== 2) return send_({rows: rows_(players)});
+      if (req.version !== 2 && req.version !== 3) return send_({rows: rows_(players)});
       const expanded = players.map(function(p, i) {
         const extra = p.extra ? JSON.parse(db.getProperty(id + '.' + i) || '[]') : [];
         return {n:p.n, r:p.r.concat(extra)};
       });
-      return send_({rows: rows_(expanded)});
+      const result = {rows: rows_(expanded)};
+      if (req.version === 3) result.heroes = players.map(function(p,i){
+        const value = db.getProperty(id + '.h' + i);
+        return value ? profile_(JSON.parse(value),p.n) : null;
+      }).filter(Boolean);
+      return send_(result);
     }
+    const profile = req.version === 3 && r && req.hero ? profile_(req.hero,r.name) : null;
+    if (req.hero && !profile) return send_({error:'invalid'});
     if (r === undefined) return reply(JSON.parse(db.getProperty(id) || '[]'));
 
     lock = LockService.getScriptLock();
@@ -78,10 +86,72 @@ function doPost(e) {
       if (value !== stored) db.setProperty(id, value);
       if (mode>=9) db.setProperty(subkey, JSON.stringify(records));
     }
+    if (profile) {
+      const key = id + '.h' + players.indexOf(player);
+      const last = JSON.parse(db.getProperty(key) || 'null');
+      if (last && last.week === profile.week && last.weekScore > profile.weekScore) {
+        profile.weekScore=last.weekScore;
+        profile.weekWave=last.weekWave;
+      }
+      db.setProperty(key,JSON.stringify(profile));
+    }
     return reply(players);
   } catch (_) {
     return send_({error: 'invalid'});
   } finally {
     if (lock && lock.hasLock()) lock.releaseLock();
   }
+}
+
+// No free text, room tokens, recovery credentials or save data in public cards.
+function profile_(p,name) {
+  const out = {name:name};
+  const limits = {avatar:5,stars:288,classicStars:72,crystals:8,won:1,endless:9999,
+    defeated:999999999,waves:99999999,week:999999,weekScore:9999999999,weekWave:20};
+  for (const k in limits) {
+    if (!Number.isInteger(p[k]) || p[k]<0 || p[k]>limits[k]) return null;
+    out[k]=p[k];
+  }
+  for (const pair of [['levels',30],['gear',5],['kills',999999999]]) {
+    const a=p[pair[0]];
+    if (!Array.isArray(a) || a.length!==(pair[0]==='gear'?12:6) ||
+        !a.every(function(v){return Number.isInteger(v)&&v>=0&&v<=pair[1];})) return null;
+    out[pair[0]]=a;
+  }
+  return out;
+}
+
+// A random bearer capability addresses a single encrypted save. The service
+// never receives a recovery code, browser encryption key or cleartext game.
+function vault_(q) {
+  if (typeof q.key!=='string' || !/^[0-9a-f]{64}$/.test(q.key)) return send_({error:'invalid'});
+  const key='save.'+digest_(q.key);
+  const lock=LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return send_({error:'busy'});
+  try {
+    const db=PropertiesService.getScriptProperties();
+    const head=JSON.parse(db.getProperty(key)||'null');
+    if(q.action==='read'){
+      if(!head)return send_({error:'missing'});
+      let data='';
+      for(let i=0;i<head.count;i++)data+=db.getProperty(key+'.'+i)||'';
+      if(digest_(data)!==head.hash)return send_({error:'damaged'});
+      return send_({rev:head.rev,data:data});
+    }
+    if(q.action!=='write'||!token_(q.rev)||!(q.base===''||token_(q.base))||
+        typeof q.data!=='string'||q.data.length>25200||q.data.length<60||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(q.data))return send_({error:'invalid'});
+    const hash=digest_(q.data);
+    if(head && head.rev===q.rev && head.hash===hash)return send_({rev:head.rev});
+    if((head?head.rev:'')!==q.base)return send_({error:'conflict'});
+    if(!head&&db.getKeys().filter(function(k){return /^save\.[^.]+$/.test(k);}).length>=32)return send_({error:'full'});
+    const update={};
+    const count=Math.ceil(q.data.length/8400);
+    for(let i=0;i<count;i++)update[key+'.'+i]=q.data.slice(i*8400,(i+1)*8400);
+    update[key]=JSON.stringify({rev:q.rev,hash:hash,count:count});
+    db.setProperties(update,false);
+    if(head)for(let i=count;i<head.count;i++)db.deleteProperty(key+'.'+i);
+    return send_({rev:q.rev});
+  } catch(e){return send_({error:'storage'});}
+  finally {lock.releaseLock();}
 }

@@ -25,7 +25,7 @@ function server() {
   let locked = false;
   const ctx = vm.createContext({
     PropertiesService: {getScriptProperties() { return {
-      getProperty: k => data.get(k), getKeys: () => [...data.keys()],
+      getProperty: k => data.get(k), setProperties(set){assert(locked);for(const [k,v] of Object.entries(set))data.set(k,v)}, deleteProperty:k=>data.delete(k), getKeys: () => [...data.keys()],
       setProperty(k, value) { assert(locked); data.set(k, value); }
     }; }},
     LockService: {getScriptLock() { return {
@@ -172,4 +172,30 @@ test('every map, chapter and difficulty can coexist with original scores', async
   assert.equal((await a.sync({...row,map:31,difficulty:2,score:999999}))[0].score,999999);
   assert.equal((await b.sync()).length,96);
   assert([...opts.data.values()].every(v=>v.length<8800));
+});
+
+test('private saves round-trip across chunks, reject stale writes and stay separate from rooms',()=>{
+ const {post,data}=server(),key='7'.repeat(64),rev='4'.repeat(32);
+ const call=body=>JSON.parse(post(JSON.stringify({vault:1,key,...body})));
+ const first={action:'write',base:'',rev,data:'abcdef'.repeat(4000)};
+ assert.equal(call({action:'read'}).error,'missing');
+ assert.equal(call(first).rev,rev);
+ assert.equal(call(first).rev,rev);
+ assert.deepEqual(call({action:'read'}),{rev,data:first.data});
+ assert.equal(call({action:'read',key:'3'.repeat(64)}).error,'missing');
+ assert.equal(call({...first,rev:'5'.repeat(32)}).error,'conflict');
+ assert.equal(call({...first,base:rev,rev:'5'.repeat(32),data:'a'.repeat(100)}).rev,'5'.repeat(32));
+ assert.equal(data.size,2);
+ assert.equal(call({...first,data:'x'.repeat(25201)}).error,'invalid');
+ assert.deepEqual(JSON.parse(post(JSON.stringify({version:3,room:'b'.repeat(32)}))),{rows:[],heroes:[]});
+});
+test('hero cards enforce ownership, bounds and a public field list',()=>{
+ const {post}=server(),a=Array(6).fill(0);
+ const req={room:'e'.repeat(32),version:3,secret:'3'.repeat(32),row,hero:{avatar:2,stars:1,classicStars:1,crystals:0,won:0,endless:0,defeated:80,waves:10,week:1,weekScore:1000,weekWave:3,levels:a,gear:a.concat(a),kills:a,code:'private'}};
+ const call=q=>JSON.parse(post(JSON.stringify(q)));
+ const out=call(req);
+ assert.equal(out.heroes[0].name,'Ace');assert(!JSON.stringify(out).includes('private'));
+ assert.equal(call({...req,secret:'0'.repeat(32)}).error,'taken');
+ req.hero.weekScore=500;assert.equal(call(req).heroes[0].weekScore,1000);
+ req.hero.levels=[100];assert.equal(call(req).error,'invalid');
 });
