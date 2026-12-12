@@ -1,0 +1,29 @@
+# Simulation reference
+
+Load `engine.js` as a classic script. It exposes the global object `TD` and has no runtime dependencies. Run `node tests/engine.cjs` to check the simulation. Add `--balance` to compare build strategies across all nine campaigns. Each checkpoint reports wave, lives, unspent coins and elapsed seconds in that order.
+
+## Game loop
+
+```js
+const s = TD.create(path, 0, [0,0,0,0,0,0])
+const t = TD.place(s, 0, 350, 240)
+TD.start(s)
+TD.step(s, 1 / 60)
+```
+
+- Pass an ordered array of [x,y] points in the 960 × 600 playfield. Difficulty runs from 0 to 2. The last argument gives the mastery rank for each unit type at the start of this game. Each rank adds 1% damage up to rank 30.
+- The entire state round-trips through JSON, including a wave in progress. Save the state and any separate player profile together. Read tower references again from the restored state.
+- `TD.preview(wave)` returns count, boss and kinds for a one-based wave number. `s.wave` starts at 0 and advances when `TD.start(s)` succeeds.
+- The phase proceeds from `build` to `wave`, then back to `build` on clear or to `lost` when lives reach zero. Clearing wave 40 sets `won`. Start again from this state to enter endless mode.
+- Advance with `TD.step(s, seconds)`. Pause by skipping calls. Cap the frame delta after backgrounding to avoid catching up an entire wave. Inactive phases advance only visual effects.
+- `TD.ability(s)` costs no coins. It deals 35% of each enemy's maximum health and stuns for two seconds. Bosses take 15% and lose one second. The ability requires live enemies and recharges over `TD.cooldown` (45) active seconds.
+- `s.coins`, `s.lives`, `s.maxLives`, `s.kills`, `s.score`, `s.time` and `s.cooldown` are current game totals or timers. `s.xp` records cumulative XP per unit type for this game. Apply only the uncredited difference to the profile. Kills award 1 XP or 10 for a boss. Each deployed type also earns 5 XP per cleared wave regardless of duplicates.
+
+## Units and feedback
+
+- `TD.types` contains cost, range, damage and rate for each type in order from 0 through 5. They specialise in quick hits, slowing, area damage, chain lightning, piercing and stacking poison. Shield enemies resist 32% of damage from the first four types.
+- `TD.canPlace(s,x,y)` checks bounds (x 40–920, y 60–540), road clearance (50) and tower spacing (66). `TD.place(s,type,x,y)` also checks funds and returns the new tower or null.
+- `TD.stats(t)` returns damage per hit, range and rate in attacks per second. Set `t.target` to `first`, `last`, `strong` or `near`. Angles are radians in canvas coordinates.
+- `TD.next(t,track)` returns name, desc and cost, or null at tier 5. Pass `'a'` for power or `'b'` for reach, speed and special effects. `TD.upgrade(s,t,track)` purchases the next tier. `TD.sell(s,t)` returns `TD.refund(t)` coins to the account. Actions report success as booleans unless specified otherwise.
+- `s.towers` includes id, type, x, y, a, b, angle, cost, damage dealt, kills and target. `s.enemies` includes id, kind, x, y, angle, hp, maxHp, dist and remaining slow, poison and stun seconds. Kinds are grunt, swift, tank, shield, healer and boss.
+- Draw `s.effects` using kind, x, y, tx, ty, type, age, life and r. Effects include shot, blast, pop, leak, nova and heal. Type −1 denotes a neutral effect.

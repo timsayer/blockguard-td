@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111c36">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Blockguard TD • Tower Defence</title>
+<link rel="icon" href="crest.svg">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+<header>
+ <button id="logo" data-do="how" title="How to play"><img src="crest.svg" alt=""><span>BLOCK<b>GUARD</b><i>TD</i></span></button>
+ <div id="stats">
+  <div title="Castle lives"><i data-icon="heart"></i><span id="lives"></span></div>
+  <div title="Gold for heroes and upgrades"><i data-icon="coin"></i><span id="coins"></span></div>
+  <button data-do="waveinfo" title="Wave guide"><i data-icon="flag"></i><span>Wave <span id="wave"></span><small id="goal"> / 40</small></span></button>
+ </div>
+ <nav>
+  <button data-do="board" class="square" aria-label="Leaderboard" title="Leaderboard" data-icon="cup"></button>
+  <button data-do="audio" class="square" id="sound" title="Sound" aria-label="Sound" data-icon="sound"></button>
+  <button data-do="menu" class="square" title="Menu and player profile" aria-label="Menu" data-icon="menu"></button>
+ </nav>
+</header>
+<section id="field">
+ <canvas id="arena" width="1920" height="1200" aria-label="Battlefield. Choose a hero and tap a clearing beside the path."></canvas>
+ <button class="glass" data-do="maps" id="map"></button>
+ <button data-do="nova" id="nova" title="Starburst • stun and damage all enemies"><i data-icon="nova"></i><span id="charge"></span></button>
+ <div id="time"><button class="glass" id="auto" data-do="auto" title="Start each new wave automatically">Auto <i></i></button><button class="glass" data-do="speed" id="speed" title="Game speed">1×</button></div>
+ <div id="hint" role="status"></div>
+ <div id="toast" role="status"></div>
+</section>
+<aside>
+ <div id="shop"></div>
+ <button id="go" class="green" data-do="go"></button>
+</aside>
+</main>
+<dialog id="dialog"><div id="panel"></div></dialog>
+<script src="engine.js"></script>
+<script src="terrain.js"></script>
+<script src="sprites.js"></script>
+<script src="config.js"></script>
+<script src="scores.js"></script>
+<script src="ui.js"></script>
+<script src="play.js"></script>
+</body></html>
