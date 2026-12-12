@@ -72,7 +72,7 @@ test('validates hostile inputs, bounds numeric fields and handles blocked storag
     assert(!a.record({...row, name}));
   }
   assert(a.validName('s1'));
-  for (const patch of [{wave: Infinity}, {score: NaN}, {map: 3}, {difficulty: -1}, {kills: 1.5}, {wave:'1'}])
+  for (const patch of [{wave: Infinity}, {score: NaN}, {map: 32}, {difficulty: -1}, {kills: 1.5}, {wave:'1'}])
     assert(!a.record({...row, ...patch}));
   assert(a.record(row));
   assert.equal(a.list().length, 1);
@@ -136,7 +136,7 @@ test('server rejects invalid posts and fits a full board into one property', () 
   const {post, data} = server();
   const req = {room:'f'.repeat(32),secret:'1'.repeat(32),row};
   for (const body of ['!', ' '.repeat(513), JSON.stringify({room:'x'}), JSON.stringify({...req,secret:1}),
-      JSON.stringify({...req,row:{...row, name:['x']}}), JSON.stringify({...req,row:{...row, map:4}})])
+      JSON.stringify({...req,row:{...row, name:['x']}}), JSON.stringify({...req,row:{...row, map:32}})])
     assert.equal(JSON.parse(post(body)).error, 'invalid');
   assert.equal(data.size, 0);
   for (let i = 0; i < 20; i++) for (let j = 0; j < 9; j++) {
@@ -154,4 +154,22 @@ test('no network without a configured, supported deployment and room', async () 
     assert.equal(a.live, urlAPI === endpoint);
     await assert.rejects(() => a.sync(), /Join/);
   }
+});
+
+test('every map, chapter and difficulty can coexist with original scores', async () => {
+  const opts = server(), a=client(opts), invite=a.invite();
+  const room=invite.split('#room=')[1];
+  for (let j=0;j<96;j++) {
+    const r={...row,map:Math.floor(j/3),difficulty:j%3,score:j+10000};
+    assert.equal((await a.sync(r)).length,j+1);
+    assert(a.record(r));
+  }
+  const b=client({...opts,url:invite});
+  assert.deepEqual(plain(await b.sync()),plain(a.list()));
+  assert.equal(b.merge(a.share()),54);
+  assert.equal(b.list()[0].map,31);
+  assert.equal(JSON.parse(opts.post(JSON.stringify({room}))).rows.length,9);
+  assert.equal((await a.sync({...row,map:31,difficulty:2,score:999999}))[0].score,999999);
+  assert.equal((await b.sync()).length,96);
+  assert([...opts.data.values()].every(v=>v.length<8800));
 });

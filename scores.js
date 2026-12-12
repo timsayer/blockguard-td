@@ -29,7 +29,7 @@
   const validName = s => typeof s === 'string' && /^[A-Za-z0-9]{1,10}$/.test(s);
   const integer = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   function clean(r) {
-    if (!r || !validName(r.name) || !integer(r.map, 2) || !integer(r.difficulty, 2) ||
+    if (!r || !validName(r.name) || !integer(r.map, 31) || !integer(r.difficulty, 2) ||
         !integer(r.wave, 9999) || !integer(r.kills, 99999999) || !integer(r.score, 9999999999)) return null;
     const {name, map, difficulty, wave, kills, score} = r;
     return {name, map, difficulty, wave, kills, score};
@@ -49,9 +49,9 @@
     const table = new Map();
     try {
       const raw = read('board');
-      if (raw && raw.length <= 100000) {
+      if (raw && raw.length <= 250000) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) parsed.slice(0, 900).forEach(r => add(table, r));
+        if (Array.isArray(parsed)) parsed.slice(0, 1920).forEach(r => add(table, r));
       }
     } catch { /* Ignore an incomplete local backup. */ }
     return table;
@@ -61,7 +61,7 @@
     const table = load();
     let count = 0;
     for (const r of rows) {
-      if ((table.size < 900 || table.has(id(r))) && add(table, r)) count++;
+      if ((table.size < 1920 || table.has(id(r))) && add(table, r)) count++;
     }
     if (count) write('board', JSON.stringify(Array.from(table.values())));
     return count;
@@ -81,7 +81,7 @@
   const encode = n => n.toString(36);
   function share() {
     const body = list().slice(0, 54).map(r =>
-      [r.name, r.map + '' + r.difficulty, encode(r.wave), encode(r.kills), encode(r.score)].join('-')).join('~');
+      [r.name, encode(r.map) + r.difficulty, encode(r.wave), encode(r.kills), encode(r.score)].join('-')).join('~');
     return link('scores=v1_' + body);
   }
   function preview(text = location.hash) {
@@ -92,10 +92,10 @@
     if (parts.length > 54) return [];
     const table = new Map();
     for (const entry of parts) {
-      const match = /^([A-Za-z0-9]{1,10})-([0-2])([0-2])-([0-9a-z]{1,3})-([0-9a-z]{1,6})-([0-9a-z]{1,7})$/.exec(entry);
+      const match = /^([A-Za-z0-9]{1,10})-([0-9a-v])([0-2])-([0-9a-z]{1,3})-([0-9a-z]{1,6})-([0-9a-z]{1,7})$/.exec(entry);
       if (!match) return [];
       const [, name, m, d, w, k, s] = match;
-      const r = clean({name, map: +m, difficulty: +d, wave: parseInt(w, 36),
+      const r = clean({name, map: parseInt(m,36), difficulty: +d, wave: parseInt(w, 36),
         kills: parseInt(k, 36), score: parseInt(s, 36)});
       if (!r || table.has(id(r))) return [];
       add(table, r);
@@ -130,7 +130,7 @@
   async function sync(row) {
     const key = room();
     if (!key) throw new Error('Join a room first.');
-    const request = {room: key};
+    const request = {room: key, version: 2};
     if (row !== undefined) {
       const r = clean(row);
       if (!r) throw new Error('Invalid result.');
@@ -154,14 +154,14 @@
       });
       if (!response.ok) throw Error();
       const data = await response.text();
-      if (data.length > 30000) throw Error();
+      if (data.length > 250000) throw Error();
       reply = JSON.parse(data);
     } catch {
       throw new Error('Could not reach the live board. Try again later.');
     } finally { clearTimeout(timer); }
     if (reply?.error === 'taken') throw new Error('That nickname is taken in this room.');
     if (reply?.error === 'full') throw new Error('This leaderboard is full.');
-    if (!Array.isArray(reply?.rows) || reply.rows.length > 180 || !reply.rows.every(clean)) {
+    if (!Array.isArray(reply?.rows) || reply.rows.length > 1920 || !reply.rows.every(clean)) {
       throw new Error('Could not load the live board. Try again later.');
     }
     if (room() !== key) throw new Error('The room changed. Refresh the board.');
