@@ -162,3 +162,46 @@ test('empty battle pauses and can resume after both clients refresh',async t=>{
   back.send('leave');
   again.send('leave');
 });
+
+test('saved campaign, private seats, shared credit and group-only team rankings',async t=>{
+ const room=code(),group=randomBytes(32).toString('hex'),secret=newKey(),second=newKey();
+ const profile={saved:true,crest:12,group};
+ async function read(path,data){
+  const res=await fetch('http://127.0.0.1:8787/'+path,{method:'POST',headers:{Origin:local},body:JSON.stringify(data)});
+  assert.equal(res.status,200);
+  return res.json()
+ }
+ const a=player(t,room,'One','create',secret,profile);
+ const first=await a.next();
+ assert(!JSON.stringify(first).includes(group));
+ assert.equal(first.room.map,0);
+ const b=player(t,room,'Two','join',second,{saved:true});
+ await b.next();
+ b.send('ready');await a.state(r=>r.players[1]?.ready);
+ a.send('start');await b.state(r=>r.s);
+ a.send('place',{x:120,y:100,hero:0});
+ b.send('place',{x:300,y:210,hero:1});
+ await a.state(r=>r.s.towers.length===2);
+ a.send('gift',{to:1});await b.state(r=>r.players[1].gold===150);
+ a.send('go');
+ await b.state(r=>r.s.time>0);
+ a.send('leave');await b.state(r=>r.paused&&r.host===1);
+ b.send('go');await b.next('error');
+ b.send('leave');await once(b.ws,'close');
+ const mine=await read('teams',[{code:room,key:second},{code:room,key:newKey()}]);
+ assert.equal(mine[1],null);assert.equal(mine[0].online,0);assert.equal(mine[0].team.bits,6);
+ assert(!JSON.stringify(mine).includes(secret));
+ const rows=await read('standings',{group});
+ assert.equal(rows.length,1);assert.equal(rows[0].bits,6);
+ assert.deepEqual(Object.keys(rows[0]).sort(),['bits','crest','id','size','waves']);
+ assert.deepEqual(await read('standings',{group:randomBytes(32).toString('hex')}),[]);
+ await player(t,room,'Other','join',newKey(),{saved:true}).next('error');
+ await player(t,room,'One','rejoin',newKey(),{saved:true}).next('error');
+ const returned=player(t,room,'One','rejoin',secret,{saved:true});
+ const state=await returned.state(r=>r.players[0].online);
+ assert.equal(state.s.towers.length,2);assert.equal(state.players[0].gold,75);assert.equal(state.paused,true);
+ assert.equal(state.host,0);
+ const also=player(t,room,'Two','rejoin',second,{saved:true});
+ await also.next();
+ returned.send('go');await also.state(r=>!r.paused);
+});

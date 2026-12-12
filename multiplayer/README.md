@@ -4,6 +4,14 @@ The static game works independently of the optional match Worker. The Cloudflare
 
 Use a nickname. Room state contains nicknames and the current match. Each seat uses a random 128-bit key kept in session storage and by the Worker. A reload in that tab can rejoin via Team Play. Leaving explicitly gives up that seat. If the host disconnects the next connected player takes over. Empty rooms pause and expire after 15 minutes. Inactive rooms expire after one hour. These are live sessions with no permanent campaign or leaderboard writes. The match service never needs the Google Apps Script account, recovery codes or group links.
 
+## Saved campaigns
+
+Only the separate Saved teams flow requests persistent storage. Quick matches still follow the expiry rules above. The same Durable Object binding holds these long-lived campaigns, with no automatic expiry. Each campaign is tied to a random code and separate private player keys. Its state is stored on player actions, wave changes, disconnection and at ten-second intervals in combat. A Worker interruption can roll combat back to the last checkpoint. Empty campaigns remain paused. Two returning players are enough to resume. The original host controls the pre-game lobby. Once the roster is locked, a disconnected host is replaced by another present member.
+
+The browser keeps the private player ticket inside the chosen profile. The existing encrypted profile backup includes tickets, so a restored player can retrieve their current server-side battle. The Worker receives no solo login or recovery code. Removing a ticket from a profile does not erase the server campaign or the other players' tickets.
+
+The group board uses a domain-separated SHA-256 hash of the friends invite. Only the Worker writes ranks, using the best absolute wave cleared across the nine maps, then earned awards. A group gets its own score object with a top 100. It stores the random team identifier, chosen crest, roster size, waves and awards. The read-only POST endpoints /standings and /teams take the group hash and individual seat tickets respectively. No team invite goes onto the leaderboard. A saved campaign may opt out or link once to a friends group. Room members can see one another's nicknames.
+
 ## Verify locally
 
 From the repository root with Node, Python Playwright, Chromium and Wrangler 4 available, run the following in two terminals. Install the ws dependency outside the published site or in an ignored node_modules directory.
@@ -14,8 +22,10 @@ npx wrangler@4 dev --config multiplayer/wrangler.jsonc --port 8787
 
 ```sh
 node tests/squad.cjs
+node tests/expedition.cjs
 node --test multiplayer/worker.test.cjs
 TEST_WORKER=ws://127.0.0.1:8787 python tests/team.py
+python tests/teamshelf.py
 ```
 
 ## Deployment

@@ -1,8 +1,13 @@
-// A short-lived game per match code. Never send recovery codes or group tokens here.
+// Match and saved-team sessions share the same simulation. The group identifier is
+// a separate hash. Raw friends links and private recovery codes never come here.
 import { DurableObject } from 'cloudflare:workers';
 import '../atlas.js';
 import '../engine.js';
 import '../squad.js';
+import '../expedition.js';
+
+const boardKey=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k);
+const seatKey=k=>typeof k==='string'&&/^[0-9a-f]{32}$/.test(k);
 
 const modes = ['campaign','survival','weekly','boss','sandbox'];
 const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
@@ -15,14 +20,32 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = /^\/match\/([A-HJ-NP-Z2-9]{8})$/.exec(url.pathname);
-    if (!path || url.search) return new Response('Match code needed', {status:404});
-    if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
+    const lookup = ['/standings','/teams'].includes(url.pathname);
+    if ((!path && !lookup) || url.search) return new Response('Match code needed', {status:404});
+    if (!lookup && (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'))
       return new Response('WebSocket needed', {status:426});
     const origin = request.headers.get('Origin');
     const local = loopback.test(url.hostname) && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
     if (!local && origin !== 'https://timsayer.github.io') return new Response('Forbidden', {status:403});
     const key = request.headers.get('CF-Connecting-IP') || 'local';
     if (!(await env.CONNECTIONS.limit({key})).success) return new Response('Try later', {status:429});
+    if (lookup) {
+      // Read-only outside the service. Only room code can call the score-writing RPC.
+      const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'};
+      if(request.method!=='POST'||!request.body || !(Number(request.headers.get('content-length'))>0 &&
+         Number(request.headers.get('content-length'))<=2048)) return new Response('Invalid request',{status:400,headers});
+      const input=await request.json().catch(()=>null);
+      if(url.pathname==='/standings' && boardKey(input?.group)){
+        const rows=await env.MATCHES.getByName('league:'+input.group).standings();
+        return Response.json(rows,{headers});
+      }
+      if(url.pathname==='/teams' && Array.isArray(input) && input.length<=12 &&
+         input.every(v=>typeof v?.code==='string'&&/^[A-HJ-NP-Z2-9]{8}$/.test(v.code)&&seatKey(v.key))){
+        const teams=await Promise.all(input.map(v=>env.MATCHES.getByName(v.code).summary(v.key)));
+        return Response.json(teams,{headers});
+      }
+      return new Response('Invalid request',{status:400,headers});
+    }
     return env.MATCHES.getByName(path[1]).fetch(request);
   }
 };
@@ -39,10 +62,64 @@ export class Match extends DurableObject {
   constructor(ctx,env) {
     super(ctx,env);
     this.data = ctx.storage.kv.get('match');
+    this.reconcile();
     // No simulation runs while the team is building or paused. Sockets hibernate.
     this.clock();
   }
 
+  // After a deployment there may be persisted seats without surviving sockets.
+  reconcile(){
+    const d=this.data;
+    if(!d?.room.team)return;
+    const r=d.room,active=new Set(this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.socket).filter(Boolean));
+    for(const p of r.players){
+      if(p.online&&!active.has(d.seats[p.id].socket)){
+        p.online=p.ready=false;
+        delete d.seats[p.id].socket;
+        if(r.s?.phase==='wave')r.paused=true;
+      }
+    }
+    if(r.s&&!r.players.some(p=>p.online&&p.id===r.host))r.host=r.players.find(p=>p.online)?.id??r.host;
+  }
+  summary(key){
+    const r=this.data?.room;
+    if(!r?.team||!seatKey(key)||!r.players.some(p=>this.data.seats[p.id].key===key))return null;
+    return {team:r.team,map:r.map,phase:r.s?.phase||'lobby',wave:r.s?.wave||0,
+      names:r.players.map(p=>p.name),online:Expedition.online(r)};
+  }
+  standings(){return this.ctx.storage.kv.get('rows')||[]}
+  rankTeam(row){
+    const rows=this.standings();
+    const prior=rows.find(x=>x.id===row.id);
+    if(prior && prior.waves>=row.waves && (prior.bits|row.bits)===prior.bits)return;
+    this.ctx.storage.kv.put('rows',rows.filter(x=>x.id!==row.id).concat(row).sort(Expedition.scoreOrder).slice(0,100));
+  }
+  record(op){
+    const d=this.data,r=d.room;
+    if(!r.team||!r.s)return;
+    const changed=Expedition.progress(r,op);
+    if(!d.group||(!changed&&op!=='link'&&op!=='start'))return;
+    const {id,crest,waves,bits}=r.team;
+    d.pending={id,crest,waves,bits,size:r.players.length};
+    this.flush();
+  }
+  flush(){
+    const d=this.data;
+    if(!d?.pending||this.sending)return;
+    const row=d.pending;
+    this.sending=true;
+    this.ctx.waitUntil(this.env.MATCHES.getByName('league:'+d.group).rankTeam(row).then(()=>{
+      if(d===this.data&&d.pending===row){
+        delete d.pending;
+        this.ctx.storage.kv.put('match',d);
+      }
+    }).catch(()=>{}).finally(()=>{
+      this.sending=false;
+      if(d!==this.data)return;
+      if(d.pending&&d.pending!==row)this.flush();
+      else this.schedule();
+    }));
+  }
   fetch() {
     this.expire();
     if (this.ctx.getWebSockets().length >= 10) return new Response('Busy',{status:429});
@@ -70,7 +147,7 @@ export class Match extends DurableObject {
     }
   }
   commit(activity = true) {
-    if (activity) this.data.expires = Date.now()+idle;
+    if (activity && !this.data.room.team) this.data.expires = Date.now()+idle;
     this.ctx.storage.kv.put('match',this.data);
     this.broadcast();
     this.clock();
@@ -89,6 +166,7 @@ export class Match extends DurableObject {
       Squad.step(r,Math.min(0.5,Math.max(0,(now-last)/1000)));
       last = now;
       const finished = r.s.phase !== 'wave' || r.paused;
+      if(finished)this.record('wave');
       if (finished || now-snapshot >= 1000) {
         snapshot = now;
         this.broadcast();
@@ -112,6 +190,11 @@ export class Match extends DurableObject {
   schedule() {
     const d = this.data;
     if (!d) return;
+    if(d.room.team){
+      if(d.pending)this.ctx.storage.setAlarm(Date.now()+30000);
+      else this.ctx.storage.deleteAlarm();
+      return;
+    }
     let deadline = d.expires;
     if (!d.room.s && d.room.players.some(p=>p.online)) {
       for (const p of d.room.players) if (!p.online)
@@ -122,6 +205,7 @@ export class Match extends DurableObject {
   expire() {
     const d = this.data;
     if (!d) return;
+    if(d.room.team)return;
     if (Date.now() >= d.expires) return this.end();
     const r = d.room;
     if (!r.s && r.players.some(p=>p.online)) {
@@ -135,6 +219,7 @@ export class Match extends DurableObject {
   }
   alarm() {
     this.expire();
+    this.flush();
     this.schedule();
   }
 
@@ -150,10 +235,16 @@ export class Match extends DurableObject {
         return reject(ws,'Choose a map and game mode.');
       const week = Math.floor((Date.now()+259200000)/604800000);
       const room = Squad.create(m.kind,m.kind==='weekly'?week%8:m.map,week);
-      this.data = {room,seats:{}};
+      if(m.saved===true){
+        if(m.kind!=='campaign'||m.map!==0||!Number.isInteger(m.crest)||m.crest<0||m.crest>63||
+           (m.group!==undefined&&!boardKey(m.group)))return reject(ws,'Check your team settings.');
+        room.team={id:crypto.randomUUID(),crest:m.crest,waves:0,bits:0,ranked:!!m.group};
+      }
+      this.data = {room,seats:{},...(room.team&&m.group?{group:m.group}:{})};
     }
     if (!this.data) return reject(ws,'Match not found. Check the code or ask for a new one.');
     const {room:r,seats} = this.data;
+    if(!!r.team!==(m.saved===true))return reject(ws,r.team?'Use Saved teams → Join team for this code.':'Use Join match for this code.');
     let p = r.players.find(p=>seats[p.id].key===m.key);
     if (m.op === 'rejoin') {
       if (!p) return reject(ws,'Your seat has expired. Ask for a new match.');
@@ -169,7 +260,7 @@ export class Match extends DurableObject {
       r.players.push(p);
     }
     p.online = true;
-    if (!r.players.some(x=>x.id===r.host && x.online)) r.host = p.id;
+    if ((!r.team||r.s)&&!r.players.some(x=>x.id===r.host && x.online)) r.host = p.id;
     const socket = crypto.randomUUID();
     seats[p.id] = {key:m.key,socket};
     ws.serializeAttachment({id:p.id,socket,start:Date.now(),count:0});
@@ -191,6 +282,7 @@ export class Match extends DurableObject {
     if (a.id == null) return a.until > Date.now() ? this.enter(ws,m) : ws.close(4001,'Join timed out');
     const p = this.seat(ws);
     if (!p) return ws.close(4002,'Seat expired');
+    const r=this.data.room;
     if (m.op === 'leave') {
       this.disconnect(ws,true);
       return ws.close(1000,'Left match');
@@ -206,8 +298,24 @@ export class Match extends DurableObject {
     }
     if (m.op === 'place' && (!Number.isInteger(m.hero) || !TD.types[m.hero]))
       return send(ws,{type:'error',message:'Choose a hero first.'});
-    const error = Squad.act(this.data.room,p.id,m);
+    if(m.op==='link'&&r.team&&r.host===p.id&&!this.data.group&&boardKey(m.group)){
+      this.data.group=m.group;
+      r.team.ranked=true;
+      this.record('link');
+      this.commit();
+      return;
+    }
+    if(m.op==='release'&&r.team&&!r.s&&p.id===r.host){
+      const other=r.players.find(x=>x.id===m.id&&!x.online);
+      if(other){
+        delete this.data.seats[other.id];
+        r.players=r.players.filter(x=>x!==other);
+        return this.commit();
+      }
+    }
+    const error = Expedition.gate(r,m.op)||Squad.act(r,p.id,m);
     if (error) return send(ws,{type:'error',message:error});
+    this.record(m.op);
     this.commit();
   }
   disconnect(ws,leave=false) {
@@ -218,6 +326,14 @@ export class Match extends DurableObject {
     delete seat.socket;
     seat.left = Date.now();
     p.online = p.ready = false;
+    if(r.team){
+      // The founding player stays in charge until the roster locks.
+      // Closing or leaving never surrenders a saved team seat.
+      if(r.s?.phase==='wave')r.paused=true;
+      if(r.s&&p.id===r.host)r.host=r.players.find(x=>x.online)?.id??p.id;
+      this.commit(false);
+      return;
+    }
     if (leave) {
       delete seat.key;
       if (!r.s) {
