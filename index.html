@@ -9,7 +9,7 @@
 <title>Blockguard TD • Tower Defence</title>
 <link rel="icon" href="crest.svg">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main id="game">
@@ -29,6 +29,7 @@
 <section id="field">
  <canvas id="arena" width="1920" height="1200" aria-label="Battlefield. Choose a hero and tap a clearing beside the path."></canvas>
  <button class="glass" data-do="maps" id="map"></button>
+ <button id="mission" data-do="maps"></button>
  <button data-do="nova" id="nova" title="Starburst • stun and damage all enemies"><i data-icon="nova"></i><span id="charge"></span></button>
  <div id="time"><button class="glass" id="auto" data-do="auto" title="Start each new wave automatically">Auto <i></i></button><button class="glass" data-do="speed" id="speed" title="Game speed">1×</button></div>
  <div id="hint" role="status"></div>
@@ -40,11 +41,13 @@
 </aside>
 </main>
 <dialog id="dialog"><div id="panel"></div></dialog>
-<script src="engine.js"></script>
-<script src="terrain.js"></script>
-<script src="sprites.js"></script>
-<script src="config.js?v=3"></script>
-<script src="scores.js?v=3"></script>
-<script src="ui.js?v=3"></script>
-<script src="play.js?v=3"></script>
+<script src="atlas.js?v=8"></script>
+<script src="engine.js?v=8"></script>
+<script src="terrain.js?v=8"></script>
+<script src="sprites.js?v=8"></script>
+<script src="config.js?v=8"></script>
+<script src="scores.js?v=8"></script>
+<script src="ui.js?v=8"></script>
+<script src="campaign.js?v=8"></script>
+<script src="play.js?v=8"></script>
 </body></html>

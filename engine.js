@@ -38,15 +38,43 @@
     ['Through shot','Pierce up to 4 enemies','Beam','Pierce up to 7 enemies'],
     ['Spore cloud','Spread poison within 56','Plague','Spread poison within 90']
   ];
+  // Weapon paths are alternatives per placed hero. A second copy of the hero
+  // can specialise differently. Power and skill remain available to both.
+  const arsenal = [
+    [
+      [['Sun lance','+30% to your first target'],['Long ray','+25 range'],['Heat pulse','+65% to your first target'],['Bright flare','Fire 20% faster'],['Solar focus','Double damage to your first target']],
+      [['Fireflies','Hit 1 extra target'],['Glow trail','+18 range'],['Spark swarm','Hit 2 extra targets'],['Lantern dance','Fire 15% faster'],['Fire festival','Each hit splashes 30% damage nearby']]
+    ],[
+      [['Ice shard','+40% against chilled enemies'],['Glacial tip','+20 range'],['Crystal crack','Chilled enemies take 15% more from allies'],['Brittle ice','+80% against chilled enemies'],['Shatter','Double damage on a frozen target']],
+      [['Snow globe','Chill lasts 2.5 seconds'],['Deep snow','Stronger slow'],['Snowdrift','+40 chill radius'],['Polar wind','Fire 25% faster'],['Winter night','Freeze the whole blast every 4 hits']]
+    ],[
+      [['Magma core','+45% to the centre target'],['Ash cloud','+22 range'],['Lava strike','Double damage to the centre target'],['Molten heart','Fire 20% faster'],['Mountain breaker','+70% against heavy enemies']],
+      [['Star shower','+25 blast radius'],['Sky reach','+20 range'],['Twin comets','Extra blast for 40% damage'],['Meteor storm','Extra blast hits for 70%'],['Falling skies','Two extra blasts for 70% each']]
+    ],[
+      [['Thunder rod','+30% damage on first jump target'],['Sky charge','Fire 15% faster'],['Overload','Every third bolt deals +60% damage'],['Arc forge','+26 range'],['Thunderclap','Every other bolt deals double damage']],
+      [['Storm beacon','Nearby allies fire 8% faster'],['Signal boost','Boost radius grows to 190'],['Power grid','Nearby allies fire 15% faster'],['Sky network','Boost radius grows to 245'],['Storm chorus','Nearby allies fire 30% faster']]
+    ],[
+      [['Hawk eye','+42 range'],['Weak spot','+30% to enemies over half health'],['Eagle crest','+84 range'],['Royal hunt','+50% against heavy enemies'],['Horizon','Can target the whole map']],
+      [['Wind harp','Wider piercing shots'],['Quick string','Fire 20% faster'],['Wind fan','Pierce 3 extra enemies'],['Gale force','Shots cover a wide arc'],['Echo string','Second shot hits up to 4 extra targets']]
+    ],[
+      [['Viper fang','Poison deals 30% more damage'],['Long fang','+25 range'],['Bloodroot','Poison deals 70% more damage'],['Last bite','Poison lasts 2 seconds longer'],['Viper king','Double poison against heavy enemies']],
+      [['Spore bell','Poison prevents healing'],['Wild bloom','+25 cloud radius'],['Briar web','Poisoned enemies move 15% slower'],['Spore tide','+50 cloud radius'],['Thorn crown','Poisoned enemies take 25% more damage']]
+    ]
+  ];
+  const weapons=arsenal.map(pair=>pair.map(path=>path[0][0]));
+  const weaponCosts=[85,140,235,415,710];
+  const boss=e=>e.kind==='boss'||e.kind==='titan';
+  const heavy=e=>boss(e)||e.kind==='tank'||e.kind==='shield'||e.kind==='ward';
+  const beaconReach=t=>t.d>=4?245:t.d>=2?190:135;
   const dist2 = (p,q) => (p.x-q.x)**2+(p.y-q.y)**2;
-  function create(path, difficulty=0, mastery=[]) {
+  function create(path, difficulty=0, mastery=[], map=0, chapter=0) {
     const lengths = [0];
     for(let i=1;i<path.length;i++) {
       lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
     }
     const lives = [25,18,10][difficulty];
     return {
-      path, lengths, difficulty,
+      path, lengths, difficulty, map, chapter,
       mastery:types.map((_,i)=>Math.min(30,Math.max(0,mastery[i]||0))),
       coins:[240,220,195][difficulty], lives, maxLives:lives,
       wave:0,phase:'build',score:0,kills:0,time:0,cooldown:0,
@@ -55,17 +83,25 @@
     };
   }
   function stats(t) {
-    const u = types[t.type];
+    const u = types[t.type],c=t.c||0,d=t.d||0;
+    const extra=[c>=2?25:d>=2?18:0,c>=2?20:0,c>=2?22:d>=2?20:0,c>=4?26:0,
+      c>=5?1200:c>=3?84:c?42:0,c>=2?25:0][t.type];
+    const haste=[c>=4?1.2:d>=4?1.15:1,d>=4?1.25:1,c>=4?1.2:1,c>=2?1.15:1,d>=2?1.2:1,1][t.type];
     return {
-      damage: Math.round(u.damage*power[t.a]*(1+(t.mastery||0)/100)*100)/100,
-      range: Math.round(u.range*reach[t.b]),
-      rate: Math.round(u.rate*speed[t.b]*100)/100
+      damage: Math.round(u.damage*power[t.a]*(1+(t.mastery||0)/100)*(1+(t.gearBonus||0)*.02)*100)/100,
+      range: Math.round(u.range*reach[t.b])+extra,
+      rate: Math.round(u.rate*speed[t.b]*haste*100)/100
     };
   }
   function next(t,track) {
-    if(track!=='a' && track!=='b')return null;
-    const i=t[track], n=t.type;
+    const i=t[track]||0, n=t.type;
     if(i>=5)return null;
+    if(track==='c'||track==='d'){
+      if(t[track==='c'?'d':'c'])return null;
+      const [name,desc]=arsenal[n][track==='c'?0:1][i];
+      return {name,desc,cost:weaponCosts[i]};
+    }
+    if(track!=='a' && track!=='b')return null;
     const cost=Math.round(prices[i]*(0.8+types[n].cost/375)/5)*5;
     const after=stats({...t,[track]:i+1});
     if(track==='a') {
@@ -91,7 +127,7 @@
   function place(s,type,x,y) {
     const u=types[type];
     if(s.phase==='lost'||!Number.isInteger(type)||!u||s.coins<u.cost||!canPlace(s,x,y))return null;
-    const tower={id:++s.serial,type,x,y,a:0,b:0,angle:0,cost:u.cost,kills:0,damage:0,
+    const tower={id:++s.serial,type,x,y,a:0,b:0,c:0,d:0,angle:0,cost:u.cost,kills:0,damage:0,
       target:'first',timer:0,hits:0,mastery:s.mastery[type]};
     s.coins-=u.cost;
     s.towers.push(tower);
@@ -101,7 +137,7 @@
     if(s.phase==='lost'||!s.towers.includes(t))return false;
     const item=next(t,track);
     if(!item||s.coins<item.cost)return false;
-    t[track]++;
+    t[track]=(t[track]||0)+1;
     t.cost+=item.cost;
     s.coins-=item.cost;
     return true;
@@ -115,50 +151,94 @@
     return true;
   }
 
-  // A rotating formation makes each fifth wave a distinct challenge.
-  function formation(w) {
-    const count=Math.min(120,9+Math.floor(w*1.4));
+  // Maps shift the order of the packs so each crossing meets a different mix.
+  function formation(w,s={}){
+    const mode=s.chapter||0,map=s.map||0;
+    const reinforcements=mode||map>=3?Math.floor(w*1.34):0;
+    const count=Math.min(160,9+reinforcements+Math.floor(w*1.4)+[0,Math.ceil(w*.48)+2,0,Math.ceil(w*.26)][mode]);
     const list=[];
-    for(let i=0;i<count;i++) {
+    for(let i=0;i<count;i++){
       let k='grunt';
-      if(w>=3&&i%(w%5===3?2:5)===1)k='swift';
-      if(w>=4&&i%(w%5===4?4:8)===2)k='tank';
-      if(w>=7&&i%(w%5===2?3:7)===0)k='shield';
-      if(w>=9&&i%(w%5===1?8:13)===5)k='healer';
-      if(w%5===0&&i===Math.floor(count*0.35))k='boss';
+      const j=i+(map>=3?map*(w%3+1):0);
+      if(w>=3&&j%(w%5===3?2:5)===1)k='swift';
+      if(w>=4&&j%(w%5===4?4:8)===2)k='tank';
+      if(w>=7&&j%(w%5===2?3:7)===0)k='shield';
+      if(w>=9&&j%(w%5===1?8:13)===5)k='healer';
+      if(w>=13&&j%9===4)k='dasher';
+      if(w>=18&&j%16===7)k='ward';
+      if(w>=23&&j%12===1)k='wisp';
+      if(mode===1){
+        if(j%4===0)k='swift';
+        if(w>=3&&j%6===3)k='dasher';
+        if(w>=8&&j%10===4)k='wisp';
+      }else if(mode===2){
+        if(j%5===1)k='shield';
+        if(w>=2&&j%5===3)k='tank';
+        if(w>=6&&j%12===6)k='ward';
+        if(w>=7&&j%12===7)k='healer';
+      }else if(mode===3){
+        if(j%6===3)k='dasher';
+        if(w>=2&&j%6===4)k='wisp';
+        if(w>=4&&j%8===1)k='ward';
+        if(w>=7&&j%8===2)k='healer';
+        if(w>=10&&j%8===0)k='tank';
+      }
+      // Geography changes the cadence as well as the path. Interleave a
+      // signature pack on waves ending in 2 or 4 of each five-wave set.
+      if(w>=7&&(w%5===2||w%5===4)){
+        const pack=j%10;
+        if(map===3&&pack<3)k='dasher';
+        if(map===4&&pack<4)k=pack===0?'ward':'swift';
+        if(map===5&&pack<3)k=['tank','healer','tank'][pack];
+        if(map===6&&pack<4)k='wisp';
+        if(map===7&&pack<5)k=['shield','ward','tank','healer','dasher'][pack];
+      }
+      if(w%5===0){
+        const titan=(w>=30&&w%10===0)||(mode===3&&w>=15);
+        if(i===Math.floor(count*.35))k=titan?'titan':'boss';
+        if(mode>=2&&w>=10&&i===Math.floor(count*.70))k=mode===3&&w>=30?'titan':'boss';
+      }
       list.push(k);
     }
     return list;
   }
-  function preview(wave) {
-    const list=formation(wave);
-    return {count:list.length,boss:list.includes('boss'),kinds:[...new Set(list)]};
+  function preview(wave,s){
+    const list=formation(wave,s);
+    return {count:list.length,boss:list.includes('boss')||list.includes('titan'),kinds:[...new Set(list)]};
   }
   function start(s) {
     if(s.phase!=='build'&&s.phase!=='won')return false;
     s.phase='wave';
-    s.queue=formation(++s.wave);
+    s.queue=formation(++s.wave,s);
     s.spawnIn=0;
-    s.spawnGap=Math.max(0.32,0.93-0.013*s.wave);
+    s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98][s.chapter||0];
     return true;
   }
   // Relative HP, movement in pixels per second, leak cost, coin bounty
   const enemyTypes={
     grunt:[1,57,1,4], swift:[0.72,94,1,4], tank:[2.6,40,2,6],
-    shield:[1.55,53,2,5], healer:[1.22,49,2,6], boss:[7,36,5,42]
+    shield:[1.55,53,2,5], healer:[1.22,49,2,6], boss:[7,36,5,42],
+    dasher:[1.05,66,1,5], ward:[2.1,45,2,7], wisp:[1.18,72,1,5], titan:[9,32,6,60]
   };
   function spawn(s) {
     const kind=s.queue.shift(), [hpFactor,move,leak,bounty]=enemyTypes[kind];
-    const n=s.wave-1;
-    const scale=[1,1.14,1.26][s.difficulty]+[0,0.4,1.14][s.difficulty]*Math.min(1,(n/39)**1.8);
-    const base=(21+4*n+0.36*n*n+0.009*n**3)*scale;
+    const n=s.wave-1,m=s.map||0,h=s.chapter||0;
+    const progress=Math.min(1,n/39);
+    const scale=[1,1.14,1.26][s.difficulty]+[0,0.4,1.14][s.difficulty]*progress**1.8;
+    // Classic is forgiving on the original maps. Later crossings compensate
+    // for longer roads and concentrated fire from several directions.
+    const world=Math.max(0,m-2);
+    const chapter=[m<=2?-.10:0,.32,.39,.72][h];
+    const challenge=1+world*(.05+.18*progress)+chapter*progress+
+      (world&&s.difficulty===2?(.20+world*.075+h*.13)*progress**2:0);
+    const base=(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge;
     const endless=1.085**Math.max(0,s.wave-40);
-    const hp=Math.round(base*endless*(hpFactor+(kind==='boss'?0.38*s.wave:0)));
+    const hp=Math.round(base*endless*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
     const [x,y]=s.path[0];
     s.enemies.push({
       id:++s.serial,kind,x,y,dist:0,angle:0,segment:1,hp,maxHp:hp,leak,bounty,
-      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty],
-      slow:0,poison:0,stun:0,resist:0,healIn:2,venom:[],chill:0
+      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty]*[1,1.06,1,1.08][h],
+      slow:0,poison:0,stun:0,resist:0,healIn:2,venom:[],chill:0,age:0,ward:0
     });
   }
   function effect(s,kind,from,to=from,type=-1,r=0,life=0.28){
@@ -167,6 +247,12 @@
   function hit(s,e,amount,t) {
     if(e.hp<=0||amount<=0)return;
     if(e.kind==='shield'&&t&&t.type!==5&&t.type!==4)amount*=0.68;
+    if(t){
+      if(e.ward>0)amount*=.72;
+      if(e.kind==='titan'&&e.hp>e.maxHp*.5)amount*=.85;
+      if(e.brittle>0&&t.type!==1)amount*=1.15;
+      if(e.thorns>0)amount*=1.25;
+    }
     if(t)t.damage+=Math.min(amount,e.hp);
     e.hp-=amount;
     if(e.hp>0)return;
@@ -176,23 +262,23 @@
     s.score+=e.bounty*(5+s.wave);
     if(t){
       t.kills++;
-      s.xp[t.type]+=e.kind==='boss'?10:1;
+      s.xp[t.type]+=boss(e)?10:1;
     }
-    effect(s,'pop',e,e,t?t.type:-1,e.kind==='boss'?58:22,0.33);
+    effect(s,'pop',e,e,t?t.type:-1,boss(e)?58:22,0.33);
   }
   function removeDead(s) {
     s.enemies=s.enemies.filter(e=>e.hp>0);
   }
   function stun(e,sec) {
     if(e.resist>0 && sec<2)return;
-    e.stun=Math.max(e.stun,e.kind==='boss'?sec*0.5:sec);
-    e.resist=e.stun+(e.kind==='boss'?1.5:0.45);
+    e.stun=Math.max(e.stun,e.kind==='titan'?sec*.25:boss(e)?sec*.5:sec);
+    e.resist=e.stun+(boss(e)?1.5:0.45);
   }
   function ability(s) {
     if(s.phase!=='wave'||s.cooldown>0||!s.enemies.length)return false;
     s.cooldown=cooldown;
     for(const e of s.enemies) {
-      hit(s,e,e.maxHp*(e.kind==='boss'?0.15:0.35));
+      hit(s,e,e.maxHp*(boss(e)?0.15:0.35));
       stun(e,2);
       effect(s,'nova',e,e,-1,48,0.45);
     }
@@ -214,8 +300,29 @@
       if(e.hp<=0)return;
     }
     e.resist=Math.max(0,e.resist-dt);
+    e.age=(e.age||0)+dt;
+    if(e.ward>0)e.ward-=dt;
+    if(e.brittle>0)e.brittle-=dt;
+    if(e.thorns>0)e.thorns-=dt;
+    if(e.snare>0)e.snare-=dt;
+    if(e.silence>0)e.silence-=dt;
+    let speed=e.speed*(e.snare>0?.85:1);
+    if(e.kind==='dasher'&&e.age%3.5>2.7)speed*=2.4;
+    if(e.kind==='titan'&&e.hp<=e.maxHp*.5)speed*=1.55;
+    if(e.kind==='wisp'&&e.hp<e.maxHp&&!e.blinked&&e.stun<=0){
+      e.blinked=true;
+      effect(s,'blast',e,e,3,24,.32);
+      e.dist+=92;
+    }
+    if(e.kind==='ward'&&e.stun<=0&&(e.healIn-=dt)<=0){
+      e.healIn=1.4;
+      effect(s,'blast',e,e,1,106,.45);
+      for(const ally of s.enemies){
+        if(ally.kind!=='ward'&&ally.hp>0&&dist2(e,ally)<=106**2)ally.ward=1.7;
+      }
+    }
     if(e.stun>0)e.stun=Math.max(0,e.stun-dt);
-    else e.dist+=dt*e.speed*(e.slow>0?1-e.chill:1);
+    else e.dist+=dt*speed*(e.slow>0?1-e.chill:1);
     e.slow=Math.max(0,e.slow-dt);
     while(e.segment<s.path.length&&e.dist>=s.lengths[e.segment])e.segment++;
     if(e.segment>=s.path.length){
@@ -232,7 +339,7 @@
     if(e.kind==='healer'&&e.stun<=0&&(e.healIn-=dt)<=0) {
       e.healIn=2.4;
       for(const ally of s.enemies) {
-        if(ally===e||ally.hp<=0||ally.hp>=ally.maxHp||dist2(e,ally)>96**2)continue;
+        if(ally.silence>0||ally===e||ally.hp<=0||ally.hp>=ally.maxHp||dist2(e,ally)>96**2)continue;
         ally.hp=Math.min(ally.maxHp,ally.hp+Math.min(ally.maxHp,e.maxHp)*0.12);
         effect(s,'heal',ally,ally,-1,24,0.4);
       }
@@ -250,60 +357,85 @@
         default:return b.dist-a.dist;
       }
     });
-    t.timer+=1/rate;
+    // Only the strongest allied Storm beacon accelerates a given hero.
+    let aura=0;
+    for(const ally of s.towers){
+      if(ally.type===3&&ally.d&&ally!==t&&dist2(t,ally)<=beaconReach(ally)**2){
+        aura=Math.max(aura,ally.d===5?.3:ally.d>=3?.15:.08);
+      }
+    }
+    t.timer+=1/(rate*(1+aura));
     t.hits++;
-    const p=targets[0],a=t.a,b=t.b;
+    const p=targets[0],a=t.a,b=t.b,c=t.c||0,d=t.d||0;
     t.angle=Math.atan2(p.y-t.y,p.x-t.x);
     const shot=(e,from=t)=>effect(s,'shot',from,e,t.type,0,0.15);
-    const blast=r=>effect(s,'blast',p,p,t.type,r);
-    const nearby=r=>s.enemies.filter(e=>e.hp>0&&dist2(p,e)<=r*r);
+    const blast=(r,centre=p)=>effect(s,'blast',centre,centre,t.type,r);
+    const nearby=(r,centre=p)=>s.enemies.filter(e=>e.hp>0&&dist2(centre,e)<=r*r);
     switch(t.type){
       case 0:{
         const critical=a>=3&&t.hits%(a>=5?2:4)===0;
-        for(const e of targets.slice(0,b>=5?3:b>=3?2:1)){
+        const count=(b>=5?3:b>=3?2:1)+(d>=3?2:d?1:0);
+        for(const e of targets.slice(0,count)){
           shot(e);
-          hit(s,e,damage*(critical?2:1),t);
+          let focus=e===p?(c===5?2:c>=3?1.65:c?1.3:1):1;
+          hit(s,e,damage*(critical?2:1)*focus,t);
+          if(d===5){
+            blast(54,e);
+            for(const f of nearby(54,e))if(f!==e)hit(s,f,damage*.3,t);
+          }
         }
         break;
       }
       case 1:{
         shot(p);
-        const r=b>=5?110:b>=3?70:0;
+        const r=(b>=5?110:b>=3?70:0)+(d>=3?40:0);
         if(r)blast(r);
         for(const e of nearby(r)){
-          e.slow=1.65;
-          e.chill=e.kind==='boss'?0.22:0.46;
-          if(a>=3&&t.hits%3===0)stun(e,a>=5?1.2:0.6);
-          hit(s,e,damage,t);
+          const frozen=e.stun>0,chilled=e.slow>0;
+          e.slow=d?2.5:1.65;
+          e.chill=boss(e)?(d>=2?.30:.22):(d>=2?.60:.46);
+          if(c>=3)e.brittle=1.65;
+          if(a>=3&&t.hits%3===0)stun(e,a>=5?1.2:.6);
+          if(d===5&&t.hits%4===0)stun(e,1.2);
+          const bonus=chilled?(c>=4?1.8:c?1.4:1):1;
+          hit(s,e,damage*bonus*(frozen&&c===5?2:1),t);
         }
         break;
       }
       case 2:{
-        shot(p);
-        const r=a>=5?108:a>=3?80:62;
-        blast(r);
-        for(const e of nearby(r)){
-          if(b>=3)stun(e,b>=5?0.32:0.16);
-          hit(s,e,damage,t);
+        const r=(a>=5?108:a>=3?80:62)+(d?25:0);
+        const centres=[p];
+        if(d>=3&&targets.length>1)centres.push(targets.at(-1));
+        if(d>=5&&targets.length>2)centres.push(targets[Math.floor(targets.length/2)]);
+        for(const centre of centres){
+          shot(centre);
+          blast(r,centre);
+          const scale=centre===p?1:d>=4?.7:.4;
+          for(const e of nearby(r,centre)){
+            if(b>=3)stun(e,b>=5?.32:.16);
+            const impact=e===p?(c>=3?2:c?1.45:1):1;
+            hit(s,e,damage*scale*impact*(c===5&&heavy(e)?1.7:1),t);
+          }
         }
         break;
       }
       case 3:{
         const seen=new Set();
         const jump=b>=5?142:b>=3?112:86;
+        const surge=c===5&&t.hits%2===0?2:c>=3&&t.hits%3===0?1.6:1;
         let e=p,from=t;
         while(e&&seen.size<(a>=5?6:a>=3?4:3)){
           seen.add(e);
           shot(e,from);
-          if(b>=5)stun(e,0.12);
-          hit(s,e,damage,t);
+          if(b>=5)stun(e,.12);
+          hit(s,e,damage*surge*(c&&e===p?1.3:1),t);
           from=e;
           e=null;
           let min=jump*jump;
           for(const other of s.enemies) {
             if(other.hp<=0||seen.has(other))continue;
-            const d=dist2(from,other);
-            if(d<=min){e=other;min=d;}
+            const x=dist2(from,other);
+            if(x<=min){e=other;min=x;}
           }
         }
         break;
@@ -312,24 +444,34 @@
         const ux=Math.cos(t.angle),uy=Math.sin(t.angle);
         const colliders=targets.filter(e=>{
           const x=e.x-t.x,y=e.y-t.y;
-          return e===p||(x*ux+y*uy>0&&Math.abs(x*uy-y*ux)<23);
-        }).slice(0,b>=5?7:b>=3?4:2);
+          return e===p||(x*ux+y*uy>0&&Math.abs(x*uy-y*ux)<(d>=4?115:d?48:23));
+        }).slice(0,(b>=5?7:b>=3?4:2)+(d>=3?3:0));
         shot(colliders.reduce((far,e)=>dist2(t,e)>dist2(t,far)?e:far,p));
+        if(d===5){
+          for(const e of targets.filter(e=>!colliders.includes(e)).slice(0,4)){
+            colliders.push(e);
+            shot(e);
+          }
+        }
         for(const e of colliders) {
-          const heavy=(e.kind==='boss'||e.kind==='tank');
-          hit(s,e,damage*(heavy&&a>=3?(a>=5?2:1.5):1),t);
+          const bonus=(c>=2&&e.hp>e.maxHp*.5?1.3:1)*(c>=4&&heavy(e)?1.5:1);
+          hit(s,e,damage*bonus*(heavy(e)&&a>=3?(a>=5?2:1.5):1),t);
         }
         break;
       }
       case 5:{
         shot(p);
-        const r=b>=5?90:b>=3?56:0;
+        const r=(b>=5?90:b>=3?56:0)+(d>=4?50:d>=2?25:0);
         if(r)blast(r);
-        const remaining=a>=5?6:a>=3?4:3;
+        const remaining=(a>=5?6:a>=3?4:3)+(c>=4?2:0);
         for(const e of nearby(r)){
           hit(s,e,damage,t);
-          e.venom.push({id:t.id,dps:damage*0.55,remaining});
+          const multiplier=(c>=3?1.7:c?1.3:1)*(c===5&&heavy(e)?2:1);
+          e.venom.push({id:t.id,dps:damage*.55*multiplier,remaining});
           e.poison=Math.max(e.poison,remaining);
+          if(d)e.silence=remaining;
+          if(d>=3)e.snare=remaining;
+          if(d===5)e.thorns=remaining;
         }
         break;
       }
@@ -376,5 +518,5 @@
     }
     return true;
   }
-  globalThis.TD={create,types,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,cooldown};
+  globalThis.TD={create,types,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,cooldown};
 })();

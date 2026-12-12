@@ -131,3 +131,96 @@ dialog .bar{background:#3a5076}.text{font:1em Nunito;color:#aed6ff;padding:.5em}
 .medals svg{width:1.1em;height:1.1em}
 #panel [data-do=total]{min-width:0;flex:0;padding:.5em .2em;font-size:.88em}
 #panel [data-do=total].gold{color:#ffdb67}
+/* Campaign, weapon choices and the field guide */
+#mission{position:absolute;right:1.25cqw;top:1.24cqw;background:#112342eb;box-shadow:0 .2cqw #10193288;border:.13cqw solid #b4d4ee80;border-radius:1.5cqw;padding:.55em .86em;font-size:1.19cqw;color:#fff0b4}
+#map{font-size:1.4cqw}
+#shop.detail .hero{height:5.8cqw}
+#shop.detail{gap:.53cqw}
+.weaponBtn{background:linear-gradient(#ac69ff,#8137e4);border:.16cqw solid #171638;box-shadow:inset 0 .14cqw #e6b3ff,inset 0 -.22cqw #5725b7,0 .1cqw #0f183a;min-height:3.3cqw;border-radius:.7cqw;justify-content:space-between;padding:0 .65em;font-size:1.34cqw}
+.weaponBtn b{font:1.65em/.8 var(--type)}
+.upgrade{padding:.45cqw .6cqw}
+#shop .upgrade small{font-size:1.05cqw}
+dialog.wide{width:min(95vw,890px);max-height:96dvh;font-size:clamp(14px,min(1.4vw,2.24dvh),18px)}
+.wide #panel{padding:1em 1.25em}
+.wide .modalhead{margin-bottom:.6em}
+.journey,.journey span,.choices,.levelrow,.weaponTitle,.perk,.weaponTitle small{display:flex;align-items:center}
+.journey{gap:1em;background:#122448;padding:.55em .9em;border-radius:.75em;box-shadow:inset 0 2px 3px #0004;font:1.05em var(--type);color:#e1ecff}
+.journey span{gap:.4em}.journey span:last-child{color:#ffdb56}
+.journey .bar{flex:1;background:#334f78;margin:0}
+.choices{padding:.3em;background:#132746;border-radius:.9em;gap:.3em}
+.atlas>.choices{margin-top:.8em}
+.tab{flex:1;font-size:1.04em;min-height:2.05em;color:#bddbff;padding:0 .6em}
+.tab.current{color:#fff;background:linear-gradient(#469fff,#205aca);box-shadow:inset 0 .14em #8dcdff,0 .12em #0a1840}
+.tip,.advice{font-size:.93em;text-align:center;margin:.62em 0 .8em}
+.advice{margin:.7em 0 0;color:#b9d6ff}
+.atlas .maps{grid-template-columns:repeat(4,1fr);gap:.7em}
+.atlas .maps button{overflow:hidden;min-width:0;font-size:1.12em;padding:.28em .28em .43em;box-shadow:0 .13em #0a1433}
+.atlas .maps .picked{box-shadow:0 0 0 2px #ffce37,0 0 .9em #ffc6074d;background:#34456b}
+.view{position:relative;margin-bottom:.37em}.view img{margin:0;aspect-ratio:1.96;object-fit:cover}
+.view b{position:absolute;top:.23em;left:.23em;display:grid;place-items:center;font-size:.81em;border-radius:.45em;background:#121e3fe8;width:1.65em;height:1.65em}
+.progress{margin:.4em .26em 0;color:#accef6;font-size:.75em}.progress .medals{margin:0}
+.levelrow{justify-content:space-between;gap:.7em;margin-top:1em}
+.levelrow>.flex{flex:1.2;margin:0}.levelrow>.choices{flex:1}
+.levelrow>.flex button{font-size:1.1em}
+.branches,.roster,.enemies{display:grid;grid-template-columns:1fr 1fr;gap:.75em}
+.branches{margin:.7em 0 0}.armoury .price{font-size:1.25em}.armoury>.row{gap:1em;color:#d9eaff}
+.branch{display:flex;flex-direction:column;gap:.32em;border-radius:.94em;padding:.65em;background:#10213f;box-shadow:inset 0 2px 3px #0005}
+.branch.other{opacity:.65}.weaponTitle{gap:.42em;font:1.37em var(--type);background:radial-gradient(ellipse at 15% 5%,#944dde,#35407e);border-radius:.52em;color:#fff}
+.branch+.branch .weaponTitle{background:radial-gradient(ellipse at 15% 5%,#139cba,#235393)}
+.weaponTitle img{width:3.1em}.weaponTitle small{font-size:.64em;margin-top:.24em;color:#ffeeac}
+.perk{gap:.55em;border-radius:.52em;padding:.52em;background:#233961;flex:1}
+.perk.bought{background:#17555d}.perk.upcoming{background:#334d7a;box-shadow:inset 0 0 0 1px #ffd95f}
+.perk>b{flex:none;background:#122242;border-radius:.45em;font:1em var(--type);padding:.37em .5em;color:#a9c6f9}
+.bought>b{color:#90ffbe}.perk h3{font-size:1em;color:#fff}.perk.upcoming h3{color:#ffe075}
+.perk small{display:block;font-size:.84em;line-height:1.12;color:#cbddff;margin-top:.26em}
+.branch .green,.locked{font:1.14em var(--type);min-height:2.4em;margin-top:.27em;padding:.2em 0;display:flex;align-items:center;justify-content:center}
+.branch button:disabled{filter:saturate(.36) brightness(.87)}
+.branch .price{font-size:.87em;background:#152743cc;padding:.25em .43em;border-radius:.45em}
+.armoury p,.roster+p{margin:.7em 0 0}
+.roster{grid-template-columns:repeat(3,1fr)}
+.roster .block,.enemies .block{margin:0}
+.roster .block{padding:.6em}.roster .flex{margin:0 0 .7em;font-size:.96em}.roster .mini{width:3.3em}
+.training{font-size:.79em;line-height:1.6}.training span:last-child{color:#b8d7ff}
+.roster .text{width:100%;background:#263e67;padding:.38em;margin:.5em 0 0;font:1em var(--type)}
+.enemies{margin-bottom:1em;font-size:.92em}.enemies .flex{flex-wrap:nowrap}
+#panel .flex:has(#chapter){display:grid;grid-template-columns:auto 1fr 1.35fr 1fr;gap:.3em}
+@media(max-aspect-ratio:1/1){
+ #shop.detail{grid-template-rows:auto 1fr auto;grid-template-columns:1fr 1fr;gap:1cqw}
+ #shop.detail>.row{grid-column:auto;grid-row:1}
+ #shop.detail .hero{display:none}
+ .weaponBtn{font-size:2.6cqw;height:5.2cqw}
+ #shop.detail .upgrade{padding:.7cqw 1.3cqw;font-size:2.4cqw}
+ #shop .upgrade small{font-size:1.9cqw}
+ #map{font-size:2.2cqw}#mission{font-size:2cqw}
+}
+@media(max-aspect-ratio:3/4){
+ #shop.detail{grid-template-rows:9cqw 10cqw 1fr 9cqw;gap:1.25cqw}
+ #shop.detail .hero{display:flex;height:10cqw;grid-row:2;grid-column:1/-1}
+ .weaponBtn{font-size:3.8cqw;min-height:9cqw}
+ #shop.detail .upgrade{font-size:3.6cqw;padding:1.3cqw 2cqw}
+ #shop .upgrade small{font-size:3.05cqw}
+ #mission{font-size:2.6cqw}
+ #map{font-size:2.8cqw}
+}
+@media(max-width:700px){
+ .wide #panel{padding:.7em}.wide .modalhead{font-size:.83em}
+ .roster,.atlas .maps{grid-template-columns:1fr 1fr}
+ .levelrow{flex-direction:column;align-items:stretch}
+ .atlas .maps button{font-size:1em}.atlas .view img{aspect-ratio:2.6}
+ .atlas .choices{font-size:.94em;gap:0}.tab{padding:0 .22em}.tip,.advice{font-size:.86em}
+ .branches{gap:.38em}.branch{padding:.35em}.perk{display:block;padding:.5em}
+ .perk>b{float:left;margin-right:.4em;font-size:.84em;padding:.17em .32em}.perk small{clear:both;font-size:.88em}
+ .weaponTitle{font-size:1.03em;gap:.1em}.weaponTitle img{width:2.8em}.weaponTitle small{font-size:.78em}
+ .branch .green,.locked{font-size:.99em}.armoury>.row{font-size:.9em}
+ .enemies{grid-template-columns:1fr}.roster{grid-template-columns:1fr}
+ #panel .flex:has(#chapter){grid-template-columns:1fr 1fr}
+ .journey{font-size:.99em;gap:.5em}
+}
+@media(max-height:510px) and (orientation:landscape){
+ dialog.wide{font-size:13px}.wide #panel{padding:.7em}
+ .wide .modalhead{font-size:.8em}.atlas .journey{position:absolute;top:.8em;right:5em;max-width:54%;min-width:42%}
+ .view img{aspect-ratio:3.15}.atlas .maps{gap:.48em}.atlas .maps button{font-size:.98em}.atlas .tip{margin:.25em}
+ .levelrow{margin-top:.6em}.atlas>.choices{margin-top:.4em}.tab{min-height:1.7em}
+ .branches{margin-top:.3em}.perk{padding:.31em}.perk small{margin:.08em 0}.branch{gap:.17em}
+ .weaponTitle{font-size:1.14em}.weaponTitle img{width:2.4em}
+}

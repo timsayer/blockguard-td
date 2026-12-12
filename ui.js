@@ -15,13 +15,12 @@ const glyph={
 };
 const icon=id=>'<svg viewBox="0 0 32 32" fill="white" aria-hidden="true">'+glyph[id]+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-const paths=[[[-10,173],[210,173],[210,445],[446,445],[446,132],[720,132],[720,424],[898,424]],[[-10,430],[164,430],[164,135],[795,135],[795,420],[387,420],[387,281],[595,281]],[[-10,300],[172,300],[290,125],[448,125],[448,465],[640,465],[770,270],[900,270]]];
-const realms=['Emerald Bay','Frostfall','Lava Reach'],modes=['Easy','Normal','Hard'];
+const modes=['Easy','Normal','Hard'];
 const storeKey='blockguard:1';
 const empty=()=>({xp:[0,0,0,0,0,0],kills:0,waves:0,wins:0,runs:{},map:0,difficulty:0,bests:{}});
 let db={players:{},active:'',sound:true},memoryOnly=false;
 try{let v=JSON.parse(localStorage.getItem(storeKey));if(v?.players&&typeof v.active==='string')db=v}catch{memoryOnly=true}
-let player=db.players['@'+db.active]||empty(),map,level,s,paused=false,auto=false,speed=1,selected=null,pick=-1,spot=null,mouse=null,autoTime=0;
+let player=db.players['@'+db.active]||empty(),map,level,chapter=0,s,paused=false,auto=false,speed=1,selected=null,pick=-1,spot=null,mouse=null,autoTime=0;
 const canvas=$('arena'),ctx=canvas.getContext('2d'),dlg=$('dialog'),portraits=heroes.map((_,i)=>figure(i).toDataURL());
 const cash=n=>'<span class="price">'+icon('coin')+n+'</span>';
 const btn=(a,text,cl='blue')=>'<button class="'+cl+'" data-do="'+a+'">'+text+'</button>';
@@ -41,21 +40,29 @@ addEventListener('pointerdown',()=>{try{if(!ac)ac=new AudioContext();if(ac.state
 function toast(msg){clearTimeout(toastTimer);$('toast').textContent=msg;toastTimer=setTimeout(()=>$('toast').textContent='',2300)}
 function save(){
  if(!s)return;
- player.map=map;player.difficulty=level;player.runs[map+':'+level]=s;
+ player.map=map;player.difficulty=level;player.chapter=chapter;player.runs[slotNow()]=s;
  if(db.active)db.players['@'+db.active]=player;
  else db.guest=player;
  try{localStorage.setItem(storeKey,JSON.stringify(db))}catch{if(!memoryOnly)toast('Saving is unavailable in this browser');memoryOnly=true}
 }
 function clearSelection(){pick=-1;selected=spot=mouse=null}
-function load(m,d,restart=false){
+function load(m,d,restart=false,h=player.chapter||0){
+ chapter=h;
  map=m;level=d;clearSelection();autoTime=0;auto=false;speed=1;
- s=(!restart&&player.runs[m+':'+d])||TD.create(paths[m],d,player.xp.map(rank));
+ s=(!restart&&player.runs[slotNow()])||TD.create(paths[m],d,player.xp.map(rank),m,h);
+ s.chapter=h;s.map=m;
+ for(const t of s.towers){
+   t.c??=0;t.d??=0;
+   t.gearBonus=t.c||t.d?gearInfo(t.type,t.c?'c':'d').rank:0;
+ }
  paused=s.phase==='wave';
- $('map').innerHTML=icon('map')+realms[m]+(d?' · '+modes[d]:'')+icon('down');
+ $('map').innerHTML=icon('map')+'Maps · '+realms[m]+icon('down');
+ $('mission').innerHTML=chapters[h]+' · '+modes[d];
  $('speed').textContent='1×';$('auto').classList.remove('on');$('sound').innerHTML=icon(db.sound?'sound':'mute');
  $('toast').textContent='';shop();hud();save();
 }
-function show(title,html){
+function show(title,html,layout=''){
+ dlg.className=layout;
  $('panel').innerHTML='<div class="modalhead"><h2>'+title+'</h2>'+btn('close','×','close')+'</div>'+html;
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;save()
 }
@@ -67,9 +74,11 @@ function shop(){
  $('shop').className='';
  $('shop').innerHTML='<div class="row"><h2>Heroes</h2>'+btn('mastery',icon('star')+'Mastery','')+'</div><div class="grid">'+heroes.map((h,i)=>'<button class="card '+(i===pick?'selected':'')+'" data-do="hero'+i+'" title="'+powers[i]+'" style="--c:'+tones[i]+'"><img draggable="false" src="'+portraits[i]+'" alt=""><span class="title">'+h+'</span>'+cash(TD.types[i].cost)+'</button>').join('')+'</div>'
  }else{
- let stats=TD.stats(t);
+ let stats=TD.stats(t),k=t.c?'c':t.d?'d':'',tier=t[k]||0;
+ const name=k?TD.weapons[t.type][k==='c'?0:1]:'Choose weapon';
  $('shop').className='detail';
- $('shop').innerHTML='<div class="row"><h2>'+heroes[t.type]+'</h2>'+btn('back','All heroes','')+'</div><div class="hero"><img src="'+portraits[t.type]+'" alt=""><div>'+powers[t.type]+'<small>'+stats.damage+' damage <br>'+size(t.kills)+' defeated</small></div></div>'+
+ $('shop').innerHTML='<div class="row"><h2>'+heroes[t.type]+'</h2>'+btn('back','All heroes','')+'</div><div class="hero"><img src="'+portrait(t.type,k,tier)+'" alt=""><div>'+powers[t.type]+'<small>'+stats.damage+' damage <br>'+size(t.kills)+' defeated</small></div></div>'+
+ '<button data-do="weapons" class="weaponBtn"><span>'+name+(tier?' · '+tier+'/5':'')+'</span><b>›</b></button>'+
  ['a','b'].map((k,i)=>{let n=TD.next(t,k);return '<button class="upgrade" data-do="up'+k+'" data-cost="'+(n?n.cost:Infinity)+'"><div class="row">'+(i?'Skill':'Power')+' '+t[k]+'/5 '+(n?cash(n.cost):icon('star'))+'</div>'+bar(t[k]/5)+'<div style="margin-top:.45em;color:#ffdf79">'+(n?n.name:'Max level')+'</div><small>'+(n?n.desc:'Fully upgraded')+'</small></button>'}).join('')+
  '<div class="flex">'+btn('target','Aim · '+t.target,'action blue')+btn('sell','Sell '+TD.refund(t),'action red')+'</div>'
  }
@@ -85,7 +94,7 @@ function hud(){
  let running=s.phase==='wave'&&!paused;
  let action=s.phase==='lost'?'Try again':s.phase==='won'?'Endless':running?'Pause':paused?'Resume':autoTime?'Wait '+Math.ceil(autoTime):'Start wave';
  if(action!==lastGo){lastGo=action;$('go').innerHTML=icon(running||autoTime?'pause':'play')+action;$('go').className=running||autoTime?'blue':'green'}
- let hint=s.phase==='lost'?'Castle lost · Try a new defence':paused?'Game paused':spot?'Now choose a hero':pick>=0?heroes[pick]+' · '+powers[pick]+' · Tap the grass':!s.towers.length?'Pick a hero and tap a + spot':selected?'Choose an upgrade or tap the map':s.phase==='build'&&TD.preview(s.wave+1).boss?'A boss is coming!':s.phase==='build'&&!s.wave?'Ready? Start the wave!':'';
+ let hint=s.phase==='lost'?'Castle lost · Try a new defence':paused?'Game paused':spot?'Now choose a hero':pick>=0?heroes[pick]+' · '+powers[pick]+' · Tap a clearing':!s.towers.length?'Pick a hero and tap a + spot':selected?'Choose an upgrade or tap the map':s.phase==='build'&&TD.preview(s.wave+1,s).boss?'A boss is coming!':s.phase==='build'&&!s.wave?'Ready? Start the wave!':'';
  if(lastHint!==hint){lastHint=hint;$('hint').textContent=hint}
 }
 function nameBox(cb){
@@ -104,37 +113,16 @@ function changeName(n){
  delete db.guest;closePanel();load(player.map,player.difficulty);
  if(f&&!key)f();else toast('Playing as '+db.active);
 }
-let chosenMap,chosenMode;
-const miniatures=[];
-function miniature(i){
- if(!miniatures[i]){
-  const b=document.createElement('canvas');b.width=384;b.height=240;
-  b.getContext('2d').drawImage(terrain(i),0,0,384,240);
-  miniatures[i]=b.toDataURL('image/jpeg',.88)
- }
- return miniatures[i]
-}
-function maps(m=map,d=level){
- chosenMap=m;chosenMode=d;
- const old=player.runs[m+':'+d];
- show('Choose a map','<div class="maps">'+realms.map((r,i)=>{let run=player.runs[i+':'+d],best=player.bests[i+':'+d]?.wave||0;return btn('map'+i,'<img src="'+miniature(i)+'" alt="">'+r+'<small>'+(run?.wave?(run.phase==='lost'?'Defeated':run.phase==='won'?'Cleared!':'Wave '+run.wave):'New game')+'</small><div class="medals">'+[10,25,40].map(n=>'<i class="'+(best>=n?'lit':'')+'">'+icon('star')+'</i>').join('')+'</div>',i===m?'picked':'')}).join('')+'</div><div class="flex">'+modes.map((x,i)=>btn('mode'+i,x,'blue '+(d===i?'picked':''))).join('')+'</div><p>'+['A gentle start with 25 lives.','Faster enemies and 18 lives.','Just 10 lives and tougher bosses.'][d]+'</p><p class="small">Each challenge has its own save. Earn stars for clearing waves 10, 25 and 40.</p><div class="flex">'+(old&&old.phase!=='lost'?btn('load','Continue','green'):'')+btn('restart','New game',old&&old.phase!=='lost'?'blue':'green')+'</div>')
-}
+
 function menu(){
- show(db.active||'Game menu','<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('maps','Maps')+btn('mastery','Mastery')+'</div><div class="flex">'+btn('board','Leaderboard')+btn('how','How to play')+'</div><div class="flex">'+btn('player',db.active?'Switch player':'Name player')+btn('again','Restart','red')+'</div><p class="small">'+(memoryOnly?'Storage unavailable. Keep this tab open.':'Saves automatically on this browser.')+' Current score '+size(s.score)+'.</p>'+btn('close','Back to game','green'))
-}
-function mastery(){
- show('Hero mastery',heroes.map((h,i)=>{let xp=player.xp[i],n=rank(xp);return '<div class="flex block"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+' / 30</div><div class="row small">'+powers[i]+'<span>'+size(xp)+(n<30?' / '+size(threshold(n+1)):'')+' XP</span></div>'+bar(n===30?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'}).join('')+'<p class="small">Heroes earn 5 XP for each wave they defend, 1 XP per defeat and 10 for a boss. Each rank adds 1% damage in new games.</p>')
+ show(db.active||'Game menu',milestoneStrip()+'<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('maps','Maps')+btn('mastery','Mastery')+'</div><div class="flex">'+btn('board','Leaderboard')+btn('how','How to play')+'</div><div class="flex">'+btn('player',db.active?'Switch player':'Name player')+btn('again','Restart','red')+'</div><p class="small">'+(memoryOnly?'Storage unavailable. Keep this tab open.':'Saves automatically on this browser.')+' Current score '+size(s.score)+'.</p>'+btn('close','Back to game','green'))
 }
 function how(){
- show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap a + spot or any open grass. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Change who they aim at or sell them for 75% of their cost.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('close','Play','green')+'</div>')
+ show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap a + spot or a clear patch of ground. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Tap Maps to try eight realms, four types of battle and three difficulties. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('close','Play','green')+'</div>')
 }
-function waveinfo(){
- let n=s.wave+(s.phase==='build'?1:0),w=TD.preview(n);
- show('Wave '+n+' · '+w.count+' enemies',Object.entries({grunt:'Marches straight to your castle.',swift:'Runs fast. Frost can slow it.',tank:'Heavy armour. Try Ranger.',boss:'Costs 5 lives if it gets through.',shield:'Ranger and Venom ignore its shield.',healer:'Restores health to nearby enemies.'}).map(([k,v])=>'<div class="flex block"><img class="mini" alt="" src="'+figure(k).toDataURL()+'"><div><h3>'+k[0].toUpperCase()+k.slice(1)+(w.kinds.includes(k)?' • This wave':'')+'</h3>'+v+'</div></div>').join('')+btn('close','Got it','green'))
-}
-let filterMap=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
+let filterMap=0,filterChapter=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
 function result(){
- return {name:db.active,map,difficulty:level,wave:s.wave-Number(['wave','lost'].includes(s.phase)),score:s.score,kills:s.kills}
+ return {name:db.active,map:chapterId(map,chapter),difficulty:level,wave:s.wave-Number(['wave','lost'].includes(s.phase)),score:s.score,kills:s.kills}
 }
 function credit(){
  const prev=s.credited||[0,0,0,0,0,0];
@@ -144,8 +132,10 @@ function credit(){
 function submitScore(){
  if(!db.active||!s.score)return;
  const row=result();Scores.record(row);
- let key=map+':'+level,prior=player.bests[key];
- if(!prior||row.score>prior.score)player.bests[key]=row;
+ let key=slotNow(),prior=player.bests[key];
+ player.clears??={};
+ player.clears[key]=Math.max(bestWave(key),row.wave);
+ if(!prior||row.score>prior.score||(row.score===prior.score&&(row.wave>prior.wave||row.wave===prior.wave&&row.kills>prior.kills)))player.bests[key]=row;
  if(Scores.room())syncBoard(player.bests[key]);
 }
 async function syncBoard(row){
@@ -165,22 +155,23 @@ function updateBoard(){
  if(!dlg.open||!$('rows'))return;
  const rows=boardLive?liveRows:Scores.list();
  $('panel').querySelector('[data-do="total"]').classList.toggle('gold',overall);
- $('realm').style.opacity=$('difficulty').style.opacity=overall?'.55':'1';
+ $('chapter').style.opacity=$('realm').style.opacity=$('difficulty').style.opacity=overall?'.55':'1';
  if(overall){
   const totals=new Map();
   for(const r of rows){
    const k=r.name.toLowerCase(),v=totals.get(k)||{name:r.name,wave:0,kills:0,score:0};
    v.wave+=r.wave;v.score+=r.score;v.kills+=r.kills;totals.set(k,v)
   }
-  $('rows').innerHTML='<p class="small">Total of each player’s best result in all nine challenges.</p>'+rowsHTML([...totals.values()].sort((a,b)=>b.score-a.score||b.wave-a.wave||b.kills-a.kills));
- }else $('rows').innerHTML=rowsHTML(rows.filter(r=>r.map===filterMap&&r.difficulty===filterMode));
+  $('rows').innerHTML='<p class="small">Total of each player’s best result in all 96 challenges.</p>'+rowsHTML([...totals.values()].sort((a,b)=>b.score-a.score||b.wave-a.wave||b.kills-a.kills));
+ }else $('rows').innerHTML=rowsHTML(rows.filter(r=>r.map===chapterId(filterMap,filterChapter)&&r.difficulty===filterMode));
  $('status').textContent=boardLive?netMsg:'Best scores saved in this browser and added from friends.'
 }
 function board(live=!!Scores.room()){
  boardLive=live;
  let choices=(items,k,n)=>'<select aria-label="'+k+'" id="'+k+'">'+items.map((x,i)=>'<option '+(i===n?'selected':'')+' value="'+i+'">'+x+'</option>').join('')+'</select>';
- show('Leaderboard','<div class="flex">'+btn('local','This device',!live?'green':'blue')+(Scores.live?btn('friends','Friends',live?'green':'blue'):'')+'</div><div class="flex">'+btn('total','Overall','text')+choices(realms,'realm',filterMap)+choices(modes,'difficulty',filterMode)+'</div><div id="rows"></div><p class="small" id="status"></p>'+
+ show('Leaderboard','<div class="flex">'+btn('local','This device',!live?'green':'blue')+(Scores.live?btn('friends','Friends',live?'green':'blue'):'')+'</div><div class="flex">'+btn('total','Overall','text')+choices(chapters,'chapter',filterChapter)+choices(realms,'realm',filterMap)+choices(modes,'difficulty',filterMode)+'</div><div id="rows"></div><p class="small" id="status"></p>'+
  (live?'<div class="flex">'+btn('invite','Copy group link','green')+btn('refresh','Refresh')+'</div><p class="small">Scores update after each wave. Anyone with this link can join. Use a nickname and share only with friends.</p>'+btn('leave','Leave group','text'):'<div class="flex">'+btn('share','Share scores','green')+btn('paste','Add scores')+'</div><p class="small">Share a snapshot of the top 54 results. To see new results, ask a friend for their latest link.</p>')+'<div id="copy"></div>');
+ $('chapter').onchange=e=>{overall=false;filterChapter=+e.target.value;updateBoard()};
  $('realm').onchange=e=>{overall=false;filterMap=+e.target.value;updateBoard()};
  $('difficulty').onchange=e=>{overall=false;filterMode=+e.target.value;updateBoard()};
  if(live)syncBoard();else updateBoard()
@@ -195,7 +186,7 @@ function preview(text){
  if(!rows.length){if($('err'))$('err').textContent='Check that you pasted the whole link.';return}
  incoming=text;let r=rows[0];
  show('Scores from a friend','<p>'+rows.length+' results from '+[...new Set(rows.map(r=>r.name))].join(', ')+'. Add their best scores to this browser?</p><p class="small">Your saved games will stay as they are.</p><div class="flex">'+btn('ignore','Skip')+btn('merge','Add scores','green')+'</div>');
- filterMap=r.map;filterMode=r.difficulty
+ filterMap=r.map%8;filterChapter=Math.floor(r.map/8);filterMode=r.difficulty
 }
 function invitePrompt(){
  show('Play with friends','<p>Join this group to compare scores. People with this link will see your nickname, scores, waves and enemies defeated. Use a made-up name.</p><p class="small">Game progress stays on this device. You can leave from the trophy menu.</p><div class="flex">'+btn('ignore','Play solo')+btn('join','Join group','green')+'</div>')
@@ -216,7 +207,8 @@ function place(i,x,y){
 }
 function endPanel(){
  const won=s.phase==='won';
- show(won?'Castle defended!':'The castle fell','<p>'+realms[map]+' · '+modes[level]+'</p><div class="block row"><span>'+result().wave+' waves</span><span>'+s.kills+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div><p>'+(won?'Keep your heroes and try endless waves!':'Try placing heroes where they can reach two parts of the path. Your mastery stays with you.')+'</p><div class="flex">'+btn(won?'endless':'again',won?'Play endless':'Try again','green')+btn('board','Leaderboard')+btn('maps','Maps')+'</div>')
+ const done=progress().cleared;
+ show(won?(done===96?'Campaign complete!':'Castle defended!'):'The castle fell',milestoneStrip()+'<p>'+realms[map]+' · '+chapters[chapter]+' · '+modes[level]+'</p><div class="block row"><span>'+result().wave+' waves</span><span>'+s.kills+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div><p>'+(won?(done===96?'You’ve won all 96 challenges and 288 stars!':'Three stars! Try the next challenge or keep going in endless mode.'):'Try placing heroes where they can reach two parts of the path. Your mastery stays with you.')+'</p><div class="flex">'+btn(won?'endless':'again',won?'Play endless':'Try again','green')+btn('board','Leaderboard')+btn(won?'nextMap':'maps',won?'Next challenge':'Maps')+'</div>')
 }
 function go(){
  if(s.phase==='lost'){load(map,level,true);return}
@@ -224,13 +216,15 @@ function go(){
  if(s.phase==='wave'){paused=!paused;hud();save();return}
  if(!s.towers.length){if(pick<0&&!spot)choose(0);toast(spot?'Choose a hero first':'Place a hero first');return}
  if(!db.active)return nameBox(go);
- if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.wave%5===0)toast('Boss wave!');save()}
+ if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.wave%5===0)toast(s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save()}
 }
 function act(a){
  if(a!=='audio'&&a!=='nameSave')sound();
+ if(/^chapter[0-3]$/.test(a))return maps(chosenMap,chosenMode,+a.at(-1));
+ if(/^inspect[0-5]$/.test(a))return weaponBook(+a.at(-1),true);
  if(/^hero\d$/.test(a))return choose(+a.at(-1));
- if(/^map\d$/.test(a))return maps(+a.at(-1),chosenMode);
- if(/^mode\d$/.test(a))return maps(chosenMap,+a.at(-1));
+ if(/^map\d$/.test(a))return maps(+a.at(-1),chosenMode,chosenChapter);
+ if(/^mode\d$/.test(a))return maps(chosenMap,+a.at(-1),chosenChapter);
  if(a.startsWith('switch:'))return changeName(a.slice(7));
  switch(a){
  case 'close':closePanel();break;
@@ -242,30 +236,33 @@ function act(a){
  case 'nova':if(TD.ability(s)){sound(130,.45,.14,'triangle');save()}else toast(s.cooldown?'Burst recharging':'Use Burst when enemies arrive');break;
  case 'menu':menu();break;
  case 'how':how();break;
- case 'waveinfo':waveinfo();break;
+ case 'weapons':if(selected)weaponBook(selected.type);break;
+ case 'gearc':case 'geard':equip(a.at(-1));break;
+ case 'nextMap':nextChallenge();break;
+ case 'waveinfo':guide();break;
  case 'player':nameBox();break;
  case 'mastery':mastery();break;
  case 'maps':maps();break;
- case 'again':chosenMap=map;chosenMode=level;
+ case 'again':chosenMap=map;chosenMode=level;chosenChapter=chapter;
  case 'restart':{
- let run=player.runs[chosenMap+':'+chosenMode];
- if(run&&run.phase!=='lost'&&(run.towers.length||run.wave)){show('Start again?','<p>Replace your '+realms[chosenMap]+' '+modes[chosenMode]+' save? You’ll keep your mastery and best scores.</p><div class="flex">'+btn('close','Cancel')+btn('fresh','Start again','red')+'</div>');break}
+ let run=player.runs[slot(chosenMap,chosenMode,chosenChapter)];
+ if(run&&run.phase!=='lost'&&(run.towers.length||run.wave)){show('Start again?','<p>Replace your '+realms[chosenMap]+' '+chapters[chosenChapter]+' '+modes[chosenMode]+' save? You’ll keep your mastery and best scores.</p><div class="flex">'+btn('close','Cancel')+btn('fresh','Start again','red')+'</div>');break}
  }
- case 'fresh':case 'load':closePanel();save();load(chosenMap,chosenMode,a!=='load');break;
+ case 'fresh':case 'load':closePanel();save();load(chosenMap,chosenMode,a!=='load',chosenChapter);break;
  case 'back':clearSelection();shop();break;
  case 'upa':case 'upb':if(selected&&TD.upgrade(s,selected,a.at(-1))){sound(920,.19);save();shop()}break;
  case 'target':if(selected){let choices=['first','strong','last','near'];selected.target=choices[(choices.indexOf(selected.target)+1)%4];save();shop()}break;
  case 'sell':if(selected)show('Sell '+heroes[selected.type]+'?','<p>Get '+TD.refund(selected)+' gold back and clear this spot.</p><div class="flex">'+btn('close','Keep')+btn('sold','Sell','red')+'</div>');break;
  case 'sold':TD.sell(s,selected);closePanel();clearSelection();shop();save();break;
  case 'total':overall=!overall;updateBoard();break;
- case 'board':overall=false;filterMap=map;filterMode=level;board();break;
+ case 'board':overall=false;filterMap=map;filterMode=level;filterChapter=chapter;board();break;
  case 'local':board(false);break;
  case 'friends':if(Scores.room())board(true);else show('Start a friends group','<p>Create a link for up to 20 nicknames. Anyone with the link can see scores and join. Use a made-up name. Play a wave to post your score automatically.</p>'+btn('create','Create group','green'));break;
  case 'create':Scores.invite();board(true);break;
  case 'join':Scores.invite();Scores.clearHash();liveRows=[];closePanel();toast('Group joined · Play a wave to appear');syncBoard();break;
  case 'invite':copyLink(Scores.invite());break;
  case 'leave':Scores.leave();liveRows=[];board(false);break;
- case 'refresh':syncBoard(player.bests[filterMap+':'+filterMode]);break;
+ case 'refresh':syncBoard(player.bests[slot(filterMap,filterMode,filterChapter)]);break;
  case 'share':copyLink(Scores.list().length?Scores.share():location.href.split('#')[0]);break;
  case 'paste':show('Add scores','<p>Paste a score link or code from a friend.</p><input id="incoming" maxlength="4096" aria-label="Score link"><p id="err" class="message"></p>'+btn('preview','Check scores','green'));break;
  case 'preview':preview($('incoming').value);break;

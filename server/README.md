@@ -2,9 +2,9 @@
 
 ## Play on a static site
 
-The default board lives in the browser. Each nickname has one best result per map and difficulty. The higher score wins. A tie goes to the player who cleared more waves, then to the player who defeated more enemies.
+The default board lives in the browser. Each nickname has one best result per map, battle type and difficulty. The higher score wins. A tie goes to the player who cleared more waves, then to the player who defeated more enemies.
 
-A score link carries a snapshot of the top 54 results. Share it only with trusted friends. Anyone who gets the link can read the nicknames and results. A friend can review the snapshot, merge it, play and send back a fresh link. Two players using the same nickname will share one record, so pick different nicknames. The link leaves game saves on their original devices.
+A score link carries a snapshot of the top 54 results across all challenges. Only live groups can share the entire 96-challenge board automatically. Share it only with trusted friends. Anyone who gets the link can read the nicknames and results. A friend can review the snapshot, merge it, play and send back a fresh link. Two players using the same nickname will share one record, so pick different nicknames. The link leaves game saves on their original devices.
 
 When the game runs from a local file, the same snapshot is a short text code. It can be copied between devices. Clearing browser storage removes local results. Keep a snapshot if you want a backup of the high scores.
 
@@ -23,7 +23,7 @@ window.SCORE_ENDPOINT = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/e
 
 5. Use two separate browser profiles to test an invite with different nicknames. Post a score in each profile, refresh the room and check that both results appear. The local test suite simulates the service. A deployed test checks the account's access settings and browser cross-origin behaviour.
 
-Use **Deploy → Manage deployments** to update the deployment or archive it to disable access. To switch the game back to local scores, remove the endpoint line. These actions leave existing stored scores intact. To erase room records, remove the relevant `room.` properties in the script project's settings. The suffix is the web-safe Base64 SHA-256 digest of the room key.
+Use **Deploy → Manage deployments** to update the deployment or archive it to disable access. To switch the game back to local scores, remove the endpoint line. These actions leave existing stored scores intact. To erase room records, remove the relevant `room.` properties in the script project's settings. The room key is stored as a web-safe Base64 SHA-256 digest. Remove both the main room property and all properties with that same digest followed by a dot and a player number.
 
 ### Privacy and limits
 
@@ -31,12 +31,12 @@ Use **Deploy → Manage deployments** to update the deployment or archive it to 
 - Anyone with an invite can see results and submit a new nickname. Keep invites out of public posts. An invite contains a random room key. The browser sends that key and any submitted result to the configured service in a POST body.
 - On first submission, a random player secret stored in that browser reserves the nickname in that room. The service stores a digest of the secret tied to that nickname and room. Other players receive only nicknames, map and difficulty numbers, scores, cleared waves and enemy counts. Clearing site data or changing devices requires a different nickname. People using the same browser profile share its access.
 - This is friendly competition. The game calculates results on the player's device, so determined players can forge them. The public endpoint has no anti-spam service. Someone who finds it could exhaust the project's quota or create unwanted rooms.
-- The service allows 48 rooms, 20 nicknames per room and nine best results per nickname. It uses one script property per room. Google also applies [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas).
+- The service allows 48 rooms, 20 nicknames per room and 96 best results per nickname, subject to the shared script storage quota. It uses one property per room for nicknames and original results, plus one property per player who records scores in the expanded campaign. Google also applies [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas).
 - For background on deployment, see Google's [Web Apps guide](https://developers.google.com/apps-script/guides/web).
 
 ## Client API
 
-Load `scores.js` as a classic script. A result has the shape `{name, map, difficulty, wave, kills, score}`. Map and difficulty start at zero. Read scores as data and use text nodes for display.
+Load `scores.js` as a classic script. A result has the shape `{name, map, difficulty, wave, kills, score}`. Encode map as `chapter * 8 + mapIndex` (0–31) and difficulty as 0–2. The original nine results keep their IDs. Clients send `version: 2` to receive the expanded results. Read scores as data and use text nodes for display.
 
 - `Scores.record(result)` returns true for a new local best. `Scores.list()` returns sorted results. `Scores.saved` becomes false if browser storage is unavailable.
 - `Scores.share()` returns the snapshot link or file-mode code. `Scores.preview(text)` returns validated results. `Scores.merge(text)` returns the number of improved results. Both accept the current URL fragment by default. Call `Scores.clearHash()` after accepting or declining.
