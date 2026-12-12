@@ -1,0 +1,38 @@
+.clubPanel{width:min(94vw,690px)}
+.clubPanel .modalhead h2{font-size:1.58em}
+.clubPanel p:empty{display:none}
+#teamList,.clubResult, .teamAwards{margin:.6em 0}
+.teamEntry,.teamRibbon,.clubResult,.teamEmpty,.teamConsent{background:linear-gradient(130deg,#12254a,#132042);border-radius:14px;padding:.6em;margin:.52em 0;border:2px solid #43679b}
+.teamEntry,.teamEntry>button:first-child,.teamRibbon,.clubResult summary,.teamAwards>div,.teamConsent{display:flex;gap:.64em;align-items:center}
+.teamEntry>button:first-child{padding:.35em .2em;flex:1;text-align:left;font-size:1.1em;background:none;box-shadow:none;border:0;justify-content:flex-start}
+.teamEntry .text{font-size:.9em}
+.teamEntry>button>span,.teamRibbon>div,.clubResult summary>span:nth-child(3){flex:1}
+.teamEntry small,.teamRibbon small,.clubResult small,.teamAwards small{display:block;margin:.25em 0;color:#c1dbff;font: .84em/1.2 Nunito,sans-serif}
+.teamRibbon h3,.clubResult b,.teamEntry b{font:1.15em var(--type);color:#ffe182}
+.teamGem{width:2.55em;height:2.55em;object-fit:contain;filter:drop-shadow(0 .12em .2em #030a24)}
+.teamEmpty{text-align:center;background:radial-gradient(ellipse at 50% 20%,#435993,#142747)}
+.teamEmpty>img{width:4em;height:4em}
+.teamEmpty p{margin-bottom:.35em}
+.teamEntry .bar,.teamRibbon .bar,.clubResult .bar{height:.45em;background:#385387;margin-top:.5em}
+.teamAwards{display:grid;grid-template-columns:1fr 1fr;gap:.38em}
+.teamAwards>div{background:#192f52;padding:.65em;border-radius:12px;line-height:1.13;color:#b2c6e4}
+.teamAwards .earned{background:#155056;color:#fff197}
+.teamAwards svg{width:1.25em;height:1.25em;fill:#fd5}
+.teamAwards b{font:1em var(--type)}
+.teamConsent input{width:1.2em;height:1.2em;flex:none}
+.teamPanel .teamConsent{display:flex;font-size:.95em}
+.clubResult summary{cursor:pointer;list-style:none}
+.clubResult.mine{border-color:#ffc75e}
+.placeNum{font:1.34em var(--type);color:#ffc55b}
+.teamPanel .clubFirst{width:100%;margin:.5em 0;min-height:2.8em}
+.teamPanel .clubFirst svg,.clubPanel .flex svg{height:1.2em;width:1.2em}
+.teamPanel .crewArt{margin-bottom:.5em}
+.teamPanel .tmCode strong{margin:.12em 0}
+.friends #league .teamScoreLink{margin:.5em auto 0;font-size:1em;color:#ffdf79}
+@media(max-width:480px){
+ .teamAwards{grid-template-columns:1fr}
+ .teamEntry,.clubResult,.teamRibbon{font-size:.9em;padding:.48em;gap:.36em}
+ .teamEntry>button:first-child{font-size:1em}
+ .teamEntry .text{padding:.25em}
+ .clubResult summary{gap:.34em}
+}

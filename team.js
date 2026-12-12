@@ -25,15 +25,17 @@ const Team=(()=>{
  function menu(note=''){
   const reconnect=saved();
   show('Team Play',badgeArt()+'<h3>One castle. One team.</h3><p>Defend together with 2–4 players. Each of you can place eight heroes anywhere that glows.</p>'+
+   (endpoint?btn('clubList',icon('cup')+' Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'green clubFirst'):'')+
    (note?'<p class="saveStatus" id="teamNote"></p>':'')+
-   (endpoint?((reconnect?btn('tmResume','Rejoin '+reconnect.code,'green'):'')+'<div class="flex">'+btn('tmCreate','Create match','green')+btn('tmJoin','Join match')+'</div>'):'<p class="small">Online codes are coming soon. You can already play together on this screen.</p>')+
-   '<div class="flex">'+btn('tmLocal','Play on one screen',endpoint?'blue':'green')+'</div><p class="small">Matches are separate adventures. Your solo campaign, saves and scores stay as they are.</p>'+
+   (endpoint?((reconnect?btn('tmResume','Rejoin '+reconnect.code,'green'):'')+'<div class="flex">'+btn('tmCreate','Create match')+btn('tmJoin','Join match')+'</div>'):'<p class="small">Online codes are coming soon. You can already play together on this screen.</p>')+
+   '<div class="flex">'+btn('tmLocal','Play on one screen',endpoint?'blue':'green')+'</div><p class="small">Saved teams can return another day. Quick matches and one-screen games are temporary. Your solo adventure stays separate.</p>'+
    '<div class="flex">'+btn('groupHelp','Friends group','text')+btn('home','Home','text')+'</div>','teamPanel');
   if(note)$('teamNote').textContent=note
  }
  function setup(shared){
   local=shared;
-  show(shared?'Play on one screen':'Create match',
+  show(shared?'Play on one screen':'Quick match',
+   (shared?'':'<p class="small">Just for today. For a lasting campaign choose Saved teams.</p>')+
    '<div class="teamPreview"><img id="teamImage" alt=""><h3 id="teamMap"></h3></div>'+
    '<div class="flex"><select id="tKind" aria-label="Game mode">'+Object.entries(modes).map(([key,[label]])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
    '<select id="tRealm" aria-label="Map">'+realms.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div><p id="tHelp"></p>'+
@@ -78,18 +80,21 @@ const Team=(()=>{
    if(leave&&socket.readyState===1)socket.send(JSON.stringify({op:'leave'}));
    socket.close()
   }
-  if(leave&&joinInfo)remember(null);
+  if(leave&&joinInfo&&!joinInfo.saved)remember(null);
   room=joinInfo=null;attempt=0;previous='';local=false;
   $('game').classList.remove('teamGame');
   $('auto').innerHTML='Auto <i></i>';$('auto').title='Start each new wave automatically';
   $('go').disabled=false;$('speed').disabled=false;lastGo='';
   if(mode==='team')resetPractice()
  }
- function leave(){stop(true);home()}
+ function leave(){
+  const ongoing=joinInfo?.saved;
+  stop(true);home();if(ongoing)TeamShelf.list()
+ }
  function openSocket(info,op){
   if(!endpoint||!info)return menu();
   local=false;joinInfo=info;
-  show('Team Play','<p>'+(op==='rejoin'?'Rejoining':'Connecting to')+' match '+info.code+'…</p>'+btn('tmCancel','Cancel'),'teamPanel waiting');
+  show('Team Play','<p>'+(op==='rejoin'?'Rejoining':'Connecting to')+(info.saved?' team ':' match ')+info.code+'…</p>'+btn('tmCancel','Cancel'),'teamPanel waiting');
   let socket;
   try{socket=ws=new WebSocket(endpoint+'/match/'+info.code)}catch{stop();return menu('Could not connect. Please try again.')}
   timeout=setTimeout(()=>socket.close(),12000);
@@ -100,26 +105,42 @@ const Team=(()=>{
    const msg=JSON.parse(e.data);
    if(msg.type==='error'){
     if(!joined){
-     if(op==='rejoin')remember(null);
-     stop();menu(msg.message)
+     if(op==='rejoin'&&!info.saved)remember(null);
+     stop();if(info.saved){atHome=true;TeamShelf.list(msg.message)}else menu(msg.message)
     }else if(dlg.open){const note=$('tmError');if(note)note.textContent=msg.message;else{closePanel();toast(msg.message)}}else toast(msg.message);
     return
    }
    if(msg.type==='ping'){const from=room?.players.find(p=>p.id===msg.id);if(from)toast(from.name+' · '+calls[msg.ping]);return}
    if(msg.type!=='state')return;
    clearTimeout(timeout);attempt=0;
-   if(!joined){joined=true;remember(info)}
-   awaiting=false;room=msg.room;me=msg.you;lastFrame=performance.now();sync()
+   if(!joined){
+    joined=true;
+    if(info.saved){
+     if(!msg.room.team){stop(true);TeamShelf.list('Please refresh the game and try again.');return}
+     TeamShelf.register(info,msg.room.team)
+    }else remember(info)
+   }
+   const oldBits=room?.team?.bits;
+   awaiting=false;room=msg.room;me=msg.you;lastFrame=performance.now();sync();
+   if(room.team&&oldBits!=null&&room.team.bits!==oldBits){
+    const index=Expedition.awards.findIndex((_,i)=>(room.team.bits&~oldBits)&(1<<i));
+    if(index>=0)toast('Team award · '+Expedition.awards[index][0])
+   }
   };
   socket.onclose=e=>{
    if(ws!==socket)return;
    clearTimeout(timeout);ws=null;
-   if(e.code>=4001&&e.code<=4003){remember(null);stop();menu('This connection ended. Ask the host for a new code.');return}
+   if(e.code>=4001&&e.code<=4003){
+    if(!info.saved)remember(null);stop();
+    if(info.saved){atHome=true;TeamShelf.list(e.code===4002?'Your seat opened on another screen.':'Connection ended. You can reopen your team.')}
+    else menu('This connection ended. Ask the host for a new code.');
+    return
+   }
    if((joined||op==='rejoin')&&attempt++<3){
     show('Reconnecting','<p>Keep this screen open while we find your team.</p>'+btn('tmCancel','Leave'),'teamPanel waiting');
     timeout=setTimeout(()=>openSocket(info,'rejoin'),1100*attempt);return
    }
-   stop();menu('Connection lost. Check your internet and try again.')
+   stop();atHome=true;if(info.saved)TeamShelf.list('Connection lost. Reopen your team to try again.');else menu('Connection lost. Check your internet and try again.')
   }
  }
  function send(m){
@@ -132,25 +153,25 @@ const Team=(()=>{
  }
  function lobby(){
   const host=me===room.host,ready=myself().ready;
-  show('Gather your team','<div class="tmCode"><small>Match code · '+room.players.length+' / 4</small><strong>'+joinInfo.code.slice(0,4)+' '+joinInfo.code.slice(4)+'</strong>'+btn('tmCopy','Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
-   roster(false)+'<p id="tmError" class="small">Only start when you recognise everyone. Starting locks this team.</p><div class="flex">'+btn('tmLeave','Leave')+btn(host?'tmStart':'tmReady',host?'Start match':ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby')
+  show(room.team?TeamShelf.name(room.team):'Gather your team','<div class="tmCode"><small>'+(room.team?'Saved team code':'Match code')+' · '+room.players.length+' / 4</small><strong>'+joinInfo.code.slice(0,4)+' '+joinInfo.code.slice(4)+'</strong>'+btn('tmCopy',room.team?'Copy team link':'Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
+   roster(false)+(room.team?'<p class="small">'+(room.team.ranked?'Team progress and awards appear on the creator’s friends board. ':'Private campaign. ')+(vaultFor()?'Your place · <span data-save-status></span>':'Your place is saved on this device.')+'</p>':'')+'<p id="tmError" class="small">Only start when you recognise everyone. Starting locks this team.</p><div class="flex">'+btn('tmLeave',room.team?'Save & exit':'Leave')+btn(host?'tmStart':'tmReady',host?'Start match':ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby');refreshSaveStatus()
  }
  function roster(battle){
   return room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+(local||p.id!==me?'':' · You')+'</span>'+
-   (!p.online?'Away':!battle?p.id===room.host?'Host':p.ready?'Ready':'Waiting':cash(p.gold)+(me===p.id?'':(local?btn('tmSwap'+p.id,'Swap'):'')+(room.kind==='sandbox'?'':btn('tmGift'+p.id,'Give 50'))))+'</div>').join('')
+   (!p.online?(room.team&&!battle&&room.host===me?btn('tmRelease'+p.id,'Free seat'):'Away'):!battle?p.id===room.host?'Host':p.ready?'Ready':'Waiting':cash(p.gold)+(me===p.id?'':(local?btn('tmSwap'+p.id,'Swap'):'')+(room.kind==='sandbox'?'':btn('tmGift'+p.id,'Give 50'))))+'</div>').join('')
  }
  function panel(){
-  show(modes[room.kind][0],'<h3>'+realms[room.map]+' · '+(local?'Pass the screen':joinInfo.code)+'</h3>'+roster(true)+
+  show(room.team?TeamShelf.name(room.team):modes[room.kind][0],(room.team?TeamShelf.ribbon(room.team):'')+'<h3>'+realms[room.map]+' · '+(local?'Pass the screen':joinInfo.code)+'</h3>'+roster(true)+
    '<p class="small">Build up to eight heroes each. Earn gold together and spend your own share. Burst is shared. '+(local?'Tap the player button on the map to take turns.':room.players.find(p=>p.id===room.host)?.name+' controls waves and speed.')+'</p>'+
    (local?'':'<div class="teamCalls">'+calls.map((v,i)=>btn('tmCall'+i,v)).join('')+'</div>')+
    (room.kind==='sandbox'&&(local||room.host===me)?'<div class="flex"><input id="tmWave" type="number" value="40" min="1" max="100" aria-label="Wave to try" required>'+btn('tmJump','Try wave')+'</div>':'')+
-   '<div class="flex">'+btn('tmQuit','Leave match','red')+btn('close','Back','green')+'</div>','teamPanel controls')
+   '<div class="flex">'+btn('tmQuit',room.team?'Save & exit':'Leave match',room.team?'blue':'red')+btn('close','Back','green')+'</div>'+(room.team?'<p class="small">Shared battle saved automatically. Return through Team Play → Saved teams.</p>'+(!room.team.ranked&&room.host===me&&Scores.room()?btn('tmLink','Link to my friends leaderboard'):'')+TeamShelf.awards(room.team):''),'teamPanel controls')
  }
  function result(){
   const won=s.phase==='won';
-  show(won?'Castle saved!':'Castle lost',badgeArt()+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>You stopped '+size(s.kills)+' enemies together!</p>'+
+  show(won?(room.team&&map===8?'Eight kingdoms saved!':'Castle saved!'):'Castle lost',badgeArt()+(room.team?TeamShelf.ribbon(room.team):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>You stopped '+size(s.kills)+' enemies together!</p>'+
    room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+'</span><span>'+s.towers.filter(t=>t.owner===p.id).length+' heroes</span></div>').join('')+
-   '<div class="flex">'+btn('tmLeave','Home')+(local||me===room.host?btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green'):'Waiting for host')+'</div>','teamPanel results')
+   '<div class="flex">'+btn('tmLeave',room.team?'Saved teams':'Home')+(room.team&&won&&map===8?'':local||me===room.host?btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green'):'Waiting for host')+'</div>'+(room.team?TeamShelf.awards(room.team):''),'teamPanel results')
  }
  function sync(){
   if(!room.s)return lobby();
@@ -161,7 +182,7 @@ const Team=(()=>{
    load(room.map,state.difficulty,true,state.chapter);
    $('game').classList.add('teamGame');$('mission').textContent=modes[room.kind][0]+' ▾';
   }else if(dlg.classList.contains('waiting'))dlg.close();
-  const key=[room.round,state.phase,state.wave,room.host].join('/');
+  const key=[room.round,state.phase,state.wave,room.host,room.team?Expedition.online(room):''].join('/');
   const refresh=previous!==key;previous=key;
   if(refresh)lastGo='';
   const old=selected;
@@ -170,7 +191,9 @@ const Team=(()=>{
   if(refresh||local||old&&old!==selected||!old&&pick<0&&!spot&&$('shop').dataset.count!==String(s.towers.length))shop();else hud();
   if(refresh){
    if(['lost','won'].includes(s.phase))return result();
-   if(s.phase==='wave')toast('Wave '+s.wave+' · Defend together!');
+   if(room.team&&Expedition.online(room)<2)toast('Waiting for a teammate to return');
+   else if(room.team&&paused)toast('Ready when you are · Host taps Resume');
+   else if(s.phase==='wave')toast('Wave '+s.wave+' · Defend together!');
    else if(s.wave&&!fresh)toast('Ready for wave '+(s.wave+1))
   }
  }
@@ -193,7 +216,8 @@ const Team=(()=>{
   if(button.textContent!==text)button.textContent=text;
   button.style.setProperty('--pc',colours[me]);button.title=local?'Next player':'Team, signals and gold';
   $('speed').disabled=!host;$('speed').textContent=speed+'×';
-  if(!host&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
+  if(room.team&&Expedition.online(room)<2){if($('go').textContent!=='Waiting for team')$('go').textContent='Waiting for team'}
+  else if(!host&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
   if(s.phase==='lost'||s.phase==='won')$('go').textContent='Results';
   if(room.kind==='survival'||room.kind==='sandbox')$('goal').textContent='';
  }
@@ -225,6 +249,7 @@ const Team=(()=>{
  }
  function handle(a){
   if(globalThis.inCinema)return true;
+  if(!room&&!joinInfo&&TeamShelf.handle(a))return true;
   if(a==='team'){menu();return true}
   if(a==='groupHelp'){group();return true}
   if(a==='tmGroup'){Scores.invite();liveHeroes=[];liveRows=[];scheduleCloud();group();if(db.active)shareProfile();return true}
@@ -240,12 +265,18 @@ const Team=(()=>{
    if(a==='close'||a==='home')leave();
    else if(a==='tmStart')send({op:'start'});
    else if(a==='tmReady')send({op:'ready'});
-   else if(a==='tmCopy')copyLink(location.href.split('#')[0]+'#match='+joinInfo.code);
+   else if(a==='tmCopy')copyLink(location.href.split('#')[0]+(room.team?'#team=':'#match=')+joinInfo.code);
+   else if(a.startsWith('tmRelease')&&room.team)show('Free this seat?','<p>The absent player will need to join again. You can only do this before the campaign begins.</p><div class="flex">'+btn('tmStay','Keep seat')+btn('tmDrop'+a.at(-1),'Free seat','red')+'</div>');
+   else if(a==='tmStay')lobby();
+   else if(a.startsWith('tmDrop'))send({op:'release',id:+a.at(-1)});
    return true
   }
   if(['close','back','audio','waveinfo'].includes(a)||/^hero[0-5]$/.test(a))return false;
   if(a==='weapons'||a==='sell')return selected?.owner!==me;
-  if(a==='tmQuit'||a==='home')show('Leave match?','<p>This ends your turn in this match. Your solo progress is safe.</p><div class="flex">'+btn('close','Keep playing')+btn('tmLeave','Leave','red')+'</div>');
+  if(a==='tmLink')show('Link team?','<p>Share your team name, progress and awards with your current friends group. This team stays linked to this group.</p><div class="flex">'+btn('close','Cancel')+btn('tmConfirm','Link team','green')+'</div>');
+  else if(a==='tmConfirm'&&Scores.room()){const current=room.team.id;TeamShelf.groupId().then(group=>{if(room?.team?.id===current){closePanel();send({op:'link',group})}})}
+  else if(room.team&&(a==='tmQuit'||a==='home'))show('Save & exit?','<p>Your team keeps its heroes, gold and progress. This pauses a running wave. Come back through Saved teams.</p><div class="flex">'+btn('close','Stay')+btn('tmLeave','Save & exit','green')+'</div>');
+  else if(a==='tmQuit'||a==='home')show('Leave match?','<p>This ends your turn in this match. Your solo progress is safe.</p><div class="flex">'+btn('close','Keep playing')+btn('tmLeave','Leave','red')+'</div>');
   else if(a==='tmAgain')send({op:'again'});
   else if(a==='tmJump'){if($('tmWave').reportValidity()){const wave=+$('tmWave').value;closePanel();send({op:'jump',wave})}}
   else if(a==='auto'&&local)swap((me+1)%room.players.length);
@@ -254,6 +285,7 @@ const Team=(()=>{
   else if(a.startsWith('tmGift')){closePanel();send({op:'gift',to:+a.at(-1)})}
   else if(a==='nova')send({op:'burst'});
   else if(a==='go'&&['won','lost'].includes(s.phase))result();
+  else if(a==='go'&&room.team&&Expedition.online(room)<2)panel();
   else if((a==='go'||a==='speed')&&(local||room.host===me))send({op:a});
   else if(['target','sold','upa','upb','gearc','geard'].includes(a)){
    if(selected?.owner===me){
@@ -266,11 +298,17 @@ const Team=(()=>{
  }
  dlg.addEventListener('cancel',e=>{if(joinInfo&&mode!=='team'){e.preventDefault();stop(true);home()}});
  function link(){
+  if(/^#team=[A-HJ-NP-Z2-9]{8}$/i.test(location.hash)){
+   const invite=location.hash.slice(6).toUpperCase();
+   history.replaceState(history.state,'',location.href.split('#')[0]);
+   if(!room&&!joinInfo)TeamShelf.join(invite);
+   return true
+  }
   const code=location.hash.slice(7).toUpperCase();
   if(!location.hash.startsWith('#match=')||!validCode(code))return false;
   history.replaceState(history.state,'',location.href.split('#')[0]);
   if(!room&&!joinInfo)join(code);
   return true
  }
- return {handle,link,frame,place,result,status,decorate,mark,active:()=>!!(room||joinInfo)}
+ return {handle,link,openSocket,frame,place,result,status,decorate,mark,active:()=>!!(room||joinInfo)}
 })();

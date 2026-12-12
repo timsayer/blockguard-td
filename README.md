@@ -37,9 +37,20 @@ See the [service notes](server/README.md) for limits and deployment.
 
 ## Team Play
 
+### Saved teams
+
+1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. If you belong to a friends group you can include the team on its leaderboard.
+2. Send the eight-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
+3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. Unlock ten shared awards and defeat the Shadow King. Gold, heroes and upgrades stay with the current map. A new kingdom starts with a fresh army.
+4. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
+5. For a new tablet or browser, use **Cloud save** and check for **Cloud saved** after joining. Restore your own profile with your nickname and private recovery code. A device-only player needs to enable backup before clearing browser data. The public team code cannot reclaim an occupied seat.
+6. Open **Leaderboard → Team leaderboard**. Only teams linked to your friends group appear. They are ordered by furthest wave reached across the full 360-wave campaign and then by awards. Repeat wins add no duplicate points. Tap any team for details. The top 100 teams show only a team name, team size, progress and awards.
+
+### Quick matches and one-screen play
+
 Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
 
-Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. All five modes have separate temporary resources. Team runs never replace solo campaigns or contribute to permanent mastery and leaderboards.
+Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. These five quick modes are temporary. Team runs never replace solo campaigns or contribute to solo mastery and scores.
 
 For [online play](multiplayer/README.md), **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
@@ -54,6 +65,7 @@ node tests/engine.cjs
 node tests/expansion.cjs
 node tests/quest.cjs
 node tests/squad.cjs
+node tests/expedition.cjs
 node --test tests/scores.cjs
 ```
 

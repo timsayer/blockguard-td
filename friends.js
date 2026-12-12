@@ -137,7 +137,7 @@ function board(live=!!Scores.room()){
  '<div id="leagueFilters" hidden>'+picker(chapters.slice(0,4),'chapter',filterChapter)+picker(realms.slice(0,8),'realm',filterMap)+picker(modes.slice(0,3),'difficulty',filterMode)+'</div>'+
  '<div id="rows"></div><div class="leagueFoot"><span id="status" role="status"></span>'+(live?btn('leave','Leave group','text'):'')+'</div>'+
  '<div class="leagueButtons"><button class="blue" id="leagueHome">‹ Home</button>'+(live?btn('invite','Copy group link','green')+btn('refresh','Refresh'):btn('share','Share scores','green')+btn('paste','Add scores'))+'</div>'+
- '<div id="copy"></div><p id="leagueNote"></p></div>','wide friends');
+ (globalThis.TEAM_ENDPOINT?btn('clubBoard','Team leaderboard ›','text teamScoreLink'):'')+'<div id="copy"></div><p id="leagueNote"></p></div>','wide friends');
  $('leagueHome').onclick=()=>home();
  $('league').querySelector('.leagueTabs').onclick=e=>{
    const key=e.target.closest('button')?.dataset.ranking;if(!Object.hasOwn(leagueViews,key))return;
