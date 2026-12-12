@@ -69,7 +69,7 @@ function shop(){
  }else{
  let stats=TD.stats(t);
  $('shop').className='detail';
- $('shop').innerHTML='<div class="row"><h2>'+heroes[t.type]+'</h2>'+btn('back','All heroes','')+'</div><div class="hero"><img src="'+portraits[t.type]+'" alt=""><div>'+powers[t.type]+'<small>'+stats.damage+' damage<br>'+size(t.kills)+' defeated</small></div></div>'+
+ $('shop').innerHTML='<div class="row"><h2>'+heroes[t.type]+'</h2>'+btn('back','All heroes','')+'</div><div class="hero"><img src="'+portraits[t.type]+'" alt=""><div>'+powers[t.type]+'<small>'+stats.damage+' damage <br>'+size(t.kills)+' defeated</small></div></div>'+
  ['a','b'].map((k,i)=>{let n=TD.next(t,k);return '<button class="upgrade" data-do="up'+k+'" data-cost="'+(n?n.cost:Infinity)+'"><div class="row">'+(i?'Skill':'Power')+' '+t[k]+'/5 '+(n?cash(n.cost):icon('star'))+'</div>'+bar(t[k]/5)+'<div style="margin-top:.45em;color:#ffdf79">'+(n?n.name:'Max level')+'</div><small>'+(n?n.desc:'Fully upgraded')+'</small></button>'}).join('')+
  '<div class="flex">'+btn('target','Aim · '+t.target,'action blue')+btn('sell','Sell '+TD.refund(t),'action red')+'</div>'
  }

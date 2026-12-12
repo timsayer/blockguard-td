@@ -100,3 +100,28 @@ dialog .bar{background:#3a5076}.text{font:1em Nunito;color:#aed6ff;padding:.5em}
  #hint{font-size:2.35cqw}#map{font-size:2.65cqw;height:6.4cqw}
 }
 .card{touch-action:none}
+@media(max-aspect-ratio:1/1){
+ #shop.detail{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:1cqw}
+ .detail>.flex{grid-column:1/-1}
+ .upgrade{min-height:0;padding:.6cqw 1.5cqw}
+}
+@media(max-aspect-ratio:3/4){
+ #shop.detail{grid-template-rows:8cqw 12cqw 1fr 9cqw;gap:1.5cqw}
+ .detail>.row,.detail>.hero{grid-column:1/-1}
+ .detail .hero{height:12cqw;font-size:3.5cqw}
+ .hero small br{display:none}
+ .hero small br:after{content:" "}
+ .hero small{margin:.2em 0}
+ .upgrade{font-size:3.8cqw;padding:1.3cqw 2cqw}
+ .upgrade small{font-size:3.15cqw}
+ .detail .action,#shop .row>button{font-size:3.8cqw}
+ .glass,#speed{font-size:3cqw;height:7cqw}
+ #speed{width:8cqw}#time{gap:1cqw}
+ #hint,#toast{font-size:2.55cqw;height:6cqw}
+ #map{font-size:3.15cqw;height:7cqw}
+ #nova{width:10cqw;height:10cqw;font-size:5.6cqw}
+ #charge{font-size:2.4cqw}
+ #stats button,#stats small,#stats{font-size:2.65cqw}
+ #stats>*{height:6.6cqw}
+ #stats svg{width:4cqw;height:4cqw}
+}
