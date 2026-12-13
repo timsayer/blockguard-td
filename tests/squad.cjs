@@ -75,3 +75,29 @@ for(const kind of ['skirmish','boss','elite'])for(const n of [2,3,4])for(let map
  assert(r.s!==s&&r.s.wave===(kind==='skirmish'?0:4)&&!r.s.towers.length&&r.map===map);
 }
 console.log('32 owned towers on every map, all team modes and 81 full Quick Battle and Boss Rush matches passed.');
+
+// Real time spent in a build break must be independent of combat speed.
+for(const kind of ['campaign','survival','weekly','skirmish','boss','elite','sandbox']){
+ const r=match(kind,0,2),s=r.s;
+ const act=op=>assert(!Squad.act(r,0,{op}));
+ for(const op of ['auto','speed','go'])assert.match(Squad.act(r,1,{op}),/host/);
+ for(const speed of [2,3,1,2,3]){act('speed');assert.equal(r.speed,speed)}
+ assert(!Squad.act(r,1,{op:'place',hero:0,x:120,y:100}));
+ act('auto');Squad.step(r,4);assert.equal(s.phase,'build');act('go');
+ Squad.step(r,.1);assert(Math.abs(s.time-.3)<.0001);
+ act('go');Squad.step(r,4);assert(r.paused&&s.phase==='wave');act('go');
+ function finish(){s.queue=[];s.enemies=[];Squad.step(r,.1)}
+ finish();assert.equal(r.wait,3);Squad.step(r,2.9);assert.equal(s.phase,'build');
+ act('go');assert(!r.wait&&!r.auto);Squad.step(r,1);assert.equal(s.phase,'build');
+ act('auto');act('go');
+ const end=kind==='skirmish'?10:kind==='weekly'?20:40;
+ while(s.wave<end){
+  const n=s.wave;
+  finish();assert.equal(r.wait,3);
+  Squad.step(r,3);assert.equal(s.phase,'wave');assert.equal(s.wave,n+(s.bossRush?5:1))
+ }
+ finish();
+ if(kind==='survival'){Squad.step(r,3);assert.equal(s.wave,41)}
+ else assert(s.phase==='won'&&!r.auto&&!r.wait);
+}
+console.log('All seven modes, 3x speed, host controls, Auto breaks, cancellation and victory passed.');

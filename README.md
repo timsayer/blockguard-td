@@ -66,20 +66,22 @@ See the [service notes](server/README.md) for limits and deployment.
 
 ### Saved teams
 
-1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. If you belong to a friends group you can include the team on its leaderboard.
-2. Send the eight-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
+1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. Use their suggested name or type a made-up team name of up to 18 letters, numbers and spaces. If you belong to a friends group you can include the team on its leaderboard.
+2. Send the six-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
 3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. After each fortress victory the host can open the next story. Each saved team has its own hero XP, weapon mastery and 13 shared awards. A new kingdom starts with a fresh army and gold. Older saves keep current battle XP and receive five XP per hero per wave on earlier completed maps because those maps did not record individual XP.
-4. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
+4. Tap your player number at the top to open the team menu. **Change my nickname** changes what this team calls you. Keep using your original profile name for solo scores and recovery. **Switch player** opens another profile. The host can use **Rename team** to change the shared name on the team and any linked friends board. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
 5. For a new tablet or browser, use **Cloud save** and check for **Cloud saved** after joining. Restore your own profile with your nickname and private recovery code. A device-only player needs to enable backup before clearing browser data. The public team code cannot reclaim an occupied seat.
 6. Open **Leaderboard → Team leaderboard**. Only teams linked to your friends group appear. They are ordered by furthest wave reached across the full 1,080-wave campaign and then by awards. Repeat wins add no duplicate points. Tap any team for details. The top 100 teams show only a team name, team size, progress and awards.
 
 ### Quick matches and one-screen play
 
+New match and team codes have six letters or numbers with one box for each. Paste or type the code straight in. Spaces are optional and older eight-character invites still work. The boxes expand for older codes. Keep recovery codes private.
+
 Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
 
 Quick Battle plays ten waves with 15 shared lives and a final Titan. Team Story Mode advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Choose Boss Rush or Elite Boss Rush for eight boss fights. Team Sandbox gives unlimited gold and a wave selector. All quick modes are temporary and start with fresh heroes. Choose Saved teams for a continuing campaign. Team runs never replace solo campaigns or contribute to solo mastery and scores.
 
-For [online play](multiplayer/README.md), **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
+For [online play](multiplayer/README.md), **Create match** gives a six-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. Only the online host controls waves, speed (1×, 2× or 3×) and Auto. Switch on Auto and start a wave. The team has three seconds between waves at every speed. Tap Stop during the countdown or switch Auto off to build for longer. Auto switches off when a player disconnects. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
 ## Development
 

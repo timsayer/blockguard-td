@@ -14,11 +14,10 @@
 .teamRow button{font-size:.95em;padding:.45em}
 .teamRow .price{font-size:1em}
 .playerBadge{border-radius:.4em;background:var(--pc);color:#101b35;text-shadow:none;font:1em var(--type);padding:.15em .35em;display:inline-block}
-.teamGame #auto{color:var(--pc);border:2px solid var(--pc);max-width:14cqw;text-overflow:ellipsis;overflow:hidden;display:block}
 .teamGame #hint{max-width:49%;overflow:hidden;text-overflow:ellipsis}
 .teamCalls{display:grid;grid-template-columns:1fr 1fr;gap:.4em;font-size:.85em}
 #tmWave{max-width:6em}
-@media(max-width:480px){.teamPanel #panel{padding:1em}.teamRow{font-size:.91em}.teamGame #auto{max-width:17cqw}}
+@media(max-width:480px){.teamPanel #panel{padding:1em}.teamRow{font-size:.91em}}
 .teamMenu .crewBanner{display:flex;justify-content:space-between;align-items:center;overflow:hidden;border-radius:14px;padding-left:1em;margin-bottom:.75em;text-shadow:0 .1em #0b203e;background:radial-gradient(ellipse at 80% 130%,#45e5d8,#335690 57%,#142745);border:2px solid #121f3e}
 .crewBanner h3{margin-bottom:.25em}
 .crewBanner span{font-size:.88em}
@@ -80,3 +79,24 @@
  .teamSetup #tCount{min-width:0}
  .teamSetup #panel>p{grid-column:2;align-self:center;margin:0}
 }
+
+/* A player badge in the header keeps the usual clock controls in place. */
+#tmPlayer,.teamGame nav [data-do=board]{display:none}
+.teamGame #tmPlayer{display:flex;background:var(--pc);width:2.6em;font-family:var(--type);color:#0e1a37;box-shadow:inset 0 .12em #ffffff6b,inset 0 -.14em #101a4059}
+.teamGame #time button:disabled{opacity:1;color:#c2d8f6;filter:none}
+.teamGame #auto.on{color:#caff9b}
+.teamGame #auto{gap:.45em}
+.teamPanel :is(h2,h3,.teamEntry b,.clubResult b){overflow-wrap:anywhere}
+.teamPanel .teamEntry>button:first-child,.teamPanel .teamEntry span,.clubResult summary>span,.teamRibbon>div{min-width:0}
+.teamPanel :is([data-do=tmRename],[data-do=tmNick]){margin:.35em auto;color:#b6eaff}
+.teamPanel #crewName{font:1.12em Nunito,sans-serif}
+.teamPanel .codePad{position:relative;margin:auto;width:min(100%,22em)}
+.codePad div{display:flex;gap:.3em}
+.codePad b{flex:1;min-width:0;display:grid;place-items:center;background:#0a1c3b;border:2px solid #5374a7;border-radius:.4em;height:1.85em;font:clamp(21px,6vw,32px) var(--type);color:#ffe580;box-shadow:inset 0 .11em #07152f}
+.codePad:focus-within b.cursor{border-color:#ffdb6c;background:#284379}
+.codePad.complete b{color:#c3ff9b;border-color:#68d794}
+.codePad.complete:focus-within b.cursor{border-color:#ffdb6c}
+.teamPanel .codePad input{position:absolute;inset:0;margin:0;width:100%;height:100%;padding:0;opacity:0;cursor:text;font-size:20px}
+.teamPanel #codeHint{min-height:2.6em;text-align:center;margin:.5em 0}
+.teamPanel .complete+#codeHint{color:#bbf995}
+.teamPanel .green:disabled{filter:grayscale(.8);opacity:.64}

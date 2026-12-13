@@ -13,7 +13,7 @@ const Team=(()=>{
   sandbox:['Team Sandbox','Try any wave together with unlimited gold. Open the team menu to change waves.', 'Practice']
  };
  const endpoint=globalThis.TEAM_ENDPOINT;
- const validCode=v=>/^[A-HJ-NP-Z2-9]{8}$/.test(v);
+ const validCode=Expedition.codeOK;
  const sessionKey='blockguard.match.1';
  let awaiting=false;
  let room=null,me=0,local=false,ws=null,joinInfo=null,timeout,attempt=0,lastFrame=0,previous='',chosen='skirmish',realm=0;
@@ -65,21 +65,21 @@ const Team=(()=>{
  function join(code=''){
   if(!endpoint)return menu();
   local=false;
-  show('Join match','<label>8-character match code<input id="matchCode" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD EFGH" value="'+(validCode(code)?code:'')+'"></label>'+nickname()+'<div class="flex">'+btn('team','Back')+btn('tmEnter','Join match','green')+'</div>','teamPanel')
+  show('Join match',TeamShelf.codeField('matchCode','Match code')+nickname()+'<div class="flex">'+btn('team','Back')+btn('tmEnter','Join match','green')+'</div>','teamPanel');
+  TeamShelf.bindCode('matchCode',code,'tmEnter')
  }
  function localGame(){
   const count=+$('tCount').value;
   room=Squad.create(chosen,realm,currentWeek());me=0;
   room.players=Array.from({length:count},(_,id)=>({id,name:['Sky','Sunny','Blossom','Lime'][id],gold:0,ready:true,online:true}));
-  send({op:'start'});toast('Tap P1 Sky to swap player')
+  send({op:'start'});toast('Tap P1 to swap player')
  }
  function connect(create){
   const field=$('teamNick');field.value=field.value.trim();
   if(!field.reportValidity())return;
-  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)));
-  const code=create?random(8).map(n=>alphabet[n%32]).join(''):$('matchCode').value.toUpperCase().replace(/[ -]/g,'');
-  if(!validCode(code)){$('matchCode').value='';$('matchCode').placeholder='Check the 8 characters';$('matchCode').focus();return}
+  const code=create?TeamShelf.newCode():$('matchCode').value;
+  if(!validCode(code))return $('matchCode').focus();
   const key=random(16).map(n=>n.toString(16).padStart(2,'0')).join('');
   openSocket({code,name:field.value,key,kind:chosen,map:realm},create?'create':'join')
  }
@@ -93,7 +93,7 @@ const Team=(()=>{
   if(leave&&joinInfo&&!joinInfo.saved)remember(null);
   room=joinInfo=null;attempt=0;previous='';local=false;
   $('game').classList.remove('teamGame');
-  $('auto').innerHTML='Auto <i></i>';$('auto').title='Start each new wave automatically';
+  $('auto').disabled=false;$('auto').removeAttribute('aria-pressed');$('auto').classList.remove('on');$('speed').title='Game speed';$('auto').title='Start each new wave automatically';
   $('go').disabled=false;$('speed').disabled=false;lastGo='';
   if(mode==='team')resetPractice()
  }
@@ -101,7 +101,7 @@ const Team=(()=>{
   const ongoing=joinInfo?.saved;
   stop(true);home();if(ongoing)TeamShelf.list()
  }
- function openSocket(info,op){
+ function openSocket(info,op,retries=2){
   if(!endpoint||!info)return menu();
   local=false;joinInfo=info;
   show('Team Play','<p>'+(op==='rejoin'?'Rejoining':'Connecting to')+(info.saved?' team ':' match ')+info.code+'…</p>'+btn('tmCancel','Cancel'),'teamPanel waiting');
@@ -115,6 +115,10 @@ const Team=(()=>{
    const msg=JSON.parse(e.data);
    if(msg.type==='error'){
     if(!joined){
+     if(op==='create'&&retries>0&&msg.message.startsWith('Code already used')){
+      clearTimeout(timeout);socket.close();
+      return openSocket({...info,code:TeamShelf.newCode()},op,retries-1)
+     }
      if(op==='rejoin'&&!info.saved)remember(null);
      stop();if(info.saved){atHome=true;TeamShelf.list(msg.message)}else menu(msg.message)
     }else if(dlg.open){const note=$('tmError');if(note)note.textContent=msg.message;else{closePanel();toast(msg.message)}}else toast(msg.message);
@@ -130,8 +134,15 @@ const Team=(()=>{
      TeamShelf.register(info,msg.room.team)
     }else remember(info)
    }
-   const oldBits=room?.team?.bits;
+   const changedName=room?.team&&msg.room.players.find(p=>room.players.some(q=>p.id===q.id&&p.name!==q.name));
+   const oldBits=room?.team?.bits,oldLabel=room?.team?.label;
+   if(room&&info.saved&&msg.room.team&&oldLabel!==msg.room.team.label)TeamShelf.register(info,msg.room.team);
    awaiting=false;room=msg.room;me=msg.you;lastFrame=performance.now();sync();
+   if(room.team&&oldBits!=null&&(changedName||oldLabel!==room.team.label)&&room.s){
+    if(dlg.open&&dlg.classList.contains('controls'))panel();
+    else if(dlg.open&&dlg.classList.contains('results'))result();
+    toast(changedName?'P'+(changedName.id+1)+' · '+changedName.name:'Team name · '+TeamShelf.name(room.team))
+   }
    if(room.team&&oldBits!=null&&room.team.bits!==oldBits){
     const index=Expedition.awards.findIndex((_,i)=>(room.team.bits&~oldBits)&(1<<i));
     if(index>=0)toast('Team award · '+Expedition.awards[index][0])
@@ -155,24 +166,49 @@ const Team=(()=>{
  }
  function send(m){
   if(local){
-   const error=Squad.act(room,room.host===me||!['go','speed','again','jump'].includes(m.op)?me:room.host,m);
+   const error=Squad.act(room,room.host===me||!['go','speed','auto','again','jump'].includes(m.op)?me:room.host,m);
    if(error){if(room.s)room.s.coins=myself().gold;return toast(error)}
    sync()
   }else if(ws?.readyState===1)ws.send(JSON.stringify(m));
   else toast('Waiting for your connection')
  }
+ function rename(){
+  const back=()=>room.s?panel():lobby();
+  TeamShelf.rename(room.team,back,label=>{back();send({op:'rename',label})})
+ }
+ function changeNickname(){
+  const back=()=>room.s?panel():lobby();
+  show('Change my nickname','<form id="seatForm"><label>My name in this team<input id="seatNick" required pattern="[A-Za-z0-9]{1,10}" maxlength="10" autocomplete="off" spellcheck="false"></label>'+
+   '<p class="small">Pick a made-up name with 1–10 letters or numbers. Leave out real names and school details.</p>'+
+   '<p>Only this team sees your new name. Keep using <b>'+db.active+'</b> for your solo scores and recovery code.</p>'+
+   '<div class="flex"><button type="button" class="blue" id="seatCancel">Back</button><button type="submit" class="green" id="seatSave">Save nickname</button></div></form>','teamPanel teamRename');
+  const field=$('seatNick');
+  field.value=myself().name;
+  $('seatCancel').onclick=back;
+  field.oninput=()=>field.setCustomValidity('');
+  $('seatForm').onsubmit=e=>{
+   e.preventDefault();
+   if(room.players.some(p=>p.id!==me&&p.name.toLowerCase()===field.value.toLowerCase())){
+    field.setCustomValidity('A teammate already has that nickname.');
+    field.reportValidity();return
+   }
+   const name=field.value;back();send({op:'nickname',name})
+  };
+  field.focus();field.select()
+ }
+ const renameButton=()=>room.team?'<div class="flex">'+btn('tmNick','Change my nickname','text')+(room.host===me?btn('tmRename','Rename team','text'):'')+'</div>':'';
  function lobby(){
   const host=me===room.host,ready=myself().ready;
-  show(room.team?TeamShelf.name(room.team):'Gather your team','<div class="tmCode"><small>'+(room.team?'Saved team code':'Match code')+' · '+room.players.length+' / 4</small><strong>'+joinInfo.code.slice(0,4)+' '+joinInfo.code.slice(4)+'</strong>'+btn('tmCopy',room.team?'Copy team link':'Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
-   roster(false)+(room.team?'<p class="small">'+(room.team.ranked?'Team progress and awards appear on the creator’s friends board. ':'Private story. ')+(vaultFor()?'Your place · <span data-save-status></span>':'Your place is saved on this device.')+'</p>':'')+'<p id="tmError" class="small">Only start when you recognise everyone. Starting locks this team.</p><div class="flex">'+btn('tmLeave',room.team?'Save & exit':'Leave')+btn(host?'tmStart':'tmReady',host?'Start match':ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby');refreshSaveStatus()
+  show(room.team?TeamShelf.name(room.team):'Gather your team','<div class="tmCode"><small>'+(room.team?'Saved team code':'Match code')+' · '+room.players.length+' / 4</small><strong>'+joinInfo.code+'</strong>'+btn('tmCopy',room.team?'Copy team link':'Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
+   roster(false)+renameButton()+(room.team?'<p class="small">'+(room.team.ranked?'Team progress and awards appear on the creator’s friends board. ':'Private story. ')+(vaultFor()?'Your place · <span data-save-status></span>':'Your place is saved on this device.')+'</p>':'')+'<p id="tmError" class="small">Only start when you recognise everyone. Starting locks this team.</p><div class="flex">'+btn('tmLeave',room.team?'Save & exit':'Leave')+btn(host?'tmStart':'tmReady',host?'Start match':ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby');refreshSaveStatus()
  }
  function roster(battle){
-  return room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+(local||p.id!==me?'':' · You')+'</span>'+
+  return room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+(local||p.id!==me?'':' · You')+(battle&&!local&&p.id===room.host?' · Host':'')+'</span>'+
    (!p.online?(room.team&&!battle&&room.host===me?btn('tmRelease'+p.id,'Free seat'):'Away'):!battle?p.id===room.host?'Host':p.ready?'Ready':'Waiting':cash(p.gold)+(me===p.id?'':(local?btn('tmSwap'+p.id,'Swap'):'')+(room.kind==='sandbox'?'':btn('tmGift'+p.id,'Give 50'))))+'</div>').join('')
  }
  function panel(){
-  show(room.team?TeamShelf.name(room.team):modes[room.kind][0],(room.team?TeamShelf.ribbon(room.team):'')+'<h3>'+realms[room.map]+' · '+(local?'Pass the screen':joinInfo.code)+'</h3>'+roster(true)+
-   '<p class="small">Build up to eight heroes each. Earn gold together and spend your own share. Burst is shared. '+(local?'Tap the player button on the map to take turns.':room.players.find(p=>p.id===room.host)?.name+' controls waves and speed.')+'</p>'+
+  show(room.team?TeamShelf.name(room.team):modes[room.kind][0],(room.team?TeamShelf.ribbon(room.team)+renameButton():'')+'<h3>'+realms[room.map]+' · '+(local?'Pass the screen':joinInfo.code)+'</h3>'+roster(true)+
+   '<p class="small">Build up to eight heroes each. Earn gold together and spend your own share. Burst is shared. '+(local?'Tap your player number at the top to take turns.':room.players.find(p=>p.id===room.host)?.name+' controls waves, Auto and speed.')+'</p>'+
    (local?'':'<div class="teamCalls">'+calls.map((v,i)=>btn('tmCall'+i,v)).join('')+'</div>')+
    (room.kind==='sandbox'&&(local||room.host===me)?'<div class="flex"><input id="tmWave" type="number" value="40" min="1" max="100" aria-label="Wave to try" required>'+btn('tmJump','Try wave')+'</div>':'')+
    (globalThis.Fortress?.hint(s)?'<p class="gold">'+Fortress.hint(s)+'</p>':'')+
@@ -192,13 +228,13 @@ const Team=(()=>{
   const message=finale?ending[tier]:t&&won?story[tier]+' Next stop · '+realms[map+1]:'You stopped '+size(s.kills)+' enemies together!';
   const preview=finale?TeamShelf.tale(next)+'<p class="small">'+(next===3?'Optional challenge · One life. Unpredictable waves from wave 6. Your story stays at 100%.':'Your heroes and weapon ranks carry over. Start each kingdom with fresh gold.')+'</p>':'';
   const scene=t&&won?btn('tmScene',icon('play')+(finale?'Watch the ending':'Watch the story'),'blue crewScene'):'';
-  show(title,badgeArt()+(t?TeamShelf.ribbon(t):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>'+message+'</p>'+scene+preview+
+  show(title,badgeArt()+(t?TeamShelf.ribbon(t):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>'+message+'</p>'+scene+renameButton()+preview+
    '<div class="flex">'+btn('tmLeave',t?'Saved teams':'Home')+action+'</div>'+
    room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+'</span><span>'+s.towers.filter(t=>t.owner===p.id).length+' heroes</span></div>').join('')+
    (t?TeamShelf.mastery(t)+TeamShelf.awards(t):''),'teamPanel results')
  }
  function sync(){
-  if(!room.s)return lobby();
+  if(!room.s){if(dlg.open&&dlg.classList.contains('teamRename'))return;return lobby()}
   const state=room.s;
   const fresh=mode!=='team'||previous.split('/')[0]!==String(room.round);
   if(fresh){
@@ -206,7 +242,7 @@ const Team=(()=>{
    load(room.map,state.difficulty,true,state.chapter);
    $('game').classList.add('teamGame');$('mission').textContent=(room.team?Expedition.tiers[state.trial||0]:modes[room.kind][0])+' ▾';
   }else if(dlg.classList.contains('waiting'))dlg.close();
-  const key=[room.round,state.phase,state.wave,room.host,room.team?Expedition.online(room):''].join('/');
+  const key=[room.round,state.phase,state.wave,room.host,!!room.wait,room.team?Expedition.online(room):''].join('/');
   const refresh=previous!==key;previous=key;
   if(refresh)lastGo='';
   const old=selected;
@@ -222,6 +258,7 @@ const Team=(()=>{
    else if(s.bossRush&&s.phase==='wave')toast((s.elite?'Elite ':'')+'T'+TD.rushTier(s.wave)+' · Fight '+s.wave/5+' of 8');
    else if(s.phase==='wave')toast('Wave '+s.wave+' · Defend together!');
    else if(room.kind==='skirmish'&&s.wave===5)toast('Five to go · Upgrade for tougher enemies!');
+   else if(room.wait)toast('Next wave in 3 seconds');
    else if(s.wave&&!fresh)toast('Ready for wave '+(s.wave+1))
   }
  }
@@ -229,9 +266,12 @@ const Team=(()=>{
   if(!room?.s)return;
   const phase=s.phase,kills=s.kills;
   if((local&&!dlg.open)||(!local&&!awaiting&&now-lastFrame<1200)){
-   Squad.step(room,dt);
-   if(phase!==s.phase&&local)sync();
-   else if(phase==='wave'&&s.phase!=='wave'){awaiting=true;s.phase='wave'}
+   const waiting=!!room.wait;
+   // Only the server may advance an online battle out of its build break.
+   if(!local&&waiting)room.wait=Math.max(.01,room.wait-dt);
+   else Squad.step(room,dt);
+   if((phase!==s.phase||waiting!==!!room.wait)&&local)sync();
+   else if(phase==='wave'&&s.phase!=='wave'){awaiting=true;s.phase='wave';room.wait=0}
    s.coins=myself().gold;
    if(kills!==s.kills&&now-lastAudio>85){sound(640,.07,.025,'triangle');lastAudio=now}
   }
@@ -240,12 +280,25 @@ const Team=(()=>{
  function status(){
   const player=myself();if(!player)return;
   const host=local||me===room.host;
-  const button=$('auto'),text='P'+(me+1)+' '+player.name+(local?' ↻':' ▾');
+  const button=$('tmPlayer'),text='P'+(me+1)+(local?' ↻':' ▾');
   if(button.textContent!==text)button.textContent=text;
-  button.style.setProperty('--pc',colours[me]);button.title=local?'Next player':'Team, signals and gold';
-  $('speed').disabled=!host;$('speed').textContent=speed+'×';
+  button.style.setProperty('--pc',colours[me]);button.title=player.name+(local?' · Next player':' · Team, signals and gold');
+  button.setAttribute('aria-label',button.title);
+  const waiting=room.team&&Expedition.online(room)<2,ended=['won','lost'].includes(s.phase);
+  const toggle=$('auto');
+  toggle.classList.toggle('on',!!room.auto);
+  toggle.setAttribute('aria-pressed',String(!!room.auto));
+  toggle.disabled=!host||!!waiting||ended;
+  toggle.title=host?'Start the next wave after a 3 second break':'The host controls Auto';
+  $('speed').title=host?'Game speed':'The host controls speed';
+  $('speed').disabled=!host||ended;$('speed').textContent=speed+'×';
+  if(room.wait&&s.phase==='build'){
+   const count=(host?'Stop · ':'Next · ')+Math.ceil(room.wait);
+   if($('go').textContent!==count)$('go').textContent=count;
+   $('go').className='blue'
+  }
   if(room.team&&Expedition.online(room)<2){if($('go').textContent!=='Waiting for team')$('go').textContent='Waiting for team'}
-  else if(!host&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
+  else if(!host&&!room.wait&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
   if(s.phase==='lost'||s.phase==='won')$('go').textContent='Results';
   if(room.kind==='survival'||room.kind==='sandbox')$('goal').textContent='';
   if(room.kind==='skirmish')$('goal').textContent=' / 10';
@@ -295,7 +348,10 @@ const Team=(()=>{
   if(a==='tmResume'){openSocket(saved(),'rejoin');return true}
   if(a==='tmCancel'||a==='tmLeave'){leave();return true}
   if(!room&&!joinInfo)return false;
+  if(a==='tmNick'&&room?.team){changeNickname();return true}
+  if(a==='tmRename'&&room?.team&&room.host===me){rename();return true}
   if(mode!=='team'){
+   if(a==='close'&&room&&dlg.classList.contains('teamRename')){lobby();return true}
    if(a==='close'||a==='home')leave();
    else if(a==='tmStart')send({op:'start'});
    else if(a==='tmReady')send({op:'ready'});
@@ -315,14 +371,17 @@ const Team=(()=>{
   else if(a==='tmAdvance')send({op:'advance'});
   else if(a==='tmAgain')send({op:'again'});
   else if(a==='tmJump'){if($('tmWave').reportValidity()){const wave=+$('tmWave').value;closePanel();send({op:'jump',wave})}}
-  else if(a==='auto'&&local)swap((me+1)%room.players.length);
+  else if(a==='tmPlayer'&&local)swap((me+1)%room.players.length);
   else if(a.startsWith('tmSwap'))swap(+a.at(-1));
   else if(a.startsWith('tmCall')){closePanel();send({op:'ping',ping:+a.at(-1)})}
   else if(a.startsWith('tmGift')){closePanel();send({op:'gift',to:+a.at(-1)})}
   else if(a==='nova')send({op:'burst'});
   else if(a==='go'&&['won','lost'].includes(s.phase))result();
   else if(a==='go'&&room.team&&Expedition.online(room)<2)panel();
-  else if((a==='go'||a==='speed')&&(local||room.host===me))send({op:a});
+  else if((a==='go'||a==='speed'||a==='auto')&&(local||room.host===me)){
+   if(a==='auto')toast(room.auto?'Auto off':'Auto on · 3 seconds between waves');
+   send({op:a})
+  }
   else if(['target','sold','upa','upb','gearc','geard'].includes(a)){
    if(selected?.owner===me){
     const id=selected.id;if(dlg.open)closePanel();
@@ -332,9 +391,9 @@ const Team=(()=>{
   }else panel();
   return true
  }
- dlg.addEventListener('cancel',e=>{if(joinInfo&&mode!=='team'){e.preventDefault();stop(true);home()}});
+ dlg.addEventListener('cancel',e=>{if(joinInfo&&mode!=='team'){e.preventDefault();if(room&&dlg.classList.contains('teamRename'))lobby();else{stop(true);home()}}});
  function link(){
-  if(/^#team=[A-HJ-NP-Z2-9]{8}$/i.test(location.hash)){
+  if(location.hash.startsWith('#team=')&&validCode(location.hash.slice(6).toUpperCase())){
    const invite=location.hash.slice(6).toUpperCase();
    history.replaceState(history.state,'',location.href.split('#')[0]);
    if(!room&&!joinInfo)TeamShelf.join(invite);

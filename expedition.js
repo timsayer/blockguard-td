@@ -4,6 +4,9 @@
  const banners=['Tide','Frost','Ember','Sun','Rose','Jade','Moon','Amber'];
  const mascots=['Dragons','Wolves','Falcons','Foxes','Badgers','Tigers','Lions','Owls'];
  const title=n=>banners[n>>3]+' '+mascots[n%8];
+ // The same allow-list protects the lobby, saves and the public group board.
+ const codeOK=v=>typeof v==='string'&&/^[A-HJ-NP-Z2-9]{6}(?:[A-HJ-NP-Z2-9]{2})?$/.test(v);
+ const nameOK=v=>typeof v==='string'&&v.length<=18&&/^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/.test(v)&&/[A-Za-z]/.test(v)&&!/[0-9]{5}/.test(v.replaceAll(' ',''));
  const tiers=['Adventure','Epic','Legendary','Nightmare'];
  const awards=[
   ['First stand','Clear the first wave.'],
@@ -79,7 +82,7 @@
  }
  function gate(r,op){
   if(!r.team||!r.s)return;
-  if(online(r)<2&&['go','again','advance'].includes(op))return 'Wait for one more teammate to return.';
+  if(online(r)<2&&['go','auto','again','advance'].includes(op))return 'Wait for one more teammate to return.';
   const finale=r.s.phase==='won'&&r.map===8;
   if(op==='again'&&finale)return 'Choose the next adventure.';
   if(op==='advance'&&(!finale||r.team.waves<Math.min(1080,360*((r.team.tier||0)+1))))
@@ -87,5 +90,5 @@
  }
  const count=bits=>awards.filter((a,i)=>bits&(1<<i)).length;
  const scoreOrder=(a,b)=>b.waves-a.waves||count(b.bits)-count(a.bits)||a.id.localeCompare(b.id);
- globalThis.Expedition={title,tiers,awards,progress,gate,online,count,scoreOrder,banners,mascots,train,rank,gearInfo}
+ globalThis.Expedition={title,codeOK,nameOK,tiers,awards,progress,gate,online,count,scoreOrder,banners,mascots,train,rank,gearInfo}
 })();

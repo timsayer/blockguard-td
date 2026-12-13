@@ -37,7 +37,10 @@ with sync_playwright() as p:
     click(t,'tmMake')
     for i in range(4):
         t.evaluate('place(0,...sites[0]['+str(i)+'])')
-        click(t,'auto')
+        click(t,'tmPlayer')
+    click(t,'speed');click(t,'speed');click(t,'auto')
+    assert t.evaluate("speed===3&&$('auto').classList.contains('on')")
+    click(t,'auto')
     assert t.evaluate('s.towers.map(x=>x.owner)')==[0,1,2,3]
     t.screenshot(path='/tmp/match.png')
     t.evaluate('selected=s.towers[1];shop()')
@@ -66,13 +69,21 @@ with sync_playwright() as p:
         t=device();click(t,'team');click(t,'tmCreate')
         assert t.input_value('#tKind')=='skirmish'
         t.fill('#teamNick','Blue');click(t,'tmMake');t.wait_for_selector('.tmCode')
-        code=t.inner_text('.tmCode strong').replace(' ','')
+        code=t.inner_text('.tmCode strong')
+        assert len(code)==6 and code.isalnum()
         t.screenshot(path='/tmp/lobby.png')
         guests=[]
         for i in range(3):
             q=device(855,640,'#match='+code if i else '')
             if not i:
-                click(q,'team');click(q,'tmJoin');q.fill('#matchCode',code)
+                click(q,'team');click(q,'tmJoin')
+                assert q.locator('.codePad b').count()==6
+                q.fill('#matchCode','abcd efgh')
+                assert q.locator('.codePad b').count()==8 and q.input_value('#matchCode')=='ABCDEFGH'
+                q.fill('#matchCode',code[:5])
+                assert q.locator('[data-do="tmEnter"]').is_disabled()
+                q.fill('#matchCode',code.lower())
+                assert q.input_value('#matchCode')==code
             q.fill('#teamNick','Fox'+str(i));click(q,'tmEnter');click(q,'tmReady');guests.append(q)
         check(t,'document.querySelectorAll(".teamRow").length===4')
         click(t,'tmStart')
@@ -84,10 +95,17 @@ with sync_playwright() as p:
         q.evaluate('selected=s.towers.find(t=>t.owner===1);shop()')
         click(q,'weapons');click(q,'gearc')
         check(t,'s.towers.some(t=>t.c===1)')
+        assert q.locator('#speed').is_disabled() and q.locator('#auto').is_disabled()
+        click(t,'speed');click(t,'speed');check(q,'speed===3')
+        click(t,'auto');check(q,"$('auto').classList.contains('on')")
         click(t,'go');check(q,'s.enemies.length>0')
+        t.wait_for_function("s.wave===2&&s.phase==='wave'",timeout=25000)
+        check(q,"s.wave===2&&s.phase==='wave'")
+        click(t,'auto');check(q,"!$('auto').classList.contains('on')")
+        t.screenshot(path='/tmp/clock18.png')
         click(t,'go');check(q,'paused')
         q.reload();click(q,'team');click(q,'tmResume');check(q,'s.towers.length===4')
-        assert q.evaluate('s.wave===1&&paused')
+        assert q.evaluate('s.wave===2&&paused')
         for d in guests+[t]:d.close()
         print('Four-browser Quick Battle, match code, deep link, gifts, upgrades, waves and rejoin passed.')
     assert not errors,errors

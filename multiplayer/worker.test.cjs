@@ -221,3 +221,34 @@ test('solo campaign totals are scoped, monotone and private to the group',async(
  assert.deepEqual(await (await post({group,card:{...card,campaign:9,nightmare:0}})).json(),rows);
  assert.deepEqual(await (await post({group})).json(),rows);
 });
+
+test('six-character team invites, shared controls and host-only names',async t=>{
+  const room=code().slice(0,6), saved={saved:true,crest:2};
+  await player(t,room,'Red','create',newKey(),{...saved,label:'<no>'}).next('error');
+  const a=player(t,room,'Red','create',newKey(),{...saved,label:'Spark Scouts'});
+  await a.state(r=>r.team?.label==='Spark Scouts');
+  const b=player(t,room,'Blue','join',newKey(),{saved:true});
+  await b.next();
+  for(const name of ['rEd','<bad>','LongName123']){
+    b.send('nickname',{name});
+    await b.next('error');
+  }
+  b.send('nickname',{name:'Snow',id:0});
+  await a.state(r=>r.players[1]?.name==='Snow'&&r.players[0].name==='Red');
+  b.send('rename',{label:'Different'});
+  assert.match((await b.next('error')).message,/host/);
+  a.send('rename',{label:'Green Giants'});
+  await b.state(r=>r.team.label==='Green Giants');
+  b.send('ready');
+  await a.state(r=>r.players[1]?.ready);
+  a.send('start');
+  await b.state(r=>r.s);
+  for(const op of ['go','auto','speed']){
+    b.send(op);
+    assert.match((await b.next('error')).message,/host/);
+  }
+  a.send('speed');a.send('speed');a.send('auto');
+  await b.state(r=>r.speed===3&&r.auto&&r.s.phase==='build');
+  b.ws.close();
+  await a.state(r=>!r.players[1].online&&!r.auto);
+});

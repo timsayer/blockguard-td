@@ -19,7 +19,8 @@ const grace = 30000;
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = /^\/match\/([A-HJ-NP-Z2-9]{8})$/.exec(url.pathname);
+    const path = /^\/match\/([^/]+)$/.exec(url.pathname);
+    if(path&&!Expedition.codeOK(path[1]))return new Response('Match code needed',{status:404});
     const lookup = ['/standings','/teams','/campaign'].includes(url.pathname);
     if ((!path && !lookup) || url.search) return new Response('Match code needed', {status:404});
     if (!lookup && (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'))
@@ -50,7 +51,7 @@ export default {
         return Response.json(rows,{headers});
       }
       if(url.pathname==='/teams' && Array.isArray(input) && input.length<=12 &&
-         input.every(v=>typeof v?.code==='string'&&/^[A-HJ-NP-Z2-9]{8}$/.test(v.code)&&seatKey(v.key))){
+         input.every(v=>Expedition.codeOK(v?.code)&&seatKey(v.key))){
         const teams=await Promise.all(input.map(v=>env.MATCHES.getByName(v.code).summary(v.key)));
         return Response.json(teams,{headers});
       }
@@ -80,11 +81,12 @@ export class Match extends DurableObject {
   // After a deployment there may be persisted seats without surviving sockets.
   reconcile(){
     const d=this.data;
-    if(!d?.room.team)return;
+    if(!d?.room)return;
     const r=d.room,active=new Set(this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.socket).filter(Boolean));
-    Expedition.train(r);
+    if(r.team)Expedition.train(r);
     for(const p of r.players){
       if(p.online&&!active.has(d.seats[p.id].socket)){
+        Squad.stopAuto(r);
         p.online=p.ready=false;
         delete d.seats[p.id].socket;
         if(r.s?.phase==='wave')r.paused=true;
@@ -121,16 +123,16 @@ export class Match extends DurableObject {
   rankTeam(row){
     const rows=this.standings();
     const prior=rows.find(x=>x.id===row.id);
-    if(prior && prior.waves>=row.waves && (prior.bits|row.bits)===prior.bits)return;
+    if(prior && prior.waves>=row.waves && (prior.bits|row.bits)===prior.bits && prior.label===row.label)return;
     this.ctx.storage.kv.put('rows',rows.filter(x=>x.id!==row.id).concat(row).sort(Expedition.scoreOrder).slice(0,100));
   }
   record(op){
     const d=this.data,r=d.room;
     if(!r.team||!r.s)return;
     const changed=Expedition.progress(r,op);
-    if(!d.group||(!changed&&op!=='link'&&op!=='start'))return;
+    if(!d.group||(!changed&&op!=='link'&&op!=='start'&&op!=='rename'))return;
     const {id,crest,waves,bits}=r.team;
-    d.pending={id,crest,waves,bits,size:r.players.length};
+    d.pending={id,crest,waves,bits,size:r.players.length,...(r.team.label?{label:r.team.label}:{})};
     this.flush();
   }
   flush(){
@@ -184,7 +186,8 @@ export class Match extends DurableObject {
   }
   clock() {
     const r = this.data?.room;
-    const running = r?.s?.phase === 'wave' && !r.paused && r.players.some(p=>p.online);
+    const running = r?.s && (r.s.phase==='wave'||r.wait>0) && !r.paused &&
+      (r.team?Expedition.online(r)>=2:r.players.some(p=>p.online));
     if (!running && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -192,17 +195,20 @@ export class Match extends DurableObject {
     if (!running || this.timer) return;
     let last = Date.now(), snapshot = last;
     this.timer = setInterval(()=>{
-      const now = Date.now();
+      const now = Date.now(),phase=r.s.phase;
       Squad.step(r,Math.min(0.5,Math.max(0,(now-last)/1000)));
       last = now;
-      const finished = r.s.phase !== 'wave' || r.paused;
-      if(finished)this.record('wave');
-      if (finished || now-snapshot >= 1000) {
+      const boundary = phase!==r.s.phase || (phase==='build'&&!r.wait);
+      if(boundary&&phase==='wave'){
+        this.record('wave');
+        if(!r.team&&r.auto){this.data.expires=now+idle;this.schedule()}
+      }
+      if (boundary || now-snapshot >= 1000) {
         snapshot = now;
         this.broadcast();
       }
       // Persist player actions, wave boundaries and occasional checkpoints.
-      if (finished || now-this.checkpoint >= 10000 || !this.checkpoint) {
+      if (boundary || now-this.checkpoint >= 10000 || !this.checkpoint) {
         this.checkpoint = now;
         this.ctx.storage.kv.put('match',this.data);
         this.clock();
@@ -268,7 +274,9 @@ export class Match extends DurableObject {
       if(m.saved===true){
         if(m.kind!=='campaign'||m.map!==0||!Number.isInteger(m.crest)||m.crest<0||m.crest>63||
            (m.group!==undefined&&!boardKey(m.group)))return reject(ws,'Check your team settings.');
+        if(m.label!==undefined&&!Expedition.nameOK(m.label))return reject(ws,'Check the team name.');
         room.team={id:crypto.randomUUID(),crest:m.crest,waves:0,bits:0,ranked:!!m.group};
+        if(m.label)room.team.label=m.label;
       }
       this.data = {room,seats:{},...(room.team&&m.group?{group:m.group}:{})};
     }
@@ -328,6 +336,24 @@ export class Match extends DurableObject {
     }
     if (m.op === 'place' && (!Number.isInteger(m.hero) || !TD.types[m.hero]))
       return send(ws,{type:'error',message:'Choose a hero first.'});
+    // A team nickname belongs to this authenticated seat, never to the solo save.
+    if(m.op==='nickname'){
+      if(!r.team||typeof m.name!=='string'||!/^[A-Za-z0-9]{1,10}$/.test(m.name))
+        return send(ws,{type:'error',message:'Choose a nickname with 1–10 letters or numbers.'});
+      if(r.players.some(x=>x!==p&&x.name.toLowerCase()===m.name.toLowerCase()))
+        return send(ws,{type:'error',message:'A teammate already has that nickname.'});
+      p.name=m.name;
+      this.commit();
+      return;
+    }
+    if(m.op==='rename'){
+      if(!r.team||p.id!==r.host||!Expedition.nameOK(m.label))
+        return send(ws,{type:'error',message:'Only the host can set a valid team name.'});
+      r.team.label=m.label;
+      this.record('rename');
+      this.commit();
+      return;
+    }
     if(m.op==='link'&&r.team&&r.host===p.id&&!this.data.group&&boardKey(m.group)){
       this.data.group=m.group;
       r.team.ranked=true;
@@ -356,6 +382,7 @@ export class Match extends DurableObject {
     delete seat.socket;
     seat.left = Date.now();
     p.online = p.ready = false;
+    Squad.stopAuto(r);
     if(r.team){
       // The founding player stays in charge until the roster locks.
       // Closing or leaving never surrenders a saved team seat.
