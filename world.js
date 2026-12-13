@@ -215,7 +215,7 @@ globalThis.worldMap=function worldMap(index,t=0){
  const find=sel=>panel.querySelector(sel);
  const paint=(canvas,picture)=>canvas.getContext('2d').drawImage(picture,0,0,canvas.width,canvas.height);
  find('.modalhead').insertBefore(find('.wmGems'),find('.close'));
- find('.modalhead h2').insertAdjacentHTML('afterend',btn('journeys','Campaigns ▾','blue bookSwitch'));
+ find('.modalhead h2').insertAdjacentHTML('afterend',btn('journeys','Stories ▾','blue bookSwitch'));
  find('.close').setAttribute('aria-label','Close map');
  find('.wmGems').setAttribute('role','img');
  find('.wmGems').setAttribute('aria-label',count+' of 8 '+relics[t]+'s');

@@ -9,7 +9,7 @@ import '../expedition.js';
 const boardKey=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k);
 const seatKey=k=>typeof k==='string'&&/^[0-9a-f]{32}$/.test(k);
 
-const modes = ['campaign','survival','weekly','boss','sandbox','skirmish'];
+const modes = ['campaign','survival','weekly','boss','elite','sandbox','skirmish'];
 const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])$/;
 const minute = 60000;
 const idle = 60 * minute;

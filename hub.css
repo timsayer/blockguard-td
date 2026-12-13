@@ -75,3 +75,31 @@
  .rushPanel .rushCover img:first-child{height:18dvh}
  .rushPanel .rushBest{padding:.35em .65em}
 }
+.hub .extras .library{grid-column:auto;font-size:1.27em;min-height:4.25em}
+.rushPanel .tab{padding:.12em .36em}
+.rushPanel .eliteChoice{color:#ffad8f}
+.rushPanel .eliteChoice.current{color:white;background:linear-gradient(#fd6455,#b01248);box-shadow:inset 0 .14em #ffa278,0 .12em #481432}
+.tierRoute{display:flex;gap:.3em;margin:0 0 .75em}
+.tierRoute b{border-radius:.45em;text-align:center;background:#17345e;color:#ceefff;font:1em var(--type);padding:.27em;flex:1}
+.tierRoute b:nth-last-child(-n+3){background:#55315d;color:#ffe28e}
+.tierRoute b:last-child,.eliteRoute b{background:#991b45;color:#fff1ad}
+#rivalMeter{position:absolute;top:1cqw;left:50%;transform:translateX(-50%);width:35%;pointer-events:none;text-align:center;padding:.25em .48em .32em;background:#160f30ee;border:2px solid #f19448;border-radius:.72em;font:1.36cqw/1.1 var(--type);color:#ffe5a0;box-shadow:0 .24em .15em #180b2f65}
+#rivalMeter b{font-weight:normal}
+#rivalMeter div{overflow:hidden;border-radius:.5em;background:#422349;margin-top:.2em}
+#rivalMeter i{display:block;transform-origin:left;height:.5em;background:linear-gradient(#ff7370,#df1c49)}
+#rivalMeter.danger{background:#460b2e;border-color:#ff487c;color:#fff2c5}
+#rivalMeter.shielded{border-color:#ffe766}
+#rivalMeter.shielded i{background:#ffda46}
+@media(max-width:660px){
+ .hub .extras .library,.hub .extras .portal{font-size:1.16em;min-height:3.5em}
+ .hub .extras{gap:.45em}
+ .rushPanel .tab{font-size:.96em}
+}
+@media(max-aspect-ratio:1/1){#rivalMeter{top:1.1cqw;width:37%;font-size:2cqw;padding:.25em}}
+@media(orientation:landscape) and (max-height:520px){
+ .hub .extras,.hub .school{grid-template-columns:1fr 1fr;gap:.45em}
+ .hub .extras .library,.hub .extras .portal{min-height:3.08em;font-size:1.05em}
+ .rushPanel .tierRoute{margin:.15em 0 .35em}
+ .rushPanel .rushCover img:first-child{height:13dvh}
+ .rushPanel .rushUI select,.rushPanel .rushUI .choices{flex-basis:auto}
+}

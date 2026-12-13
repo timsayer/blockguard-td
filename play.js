@@ -162,12 +162,25 @@ function draw(now){
  }
  for(const e of s.enemies){
   let w=e.sovereign!=null?116:e.kind==='titan'?102:e.kind==='ward'?66:e.kind==='boss'?88:e.kind==='tank'?62:e.kind==='swift'?44:52;
+  if(e.rushTier)w+=e.rushTier*3+(s.elite?14:0);
   let y=e.y+13;
+  if(e.rushTier&&s.elite){
+   ctx.save();ctx.translate(e.x,y-7);ctx.scale(1,.38);
+   const radius=w*.52;
+   oval(0,0,radius,radius,'#d3104d66','#ff2f65',6);
+   ctx.rotate(time*.64);
+   for(let j=0;j<8;j++){
+    ctx.rotate(Math.PI/4);
+    ctx.fillStyle='#ffe6a3';ctx.fillRect(-4,radius-4,8,8)
+   }
+   ctx.restore()
+  }
   oval(e.x,y-4,w*.33,w*.11,'#2711254d');
   if(e.poison>0||e.slow>0)oval(e.x,y-6,w*.36,w*.13,e.poison?'#9aec3ab3':'#25d2fcaa');
   if(e.bat)globalThis.Fortress?.wings(ctx,e,time);
   if(e.sovereign!=null)ctx.drawImage(Cinema.boss(e.sovereign),e.x-w/2,y-w*.87+3*Math.sin(time*4),w,w);
   else sprite(e.kind,e.x,y-3*Math.abs(Math.sin(e.dist*.105)),w,Math.cos(e.angle)<-.01);
+  if(e.shell>0)oval(e.x,y-w*.36,w*.48,w*.5,'#ffcf423a','#ffe250',6);
   if(e.ward>0)oval(e.x,y-w*.36,w*.44,w*.46,'#68eeff22','#9fffff',2);
   if(e.stun>0)oval(e.x,y-w*.71,w*.25,4,'transparent','#ffeb50',3);
   if(e.hp<e.maxHp||e.kind==='boss'||e.kind==='titan'){
@@ -231,7 +244,7 @@ function loop(now){
     save();hud();if(!transient())scheduleCloud(20);
     if(s.phase==='build'){
      const star=permanent&&[10,25].includes(s.wave)&&previous<s.wave;
-     toast(mode==='bossRush'?'Boss cleared! Prepare for wave '+(s.wave+1):unlock.length?unlock[0]+' unlocked!':(trial===3?'Next · '+TD.modifier(s,s.wave+1):trial?'Wave '+s.wave+' clear!  '+xpRates[trial]+'× XP':(star&&mode==='free'?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold'));sound(680,.28);if(auto)autoTime=3;
+     toast(mode==='bossRush'?'Next · '+(s.elite?'Elite ':'')+'T'+TD.rushTier(s.wave+1)+' · Fight '+(s.wave+1)/5+' of 8':unlock.length?unlock[0]+' unlocked!':(trial===3?'Next · '+TD.modifier(s,s.wave+1):trial?'Wave '+s.wave+' clear!  '+xpRates[trial]+'× XP':(star&&mode==='free'?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold'));sound(680,.28);if(auto)autoTime=3;
      if(star&&mode==='story')Cinema.play('milestone',s.wave,undefined,trial);
      if(mode==='story'&&!trial&&map===0&&s.wave===20&&previous<20)toast('Frostfall unlocked! Visit the world map.')
     }else{

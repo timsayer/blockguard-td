@@ -1,6 +1,6 @@
 'use strict';
 let mode='story',atHome=false,liveHeroes=[],nextAfterCard=null;
-const shortGame=()=>mode==='skirmish'||mode==='bossRush';
+const shortGame=()=>mode==='pickPlay'||mode==='skirmish'||mode==='bossRush';
 const transient=()=>shortGame()||mode==='sandbox'||mode==='training'||mode==='team';
 const currentWeek=()=>Math.floor((Date.now()+259200000)/604800000);
 const crystalCount=(t=0)=>realms.slice(0,8).filter((_,i)=>storyWave(i,t)>=40).length;
@@ -79,13 +79,13 @@ function sandboxMenu(){
 }
 function weekly(){
  const i=currentWeek()%8,can=player.runs.weekly?.week===currentWeek()&&['wave','build'].includes(player.runs.weekly.phase);
- show('Weekly challenge','<div class="weekMap"><img src="'+miniature(i)+'"><h3>'+realms[i]+'</h3></div><p>Everyone gets the same heroes and gold. Survive 20 waves without mastery boosts. Your best score counts until Monday at midnight UTC.</p><div class="flex">'+btn('challenges','‹ Challenges')+btn('playWeek',can?'Continue':'Play','green')+'</div>')
+ show('Weekly Challenge','<div class="weekMap"><img src="'+miniature(i)+'"><h3>'+realms[i]+'</h3></div><p>Everyone gets the same heroes and gold. Survive 20 waves without mastery boosts. Your best score counts until Monday at midnight UTC.</p><div class="flex">'+btn('challenges','‹ More ways')+btn('playWeek',can?'Continue':'Play','green')+'</div>')
 }
 function survival(){
  const eligible=Object.keys(player.runs).filter(k=>k!=='weekly'&&bestWave(k)>=40&&player.runs[k].phase!=='lost'&&player.runs[k].wave>=40);
  show('Survival','<p>Beat wave 40 to unlock endless waves with the same team. Each wave gets tougher. How long can you hold out?</p>'+
  eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+(key===storySlot(r.map,r.trial||0)?journeys[r.trial||0]:chapters[r.chapter||0]+' · '+modes[r.difficulty])+' · '+r.wave,'blue survivalBtn')}).join('')+
- '<div class="flex">'+btn('challenges','‹ Challenges')+btn('free','Challenge Library','green')+'</div>')
+ '<div class="flex">'+btn('challenges','‹ More ways')+btn('free','Map Challenges','green')+'</div>')
 }
 function playLong(key){
  const r=player.runs[key];if(!r)return;
@@ -106,9 +106,9 @@ function finalPanel(){
  if(shortGame())return Shorts.result();
  if(mode==='story')return journeyResult();
  const won=s.phase==='won',week=mode==='weekly',fun=mode==='sandbox';
- const title=week?'Weekly challenge':fun?'Sandbox':realms[map];
+ const title=week?'Weekly Challenge':fun?'Sandbox':realms[map];
  const label=won?(week?'Challenge complete!':fun?'Wave 40 clear!':progress().cleared===96?'All 96 cleared!':'Castle defended!'):'The castle fell';
- const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn('nextMap','Next challenge','green')+btn('endless','Survival')+btn('kingdom','Awards'):btn('again','Try again','green')+btn('free','Challenge Library');
+ const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn('nextMap','Next challenge','green')+btn('endless','Survival')+btn('kingdom','Awards'):btn('again','Try again','green')+btn('free','Map Challenges');
  show(label,'<h3>'+title+'</h3><div class="block row"><span>'+result().wave+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
  (fun||week?'':milestoneStrip())+'<p>'+(fun?'Your real adventure is unchanged.':week?'Your best score this week is '+size(player.challenge?.score||0)+'.':won?'Three stars earned. Take your team into endless waves!':'Try Frost near a bend and upgrade Ember to hit a crowd.')+'</p><div class="flex">'+buttons+btn('home','Home','blue')+'</div>')
 }
@@ -126,7 +126,7 @@ function newAction(a){
  switch(a){
  case 'home':home();break;
  case 'intro':Cinema.play('intro',0,home);break;
- case 'story':startStory();break;
+ case 'story':requirePlayer(()=>{viewTrial=frontier();journeysMenu(true)});break;
  case 'journeys':journeysMenu();break;
  case 'restartBattle':storyPlay(map,true,trial);break;
  case 'returnMap':worldMap(undefined,viewTrial);break;

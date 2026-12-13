@@ -57,7 +57,7 @@ const TeamShelf=(()=>{
   const mine=tickets();summaries=[];
   show('Saved teams','<div class="flex">'+btn('clubCreate','New team','green')+btn('clubJoin','Join team')+'</div>'+
    '<p id="clubNotice" role="status" class="small"></p><div id="teamList">'+mine.map((c,i)=>card(c,i)).join('')+'</div>'+
-   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Beat Adventure to unlock Epic, then Legendary. Your team keeps its hero levels and weapon ranks between campaigns. After that, try Nightmare with just one life!</p></div>')+
+   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Beat Adventure to unlock Epic, then Legendary. Your team keeps its hero levels and weapon ranks between stories. After that, try Nightmare with just one life!</p></div>')+
    '<div class="flex">'+btn('clubBoard',icon('cup')+' Team leaderboard')+'</div>'+
    '<p class="small">'+(db.active?'Playing as <b>'+db.active+'</b> · <span data-save-status></span><br>':'')+
    (vaultFor()?'Wait for Cloud saved after joining a new team. Restore your profile to find your teams on another device.':'Use Cloud save to take your place on the team to another device.')+'</p>'+
@@ -65,7 +65,7 @@ const TeamShelf=(()=>{
   const area=$('teamList'),label=$('clubNotice');
   label.textContent=note;refreshSaveStatus();
   if(!mine.length)return;
-  if(!note)label.textContent='Checking your campaigns…';
+  if(!note)label.textContent='Checking your teams…';
   query('teams',mine.map(({code,key})=>({code,key}))).then(items=>{
    if(!area.isConnected)return;
    summaries=items;
@@ -76,7 +76,7 @@ const TeamShelf=(()=>{
  function detail(i){
   const c=tickets()[i],d=summaries[i];
   if(!c)return list();
-  show(name(c),(d?ribbon(d.team)+'<p>'+d.names.join(' · ')+'</p><p class="small">'+(d.team.ranked?'On the captain’s friends leaderboard':'Private campaign')+' · '+d.online+' online</p>':'<p>Open the team to check your progress.</p>')+
+  show(name(c),(d?ribbon(d.team)+'<p>'+d.names.join(' · ')+'</p><p class="small">'+(d.team.ranked?'On the captain’s friends leaderboard':'Private story')+' · '+d.online+' online</p>':'<p>Open the team to check your progress.</p>')+
    '<div class="flex">'+btn('clubList','Back')+btn('clubOpen'+i,'Open team','green')+'</div>'+(d?tale(current(d.team))+btn('clubStory'+i,'Watch the story','text')+mastery(d.team)+awards(d.team):'')+btn('clubForget'+i,'Remove from this profile','text'),'teamPanel clubPanel')
  }
  function forget(i){
@@ -87,7 +87,7 @@ const TeamShelf=(()=>{
   const options=arr=>arr.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('');
   show('Start a saved team','<div id="bannerPic" class="teamEmpty"></div><div class="flex"><select id="colourPick" aria-label="Banner">'+options(E.banners)+'</select><select id="animalPick" aria-label="Team mascot">'+options(E.mascots)+'</select></div>'+
    '<p>Invite up to three friends. Once you start, the team is locked. Any two members can come back and play.</p>'+
-   (Scores.room()?'<label class="teamConsent"><input type="checkbox" id="rankClub" checked> Show our team name, progress and awards on my friends leaderboard.</label>':'<p class="small">Your campaign is private. You can link it to a friends group later.</p>')+
+   (Scores.room()?'<label class="teamConsent"><input type="checkbox" id="rankClub" checked> Show our team name, progress and awards on my friends leaderboard.</label>':'<p class="small">Your story is private. You can link it to a friends group later.</p>')+
    notice()+'<div class="flex">'+btn('clubList','Back')+btn('clubFound','Get team code','green')+'</div>','teamPanel clubPanel');
   const update=()=>$('bannerPic').innerHTML=emblem(crest())+'<h3>'+E.title(crest())+'</h3>';
   const roll=random(2);$('colourPick').value=roll[0]%8;$('animalPick').value=roll[1]%8;
@@ -128,13 +128,13 @@ const TeamShelf=(()=>{
   Team.openSocket({code:c.code,key:c.key,saved:true},'rejoin')
  }
  async function board(){
-  if(!Scores.room())return show('Team leaderboard','<p>Start a friends group or open a friend’s group link to compare saved campaigns. Quick matches and practice runs stay separate.</p><div class="flex">'+btn('clubList','Saved teams')+btn('groupHelp','Friends group','green')+'</div>');
+  if(!Scores.room())return show('Team leaderboard','<p>Start a friends group or open a friend’s group link to compare saved team stories. Quick matches and practice runs stay separate.</p><div class="flex">'+btn('clubList','Saved teams')+btn('groupHelp','Friends group','green')+'</div>');
   show('Team leaderboard','<p class="small">Adventure, Epic and Legendary count for 360 waves each. Clear all 1,080 for 100%. Awards break ties. Tap a team to see their trophies.</p><div id="clubRanks" role="status">Checking scores…</div><div class="flex">'+btn('clubList','Saved teams')+btn('clubBoard','Refresh','green')+'</div>','teamPanel clubPanel');
   const out=$('clubRanks');
   try{
    const rows=await query('standings',{group:await groupId()});
    if(!out.isConnected)return;
-   if(!rows.length){out.innerHTML='<div class="teamEmpty">'+emblem(16)+'<h3>Can you take first place?</h3><p>Start a saved campaign linked to this group. Your team appears when the first battle opens.</p></div>';return}
+   if(!rows.length){out.innerHTML='<div class="teamEmpty">'+emblem(16)+'<h3>Can you take first place?</h3><p>Start a saved team story linked to this group. Your team appears when the first battle opens.</p></div>';return}
    let place=0;
    out.innerHTML=rows.map((t,i)=>{
     if(!i||t.waves!==rows[i-1].waves||E.count(t.bits)!==E.count(rows[i-1].bits))place=i+1;

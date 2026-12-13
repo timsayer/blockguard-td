@@ -49,7 +49,7 @@ with sync_playwright() as p:
     assert t.evaluate("s.wave===0&&s.towers.length===0&&mode!=='team'")
     click(t,'team');click(t,'tmLocal')
     t.select_option('#tRealm','8')
-    for kind,title in [('boss','Boss Rush'),('skirmish','Skirmish')]:
+    for kind,title in [('boss','Boss Rush'),('skirmish','Quick Battle')]:
         t.select_option('#tKind',kind);click(t,'tmTrailer')
         assert t.get_attribute('#bg-cinema','aria-label')==title
         t.locator('.cine-skip').tap()
@@ -89,5 +89,5 @@ with sync_playwright() as p:
         q.reload();click(q,'team');click(q,'tmResume');check(q,'s.towers.length===4')
         assert q.evaluate('s.wave===1&&paused')
         for d in guests+[t]:d.close()
-        print('Four-browser Skirmish, match code, deep link, gifts, upgrades, waves and rejoin passed.')
+        print('Four-browser Quick Battle, match code, deep link, gifts, upgrades, waves and rejoin passed.')
     assert not errors,errors

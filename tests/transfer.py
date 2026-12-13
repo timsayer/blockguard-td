@@ -42,7 +42,7 @@ with sync_playwright() as p, subprocess.Popen(["node","tests/fixture.cjs"], text
     t.fill("#nick","Fox7");t.locator('#nickname .green').tap()
     synced()
     code=t.inner_text("#privateCode")
-    click("accountDone");t.keyboard.press("Escape")
+    click("accountDone");click("journey0");t.keyboard.press("Escape")
     t.locator('#wmPlay').tap();t.keyboard.press("Escape")
     t.evaluate("place(0,...sites[0][0]);selected=s.towers[0];shop()")
     click("weapons");click("geard");click("go")

@@ -435,7 +435,7 @@
     ],
     bossRush:[
       ['bell','Ranger','That bell means a boss is coming. Who rang it EIGHT times?',0],
-      ['stampede','Venom','Eight boss waves! Upgrade between rounds. Save Burst for a close call!']
+      ['stampede','Venom','Five tiers. Eight fights. If a boss gets through, we lose! Save Burst for gold shields.']
     ]
   }
   const fortWarnings=[null,
@@ -953,7 +953,7 @@
     if(globalThis.inCinema)return
     globalThis.inCinema=true
     const shots=tier?sequel(kind,index,tier):script(kind,index)
-    const title=kind==='skirmish'?'Skirmish':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
+    const title=kind==='skirmish'?'Quick Battle':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
       tier&&kind==='ending'?[null,'The last mirror','Sunrise','Wide awake'][tier]:
       tier&&kind==='crystal'?[null,names[index]+' rescued',crystals[index]+' Beacon','Spark protected'][tier]:
       kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'

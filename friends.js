@@ -1,7 +1,7 @@
 // Group members can compare public hero stats. Snapshot links only carry scores.
 const leagueViews={
- campaign:['Campaign','Win all 1,080 waves across Adventure, Epic and Legendary. Nightmare is a bonus.',['Waves','Story']],
- stars:['Stars','Collect stars at waves 10, 25 and 40 in the Challenge Library.',['Stars','Progress']],
+ campaign:['Story Mode','Win all 1,080 waves across Adventure, Epic and Legendary. Nightmare is a bonus.',['Waves','Story']],
+ stars:['Stars','Collect stars at waves 10, 25 and 40 in Map Challenges.',['Stars','Progress']],
  enemies:['Enemies','Count every enemy defeated across your adventures.',['Waves','Defeated']],
  mastery:['Mastery','Add up six hero levels and 12 weapon ranks.',['Best hero','Mastery']],
  endless:['Survival','Keep playing after wave 40. Your highest cleared wave counts.',['Top wave']],

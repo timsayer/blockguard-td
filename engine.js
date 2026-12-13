@@ -223,6 +223,8 @@
     return {kind:bats?'bats':'mirror',bend:bats?3+choice%5:1+choice%3,sentries:[]};
   }
   // Maps shift the order of the packs so each crossing meets a different mix.
+  // Eight fights, five tiers. Keep the map's own guardian and spells at T5.
+  const rushTier=w=>[1,1,2,2,3,3,4,5][Math.ceil(w/5)-1];
   function formation(w,s={},raid=fortress(s,w)){
     const mode=s.chapter||0,map=s.map||0;
     const tier=s.trial||0,sign=omen(s,w);
@@ -357,6 +359,16 @@
       slow:0,poison:0,stun:0,resist:0,healIn:2,venom:[],chill:0,age:0,ward:0
     };
     if(crown!==null)Object.assign(e,{sovereign:crown,spell:2,stage:0,leak:crown===8?s.maxLives:leak});
+    if(s.bossRush&&boss(e)){
+      const rank=e.rushTier=rushTier(s.wave);
+      // A full team can cover more bends. The fortress already applies
+      // its own crown bonus and an extra guard spell.
+      const final=m===8?[1,1.75,1][s.difficulty]:[1.5,2.5,1.85][s.difficulty];
+      const normal=[0,1,1.05,1.1,1.25,final][rank];
+      const bonus=s.elite?[0,1.4,1.55,1.75,1.9,m===8?2.25:2.7][rank]:normal;
+      e.hp=e.maxHp=Math.round(hp*bonus*(s.teamScale&&rank>=3?(s.elite?1.45:1.32):1));
+      e.leak=s.maxLives;
+    }
     if(leader)Object.assign(e,{x:leader.x,y:leader.y,dist:leader.dist,angle:leader.angle,segment:leader.segment});
     s.enemies.push(e);
   }
@@ -374,6 +386,7 @@
     if(e.hp<=0||amount<=0)return;
     if(e.kind==='shield'&&t&&t.type!==5&&t.type!==4)amount*=0.68;
     if(t){
+      if(e.shell>0)amount*=.25;
       if(e.ward>0)amount*=.72;
       if(e.kind==='titan'&&e.hp>e.maxHp*.5)amount*=.85;
       if(e.brittle>0&&t.type!==1)amount*=1.15;
@@ -407,6 +420,7 @@
     s.cooldown=cooldown;
     if(s.raid?.kind==='storm')s.raid.calm=8;
     for(const e of s.enemies) {
+      if(e.shell>0)e.shell=0;
       hit(s,e,e.maxHp*(boss(e)?0.15:0.35));
       stun(e,2);
       effect(s,'nova',e,e,-1,48,0.45);
@@ -498,6 +512,23 @@
     if(e.thorns>0)e.thorns-=dt;
     if(e.snare>0)e.snare-=dt;
     if(e.silence>0)e.silence-=dt;
+    if(e.rushTier){
+      if(e.shell>0)e.shell=Math.max(0,e.shell-dt);
+      if(!e.rallied&&e.hp<=e.maxHp*.6&&e.stun<=0){
+        e.rallied=true;
+        if(e.rushTier>=3||s.elite)spawn(s,'shield',e);
+        if(e.rushTier>=4||s.elite&&e.rushTier>=2){
+          e.shell=s.elite?6:3;
+          effect(s,'blast',e,e,4,104,.5);
+        }
+        if(s.elite&&e.rushTier>=3)spawn(s,'dasher',e);
+      }
+      if(s.elite&&e.rushTier===5&&!e.lastStand&&e.hp<=e.maxHp*.25&&e.stun<=0){
+        e.lastStand=true;e.speed*=1.2;
+        spawn(s,'wisp',e);spawn(s,'wisp',e);
+        effect(s,'blast',e,e,0,142,.6)
+      }
+    }
     if(e.sovereign!=null&&e.stun<=0)cast(s,e,dt);
     let speed=e.speed*(e.snare>0?.85:1);
     if(s.raid?.kind==='storm'&&!s.raid.calm&&!boss(e)){
@@ -725,5 +756,5 @@
     }
     return true;
   }
-  globalThis.TD={create,applyTrial,modifier,fortress,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
+  globalThis.TD={rushTier,create,applyTrial,modifier,fortress,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
 })();

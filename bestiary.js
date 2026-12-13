@@ -63,7 +63,7 @@
  }
  let stampKey='',featured;
  globalThis.updateScout=()=>{
-  const key=[s.map,s.chapter,s.week,s.trial,s.skirmish,s.wave+(s.phase==='build'?1:0)].join('/');
+  const key=[s.map,s.chapter,s.week,s.trial,s.skirmish,s.bossRush,s.elite,s.wave+(s.phase==='build'?1:0)].join('/');
   const changed=stampKey!==key;
   if(changed){
    stampKey=key;
@@ -96,7 +96,7 @@
   const e=TD.enemyStats(run,royal?'titan':c.id,wave);
   const context=actual?'Wave '+wave+' · '+realms[s.map]:'Wave '+wave+' · '+realms[stage]+' · Easy';
   const hp=e.maxHp>=1e6?new Intl.NumberFormat('en-GB',{notation:'compact',maximumFractionDigits:1}).format(e.maxHp):size(e.maxHp);
-  return [context,['Health',hp],['Speed',Math.round(e.speed)],['Lives lost',royal&&c.index===8?'All':e.leak],['Gold',e.bounty]];
+  return [context,['Health',hp],['Speed',Math.round(e.speed)],['Lives lost',e.leak===run.maxLives?'All':e.leak],['Gold',e.bounty]];
  }
  globalThis.showBestiary=(source='kingdom')=>{
   const battle=source==='wave',now=scout();
@@ -119,7 +119,7 @@
     '<div class="castQuote">'+c.line+'</div></div>'+
     '<div class="castInfo"><h3>'+c.name+'</h3><span>'+caption+'</span>'+
     '<div class="castNums">'+numbers.map(([label,n])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
-    '<div class="castTip">'+(battle&&globalThis.Fortress?.hint(s)?'<b>'+Fortress.hint(s)+'</b><br>':'')+c.tip+'</div>'+
+    '<div class="castTip">'+(battle&&globalThis.Fortress?.hint(s)?'<b>'+Fortress.hint(s)+'</b><br>':'')+(battle&&s.bossRush&&(c.index!=null&&!c.hero||c.id==='boss'||c.id==='titan')?'<b>Stop this boss or lose the castle! Use Burst to break gold shields.</b> '+(c.id==='boss'?'Aim Ranger at Strong.':c.tip):c.tip)+'</div>'+
     '<button class="castReply" data-rival="'+rival.id+'" style="--rival:'+rival.colour+'">'+art(rival)+'<span><b>'+rival.name+'</b>'+c.reply+'</span>›</button></div></div>'+
     '<div class="castActions">'+(battle?btn('close',atHome?'‹ Home':'Back to battle','green'):source==='training'?btn('trainingHub','‹ Training Ground','blue'):btn('kingdom','‹ My Kingdom','blue'))+
     '<button class="blue" data-next>Next character ›</button></div>';

@@ -27,7 +27,7 @@ const campaignWaves=()=>journeyWaves(0)+journeyWaves(1)+journeyWaves(2);
 const campaignPct=n=>Math.floor(n*1000/1080)/10+'%';
 const frontier=()=>journeyOpen(3)?3:journeyOpen(2)?2:journeyOpen(1)?1:0;
 const storyStrip=()=>'<div class="journey"><span>'+icon('cup')+journeys[trial]+'</span>'+bar(journeyWaves(trial)/360)+'<span>'+journeyWaves(trial)+' / 360</span></div>';
-function journeysMenu(){
+function journeysMenu(fromHome=false){
  const n=campaignWaves();
  const cards=journeys.map((title,t)=>{
   const open=journeyOpen(t),v=journeyWaves(t),done=v===360;
@@ -39,9 +39,9 @@ function journeysMenu(){
    '<small>'+[25,18,10,1][t]+(t===3?' life · Bonus':' lives')+' · '+xpRates[t]+'× XP</small><small>'+danger+'</small>'+
    bar(v/360)+'<em>'+(done?'✓ ':'')+status+'</em></span></button>'
  }).join('');
- show('Campaign','<div class="sagaScore"><span>'+icon('cup')+n+' / 1,080 waves</span>'+bar(n/1080)+'<b>'+campaignPct(n)+'</b></div>'+
- '<div class="sagaGrid">'+cards+'</div><p class="small">Win all nine battles to open the next story. Keep your heroes and weapon mastery. Each map starts with fresh gold. Nightmare is an extra challenge after 100%.</p>'+
- '<div class="flex">'+btn('returnMap','‹ Map')+btn('watchStory','Replay intro')+btn('home','Home')+'</div>','wide saga')
+ show('Story Mode','<div class="sagaScore"><span>'+icon('cup')+n+' / 1,080 waves</span>'+bar(n/1080)+'<b>'+campaignPct(n)+'</b></div>'+
+ '<div class="sagaGrid">'+cards+'</div><p class="small">Choose a story. Win all nine maps to open the next one. Keep your heroes and weapon mastery. Each map starts with fresh gold. Nightmare is an extra challenge after 100%.</p>'+
+ '<div class="flex">'+(fromHome?'':btn('returnMap','‹ Map'))+btn('watchStory','Watch intro')+btn('home','Home')+'</div>','wide saga')
 }
 function openJourney(t){
  if(!journeyOpen(t))return journeysMenu();
@@ -57,7 +57,7 @@ function journeyResult(){
  const detail=finish?[
   'Eight crystals restored! Epic is open. Your heroes are coming with you.',
   'The mirrors have shattered. Legendary is open. Bring back the sun!',
-  'Campaign complete · 100%! Try Nightmare for the Midnight cup. You get just one life.',
+  'Story complete · 100%! Try Nightmare for the Midnight cup. You get just one life.',
   'All nine dreams conquered. Your Midnight cup is in My Kingdom.'
  ][trial]:won?crystalCount(trial)+' of 8 '+relics[trial]+'s · '+Cinema.quests[trial]:
  trial===3?'One life, no second chances. Try a new mix of waves.':'Try Frost near a bend and upgrade Ember to hit a crowd.';

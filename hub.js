@@ -9,18 +9,18 @@ const Hub=(()=>{
  const settingsIcon='<svg viewBox="0 0 32 32" fill="none" stroke="#b8dcff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h24M4 16h24M4 25h24"/><g fill="#27366b"><circle cx="11" cy="7" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="13" cy="25" r="3"/></g></svg>';
  function front(){
   const p=publicProfile(),t=frontier(),previous=!!(s.towers.length||s.wave),learn=!previous&&!db.trained&&!player.intro&&!player.waves;
-  const title='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div>'+btn('intro',icon('play')+' Story','trailer')+'</div>';
+  const title='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div>'+btn('intro',icon('play')+' Watch intro','trailer')+'</div>';
   const profile=db.active?btn('player',art(figure(p.avatar,0,'',0,p.levels[p.avatar]))+db.active+' ▾','playerTag')+
     btn('saves','<span data-save-status></span> · Save & restore','saveLink'):btn('player','New player','text')+btn('restore','Restore game','text');
-  const location=mode==='story'?journeys[trial]:mode==='weekly'?'Weekly':chapters[chapter]+' · '+modes[level];
-  const objective=s.phase==='won'?'Victory':s.phase==='lost'?'Retry':'Wave '+(s.wave+Number(s.phase==='build'));
-  const campaign=btn('story',art(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+campaignPct(p.campaign)+' · '+(p.campaign===1080?'Complete':journeys[t])+'</small></span>','blue');
+  const location=s.wave>40?'Survival':mode==='story'?journeys[trial]:mode==='weekly'?'Weekly':'Challenge · '+chapters[chapter];
+  const objective=s.phase==='won'?'Victory':s.phase==='lost'?'Defeat':'Wave '+(s.wave+Number(s.phase==='build'));
+  const campaign=btn('story',art(Cinema.gem(Math.min(7,p.crystals)))+'<span>Story Mode<small>'+campaignPct(p.campaign)+' · '+(p.campaign===1080?'Complete':journeys[t])+'</small></span>','blue');
   const lead=previous?btn('continue',icon('play')+'<span>'+(s.phase==='won'?'See victory':s.phase==='lost'?'See results':'Continue playing')+'<small>'+location+' · '+realms[map]+' · '+objective+'</small></span>','green'):
    learn?btn('train',hero(1)+'<span>Learn to play<small>Start here with Frost</small></span>','green'):
    btn('playJourney',icon('play')+'<span>'+(campaignWaves()?'Continue adventure':'Start adventure')+'<small>'+realms[map]+' · '+journeys[trial]+'</small></span>','green');
   show('Blockguard TD',title+'<div class="homeBody"><div class="homeProfile">'+profile+'</div>'+
    '<div class="homeMain">'+lead+campaign+'</div><div class="homeTiles">'+
-    tile('challenges',rival(4)+art(figure('titan')),'Challenges','Skirmish, bosses & more','sunset')+
+    tile('challenges',rival(4)+art(figure('titan')),'More Ways to Play','Battles, bosses & challenges','sunset')+
     tile('team',hero(3)+hero(0),'Team Play','2–4 players','violet')+
     tile('trainingHub',hero(1,'d'),'Training Ground','Lessons & sandbox','lagoon')+
     tile('kingdom',art(figure(p.avatar,2,'c',5,p.levels[p.avatar])),'My Kingdom','Heroes & awards','pine')+
@@ -30,13 +30,14 @@ const Hub=(()=>{
  function challenges(){
   if(shortGame()){resetPractice();atHome=true}
   const stats=progress(),wins=Object.values(player.arena||{}).filter(r=>r.won).length;
-  show('Challenges','<div class="portals">'+
-    tile('free',art(Cinema.gem(4))+icon('star'),'Challenge Library',stats.cleared+' / 96 cleared · '+stats.stars+' / 288 stars','library')+
-    tile('skirmish',hero(0)+art(figure('swift')),'Skirmish','10 waves · Pick any map','lagoon')+
-    tile('bossRush',rival(4)+rival(8),'Boss Rush','8 boss waves in a row','sunset')+
+  show('More Ways to Play','<div class="portals extras">'+
+    tile('pickPlay',hero(2)+hero(4),'Free Play','40 waves · Any map','pine')+
+    tile('free',art(Cinema.gem(4))+icon('star'),'Map Challenges',stats.cleared+' / 96 cleared · '+stats.stars+' / 288 stars','library')+
+    tile('skirmish',hero(0)+art(figure('swift')),'Quick Battle','10 waves · Pick any map','lagoon')+
+    tile('bossRush',rival(4)+rival(8),'Boss Rush','8 fights · T1 to T5 · Elite','sunset')+
     tile('survival',art(figure('titan')),'Survival','Keep going after wave 40','violet')+
     tile('weekly',art(Cinema.gem(6)),'Weekly Challenge','20 waves · New on Monday','pine')+
-   '</div><p class="small hubNote">Play for stars in the library, or try a short battle. Your campaign stays safe.</p>'+
+   '</div><p class="small hubNote">Play outside the story. Earn stars in Map Challenges and try to beat your own records.</p>'+
    '<div class="row">'+btn('home','‹ Home')+btn('records','Battle records'+(wins?' · '+wins+' wins':''),'text')+'</div>','wide hub');
  }
  function training(){

@@ -32,7 +32,7 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
  def skip():
     t.wait_for_function('globalThis.inCinema')
     t.keyboard.press('Escape')
- click('story');t.fill('#nick','Wolf123');t.locator('[value=local]').tap();skip()
+ click('story');t.fill('#nick','Wolf123');t.locator('[value=local]').tap();click('journey0');skip()
  click('journeys')
  assert t.locator('.sagaCard:disabled').count()==3
  shot(0)
@@ -66,7 +66,7 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
  ev("place(0,...sites[0][0]);s.wave=7;s.trialChange=57;save()")
  seed=ev("s.trialSeed")
  forecast=ev("TD.modifier(s,8)")
- ev("home()");click('story');click('journeys');shot(5)
+ ev("home()");click('story');shot(5)
  t.set_viewport_size(dict(width=390,height=844));shot(6)
  ev("home()");click('kingdom');shot(7)
  assert 'undefined' not in t.locator('#panel').inner_text()

@@ -39,7 +39,7 @@ for(const kind of ['campaign','boss','survival','weekly','sandbox']){
 // Test all team sizes on every map without skipping waves or awarding gold.
 
 const spots=[[2,4,0,6],[6,3,5,4],[2,4,0,6],[2,7,6,1],[6,2,1,0],[8,9,5,2],[4,7,1,5],[4,7,6,2],[9,6,12,8]];
-for(const kind of ['skirmish','boss'])for(const n of [2,3,4])for(let map=0;map<9;map++){
+for(const kind of ['skirmish','boss','elite'])for(const n of [2,3,4])for(let map=0;map<9;map++){
  const r=match(kind,map,n),s=r.s;
  if(kind==='skirmish'){
  assert(s.skirmish&&s.lives===15&&!r.team);
@@ -55,11 +55,17 @@ for(const kind of ['skirmish','boss'])for(const n of [2,3,4])for(let map=0;map<9
    const route='aababababbccccc';
    while(t.a+t.b+t.c<15&&!Squad.act(r,t.owner,{op:'upgrade',id:t.id,track:route[t.a+t.b+t.c]})){}
   }
-  if(kind==='boss'&&s.wave===39&&map===8)Squad.act(r,1,{op:'target',id:s.towers[1].id});
+  if(s.elite){
+   for(let i=0;i<n;i++){
+    const t=s.towers[i],pos=sites[map].find(([x,y])=>Squad.ground(s,x,y));
+    if(t.a+t.b+t.c===15&&pos&&r.players[i].gold>=180)Squad.act(r,i,{op:'place',hero:4,x:pos[0],y:pos[1]});
+   }
+  }
+  if(s.bossRush&&s.wave===39)for(const t of s.towers)if(t.type===4)Squad.act(r,t.owner,{op:'target',id:t.id});
   assert(!Squad.act(r,0,{op:'go'}));
   while(s.phase==='wave'){
    Squad.step(r,.2);
-   if(!s.cooldown&&s.enemies.some(e=>e.dist>800&&(e.kind==='boss'||e.kind==='titan')))Squad.act(r,0,{op:'burst'});
+   if(!s.cooldown&&s.enemies.some(e=>e.shell>0||e.dist>800&&(e.kind==='boss'||e.kind==='titan')))Squad.act(r,0,{op:'burst'});
   }
  }
  if(kind==='skirmish')assert(Math.abs(s.teamScale-(1+.38*(n-1))*1.7)<1e-8);
@@ -68,4 +74,4 @@ for(const kind of ['skirmish','boss'])for(const n of [2,3,4])for(let map=0;map<9
  assert(!Squad.act(r,0,{op:'again'}));
  assert(r.s!==s&&r.s.wave===(kind==='skirmish'?0:4)&&!r.s.towers.length&&r.map===map);
 }
-console.log('32 owned towers on every map, all six team modes and 54 full Skirmish and Boss Rush matches passed.');
+console.log('32 owned towers on every map, all team modes and 81 full Quick Battle and Boss Rush matches passed.');

@@ -35,24 +35,25 @@ with sync_playwright() as p:
       leagueTable(Object.values(player.bests),[publicProfile()],'campaign')[0].score===9""")
     click('menu');click('home');t.reload()
     assert ev("s.wave===10&&storyWave(0)===9")
-    click('story');t.locator('#wmPlay').tap()
+    click('story');click('journey0');t.locator('#wmPlay').tap()
     assert ev("mode==='story'&&s.wave===9")
     ev('go();s.queue=[];s.enemies=[]');skip()
     ev('go();s.queue=[];s.enemies=[]');t.wait_for_function('storyWave(0)===11')
     assert ev("player.runs['0:0'].wave===10&&progress().stars===1")
     click('menu');click('home')
     baseline=ev("JSON.stringify([player.runs,player.xp,player.waves,player.kills,player.bests,player.clears])")
-    for kind,count,step in [('skirmish',10,1),('bossRush',8,5)]:
+    for kind,count,step,d in [('skirmish',10,1,2),('bossRush',8,5,2),('bossRush',8,5,3),('pickPlay',40,1,2)]:
         click('challenges');click(kind);t.select_option('#quickMap','8')
-        click('shortDiff2');click('launchShort')
-        if kind=='bossRush':skip()
+        click('shortDiff'+str(d));click('launchShort')
+        if kind=='bossRush' and d==2:skip()
+        if d==3:assert ev("s.elite&&document.getElementById('rivalMeter').textContent.includes('ELITE')")
         assert ev("map===8&&level===2&&s.mastery[0]===rank(player.xp[0])&&mode==='"+kind+"'")
         ev("place(0,...sites[8][0])")
         for i in range(count):
             assert ev('s.wave')==(i+1)*step-1
             ev("go();s.queue=[];s.enemies=[]")
             t.wait_for_function("s.phase!=='wave'")
-        assert ev("s.phase==='won'&&player.arena[mode+'-8-2'].won")
+        assert ev("s.phase==='won'&&player.arena[mode+'-8-"+str(d)+"'].won")
         click('redoShort');assert ev('s.wave')==step-1
         click('menu');click('challenges');click('records')
         assert 'Fortress' in t.locator('.shortRecords').inner_text()
@@ -60,6 +61,6 @@ with sync_playwright() as p:
         assert baseline==ev("JSON.stringify([player.runs,player.xp,player.waves,player.kills,player.bests,player.clears])")
     click('settings');click('theatre');click('watchBook0');skip()
     click('home');click('trainingHub');click('fieldGuide')
-    assert ev('Object.keys(player.arena).length===2')
+    assert ev('Object.keys(player.arena).length===4')
     assert not errors,errors
     print('Older save migrated once, library and story independent, short modes, records, theatre and guide passed')

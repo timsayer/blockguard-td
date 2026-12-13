@@ -2,19 +2,19 @@
 
 [Play the game](https://timsayer.github.io/blockguard-td/)
 
-Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided waves with Frost. After training, pick a nickname and follow Frost into Emerald Bay. On later visits the green button takes you back to your latest battle.
+Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided waves with Frost. After training, pick a nickname and follow Frost into Emerald Bay. On later visits, Continue Playing shows the latest saved solo battle, map and wave. A temporary game leaves that checkpoint in place. Resume a saved team from Team Play → Saved teams.
 
 ## Start an adventure
 
-1. Choose **Campaign**. Enter a made-up nickname of 1–10 letters or numbers. Leave out names, schools and contact details.
+1. Choose **Story Mode**. Enter a made-up nickname of 1–10 letters or numbers. Leave out names, schools and contact details.
 2. Choose **Cloud save** for a private recovery code. Ask a grown-up to keep the nickname and code together somewhere safe. The game remembers them on this browser. Anyone using that browser can open the profile. **Device only** skips cloud backups.
-3. Choose Emerald Bay. Pick a hero to see glowing buildable ground. Tap to place, or hold and slide to preview the range before lifting your finger. Try Ember near a bend and add Frost to slow the crowd.
+3. Choose **Adventure**, then Emerald Bay. Pick a hero to see glowing buildable ground. Tap to place, or hold and slide to preview the range before lifting your finger. Try Ember near a bend and add Frost to slow the crowd.
 4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
 5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse character profiles under **Training Ground → Field guide**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
 ## Play your way
 
-- **Campaign** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Campaigns** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
+- **Story Mode** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Stories** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
 - **Adventure** opens with Emerald Bay. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
 - **Epic · The King’s Return** unlocks after Adventure. Free the eight guardians from enchanted mirrors. You have 18 lives, earn 1.5× XP and face escorted groups. Clear each map in order.
 - **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes the campaign.
@@ -29,14 +29,20 @@ The Shadow King’s Fortress is the ninth story map. The later stories add surpr
 - **Legendary** brings lightning. Enemies other than bosses run faster along blue stretches. Use Burst to calm the road for eight seconds.
 - **Nightmare** sends bats through a red gate. Each bat defeated takes five seconds off the Burst recharge. Try aiming a Ranger at Strong when the King arrives.
 
-### Challenges
+### More Ways to Play
 
-- **Challenge Library** is the former Free Play. Adventure opens maps for the library. Pick any unlocked map and choose Classic, Rush, Siege or Eclipse on Easy, Normal or Hard. Earn stars on waves 10, 25 and 40. There are 96 battles across the eight kingdoms, with 288 stars. The fortress is available separately in the story and short modes.
-- **Skirmish** lasts ten waves and ends with a Titan. **Boss Rush** plays just the eight boss waves with extra gold between them. Pick any of the nine maps and any difficulty. Bring your solo hero levels and weapon ranks. Leaving ends the attempt. Only your personal best for each map and difficulty is saved under **Challenges → Battle records**. These modes grant no XP, campaign credit or library stars.
-- **Survival** continues the same defence beyond wave 40 of a story or library battle. Restarting replaces that run. Your best wave, hero levels and stars survive.
+- **Map Challenges** keeps the former Challenge Library saves. Adventure opens the maps. Pick any unlocked map and choose Classic, Rush, Siege or Eclipse on Easy, Normal or Hard. Earn stars on waves 10, 25 and 40. There are 96 battles across the eight kingdoms, with 288 stars. The fortress is available separately in the story and short modes.
+- **Free Play** gives you a full 40-wave battle on any of the nine maps, including locked ones.
+- **Quick Battle** lasts ten waves and ends with a Titan.
+- **Boss Rush** has eight fights across five tiers. If a boss reaches the castle, the battle ends. T3 calls in guards. T4 and T5 gain a gold shield at 60% health. Use Burst to break it. T5 is the selected map’s guardian.
+- Choose **Elite** in Boss Rush for stronger bosses, earlier shields and a final charge with two Wisps at 25% health. Try a Ranger aimed at Strong and build a second line of defence for the reinforcements.
+
+Free Play, Quick Battle and Boss Rush use your solo hero and weapon ranks. Leaving ends the attempt. Only your personal best for each map and difficulty is saved under **More Ways to Play → Battle records**. These games grant no XP, story progress or stars.
+
+- **Survival** continues the same defence beyond wave 40 of a story or Map Challenge. Restarting replaces that run. Your best wave, hero levels and stars survive.
 - **Weekly Challenge** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
 
-Each story and library battle saves separately. Both train the same solo heroes and weapons. Version 15 copies previously shared Classic Easy progress into both places once. It preserves existing achievements without awarding XP twice. Use the updated game on each device.
+Story Mode and Map Challenges save separately. Both train the same solo heroes and weapons. Version 15 copies previously shared Classic Easy progress into both places once. It preserves existing achievements without awarding XP twice. Use the updated game on each device.
 
 ### Practice and collection
 
@@ -72,7 +78,7 @@ See the [service notes](server/README.md) for limits and deployment.
 
 Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
 
-Skirmish plays ten waves with 15 shared lives and a final Titan. Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. All six quick modes are temporary and start with fresh heroes. Choose Saved teams for a continuing campaign. Team runs never replace solo campaigns or contribute to solo mastery and scores.
+Quick Battle plays ten waves with 15 shared lives and a final Titan. Team Story Mode advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Choose Boss Rush or Elite Boss Rush for eight boss fights. Team Sandbox gives unlimited gold and a wave selector. All quick modes are temporary and start with fresh heroes. Choose Saved teams for a continuing campaign. Team runs never replace solo campaigns or contribute to solo mastery and scores.
 
 For [online play](multiplayer/README.md), **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 

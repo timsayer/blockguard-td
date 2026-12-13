@@ -110,6 +110,21 @@ function hud(){
    if(rush)hint='Boss '+Math.ceil(n/5)+' of 8 · Wave '+n;
    if(map===8&&s.trial&&globalThis.Fortress)hint=Fortress.hint(s)||hint
  }
+ const meter=$('rivalMeter');
+ meter.hidden=!rush||!['build','wave'].includes(s.phase);
+ if(!meter.hidden){
+   const lead=s.enemies.find(e=>e.rushTier);
+   const incoming=s.phase==='build'||s.queue.some(k=>k==='titan'||k==='boss');
+   const title=(s.elite?'ELITE · ':'')+'T'+TD.rushTier(n)+' · '+(n===40?Cinema.names[map]:n===30?'Titan':'Crown Guard');
+   const shell=lead?.shell>0;
+   const text=lead?title+' · '+Math.ceil(100*lead.hp/lead.maxHp)+'%':incoming?title:'Boss defeated!';
+   if(meter.firstChild.textContent!==text)meter.firstChild.textContent=text;
+   meter.className=shell?'shielded':s.elite?'danger':'';
+   meter.querySelector('i').style.transform='scaleX('+(lead?lead.hp/lead.maxHp:incoming?1:0)+')';
+   if(!paused&&!spot&&pick<0&&!selected){
+    hint=shell?'Gold shield · Use Burst!':lead?.lastStand?'Final charge!':incoming?'Stop the boss or lose the castle!':lead?'Try Ranger · Aim at Strong':'Clear the last guards!';
+   }
+ }
  if(lastHint!==hint){lastHint=hint;$('hint').textContent=hint}
  if(mode==='team')Team.status();
  globalThis.updateScout?.()
@@ -141,7 +156,7 @@ function menu(){
  if(vaultFor()&&!vaultFor().conflict)scheduleCloud(100)
 }
 function how(){
- show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap anywhere on the glowing ground. Hold and slide to check their range. Lift your finger to build. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Recover eight crystals and defeat the Shadow King in Adventure. Complete Epic and Legendary to reach 100%. Your hero levels and weapon mastery carry over. Nightmare is an extra one-life challenge. Open Challenges → Challenge Library for four battle types and three difficulties. These use their own saves. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('train','Learn to play','green')+'</div>')
+ show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap anywhere on the glowing ground. Hold and slide to check their range. Lift your finger to build. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. In Story Mode and Map Challenges, beat wave 40 to unlock Survival.</p><h3>4. Take on the story</h3><p>Recover eight crystals and defeat the Shadow King in Adventure. Complete Epic and Legendary to reach 100%. Your hero levels and weapon mastery carry over. Nightmare is an extra one-life challenge. Open More Ways to Play → Map Challenges for four battle types and three difficulties. These use their own saves. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('train','Learn to play','green')+'</div>')
 }
 let filterMap=0,filterChapter=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
 function result(){
@@ -190,7 +205,7 @@ async function syncBoard(row){
     liveHeroes=extended;netMsg='Up to date'
   }catch{
     if(id!==requestId)return;
-    netMsg='Extra campaign stats offline'
+    netMsg='Extra story stats offline'
   }
  }catch(err){if(id!==requestId)return;netMsg=err.message;if(row)toast('Score saved locally · Check the trophy')}
  updateBoard()
@@ -237,10 +252,11 @@ function go(){
  if(s.phase==='wave'){paused=!paused;hud();save();return}
  if(!s.towers.length){if(pick<0&&!spot)choose(0);toast(spot?'Choose a hero first':'Place a hero first');return}
  if(!db.active&&!transient())return nameBox(go);
- if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.wave%5===0)toast(s.wave===40&&chapter===0?Cinema.names[map]+' incoming!':s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save();if(!transient())scheduleCloud(800)}
+ if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.bossRush)toast((s.elite?'Elite · ':'')+'T'+TD.rushTier(s.wave)+' · Fight '+s.wave/5+' of 8');else if(s.wave%5===0)toast(s.wave===40&&chapter===0?Cinema.names[map]+' incoming!':s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save();if(!transient())scheduleCloud(800)}
 }
 function act(a){
  if(Team.handle(a))return;
+ if(shortGame()&&a==='home'&&!['lost','won'].includes(s.phase))return Shorts.pause();
  if(globalThis.inCinema)return;
  if(vaultFor()?.conflict&&!transient()&&['go','fresh','restart','load','nextMap','endless'].includes(a))return saveCard();
  if(a!=='audio'&&a!=='nameSave')sound();

@@ -27,7 +27,7 @@ function collection(profile=null){
   ['Armour expert','Reach level 30 with a hero',Math.max(...p.levels),30,crest],
   ['Weapon wizard','Master all 12 weapon paths',p.gear.filter(x=>x>=5).length,12,icon('nova')],
   ['Survival hero','Clear wave 60 in Survival',p.endless,60,icon('flag')],
-  ['Campaign champion','Defeat the Shadow King',Number(p.won),1,crest],
+  ['Story champion','Defeat the Shadow King',Number(p.won),1,crest],
   ['Master defender','Earn every Classic star',p.classicStars,72,icon('star')],
   ['Star collector','Find all 288 stars',p.stars,288,icon('cup')],
   ['Legendary defender','Beat the King, earn 288 stars and reach level 30 with all heroes and master all weapons',
@@ -72,7 +72,7 @@ function collection(profile=null){
     return '<div class="kcMeasure"><span>'+title+'</span><b>'+theirs+'</b><b>'+mine+'</b></div>'
    }
    return '<div class="kcComparison">'+row('Hero stats',p.name,'You')+
-    row('Campaign',campaignPct(p.campaign),campaignPct(yours.campaign))+
+    row('Story Mode',campaignPct(p.campaign),campaignPct(yours.campaign))+
     row('Level',p.levels[hero],yours.levels[hero])+
     row('Defeated',fmt(p.kills[hero]),fmt(yours.kills[hero]))+
     TD.weapons[hero].map((weapon,j)=>{
