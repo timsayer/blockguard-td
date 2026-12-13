@@ -2,7 +2,7 @@
 
 [Play the game](https://timsayer.github.io/blockguard-td/)
 
-Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided waves with Frost. After training, pick a nickname and follow Frost into Emerald Bay. On later visits, Continue Playing shows the latest saved solo battle, map and wave. A temporary game leaves that checkpoint in place. Resume a saved team from Team Play → Saved teams.
+As Captain, lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Choose **Watch intro** for the animated introduction or **Learn to play** for two guided waves with Frost. After training, pick a nickname and follow Frost into Emerald Bay. On later visits, Continue Playing shows the latest saved solo battle, map and wave. A temporary game leaves that checkpoint in place. Resume a saved team from Team Play → Saved teams.
 
 ## Start an adventure
 
@@ -16,7 +16,17 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 
 Open **Training Ground → Game guide** for a personal checklist. Story shows the next wave to aim for and all 27 battles required for 100%. Challenges shows which of the 96 Map Challenges you have won and which stars you still need. Battles, Heroes and Teams track optional goals separately. Your story percentage stays the same when you replay a finished map.
 
-Choose **Settings → Change username** on the device with the latest save. Close other copies of the game first. Your heroes, saved teams, scores and current friends group stay with you. Keep your private code. On another device use **Restore game** with your new username and the same code. Older downloaded backups still use the name from when they were made. Your separate team nicknames stay the same. To choose a picture, open **Settings → Profile picture**, pick a hero and tap **Set as avatar**.
+Choose **Settings → Change username** on the device with the latest save. Close other copies of the game first. Your heroes, saved teams, scores and current friends group stay with you. Keep your private code. On another device use **Restore game** with your new username and the same code. Older downloaded backups still use the name from when they were made. Your separate team nicknames stay the same. Open **Settings → Profile picture** or **My Kingdom → Wardrobe**, choose a look and tap **Wear**.
+
+## Your crew
+
+- **Watch intro** to join the six heroes at the council table. The opening and all eight Adventure crystal scenes pause for a choice. Either answer leads to a different moment in the film and the same rewards. You can go back, pause or skip at any time. See **Settings → Story theatre** to revisit your victories.
+- **My Kingdom → Chronicles** holds 36 chapters. Tap a title to read it, or choose **Watch**. Each hero's four episodes open at levels 0, 20, 40 and 50. At level 50 you can play the whole film. Collect crystals to learn how the crew met in *The First Watch*. The Shadow King's eight chapters open at the start, at 1, 3, 5 and 8 crystals, then at the end of each main story.
+- Scenes use original animation, music and captions. **Settings → Voices** controls narration independently of the music. The game uses local English speech synthesis where available. If the browser has no compatible voice, the subtitles remain.
+- **Wardrobe** offers nine starting portraits, another 21 to earn, 12 frame choices, six hat choices and 11 hero armour styles. Auto shows the best armour that hero has earned. Tap a friend's portrait on the group leaderboard to compare levels, Prestige, weapon ranks and equipped relics.
+- **My Kingdom → Relic forge** lets each hero equip one extra weapon. Reach level 10 for a bonus bolt. Reach level 25 and win the Flame Crystal at Lava Reach for a shockwave. Buy either normal weapon during battle to activate the effect. Relics work in solo Story, Map Challenges, Survival, Free Play, Quick Battle, Boss Rush and the Christmas trail. Weekly Challenge, training, Sandbox and Team Play keep their existing rules.
+- **Prestige** counts lifetime XP for each hero. Level 100 takes 54,000 XP. P1 through P5 take 64,000, 79,000, 99,000, 124,000 and 154,000 total XP. Each milestone unlocks a Captain's frame. Nothing resets, and damage from levels stops increasing at 100.
+- **More Ways to Play → Christmas trail** has five 10-wave battles. They open in order on 1, 4, 7, 10 and 13 December and run until the end of 6 January UTC each winter. Earn the Snow cub, Holly hat, Holly owl and Frosted pine frame, Snowball sling, then Star drake and Star crown. They stay yours year-round. Each battle takes one sitting and leaves Story checkpoints alone.
 
 ## Play your way
 
@@ -44,7 +54,7 @@ The Shadow King’s Fortress is the ninth story map. The later stories add surpr
 
 Free Play, Quick Battle and Boss Rush use your solo hero and weapon ranks. Leaving ends the attempt. Only your personal best for each map and difficulty is saved under **More Ways to Play → Battle records**. These games grant no XP, story progress or stars.
 
-- **Survival** continues the same defence beyond wave 40 of a story or Map Challenge. Restarting replaces that run. Your best wave, hero levels and stars survive.
+- **Survival** continues the same defence beyond wave 40 of a story or Map Challenge. Restarting replaces that run. Your best wave, hero levels and stars survive. Wave 40 already completes the map. There is no fixed last wave. Earn portraits at 50, 75 and 100, and the Storm hat at 60.
 - **Weekly Challenge** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
 
 Story Mode and Map Challenges save separately. Both train the same solo heroes and weapons. Version 15 copies previously shared Classic Easy progress into both places once. It preserves existing achievements without awarding XP twice. Use the updated game on each device.
@@ -52,7 +62,7 @@ Story Mode and Map Challenges save separately. Both train the same solo heroes a
 ### Practice and collection
 
 - **Training Ground** includes the two-wave lesson, field guide and **Sandbox**. Practise any wave from 1 to 100 on any map with unlimited gold. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
-- **My Kingdom** shows armour, equipment, 16 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
+- **My Kingdom** shows armour, equipment, 16 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave.
 
 ## Moving to a new device
 
@@ -64,7 +74,7 @@ For extra protection use **Download encrypted backup** and keep the .bgtd file a
 
 ## Friends
 
-Choose **Friends** or **Friends group** on Home, then **Copy group link**. If needed, create a group first. Friends open that link, choose **Join group** and pick their own nicknames. Open the trophy to see the leaderboard. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
+Choose **Friends** or **Friends group** on Home, then **Copy group link**. If needed, create a group first. Friends open that link, choose **Join group** and pick their own nicknames. Open the trophy to see the leaderboard. Share that link privately. Anyone with it can join the group, see nicknames, scores, chosen looks, Prestige, relics and hero cards, and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
 
 See the [service notes](server/README.md) for limits and deployment.
 

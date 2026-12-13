@@ -220,6 +220,10 @@ test('solo campaign totals are scoped, monotone and private to the group',async(
  assert.equal((await post({group,card:{...card,proof:newKey()+newKey()}})).status,403);
  assert.deepEqual(await (await post({group,card:{...card,campaign:9,nightmare:0}})).json(),rows);
  assert.deepEqual(await (await post({group})).json(),rows);
+ const look=[29,11,5,11,5,4,3,2,1,0,3,2,1,0,0,1];
+ assert.equal((await post({group,card:{...card,look:[30,...look.slice(1)]}})).status,400);
+ assert.deepEqual((await (await post({group,card:{...card,look}})).json())[0].look,look);
+ assert.deepEqual((await (await post({group,card})).json())[0].look,look);
 });
 
 test('six-character team invites, shared controls and host-only names',async t=>{

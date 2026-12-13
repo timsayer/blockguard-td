@@ -32,7 +32,7 @@ export default {
     if (!(await env.CONNECTIONS.limit({key})).success) return new Response('Try later', {status:429});
     if (lookup) {
       // Team standings are read-only here. Solo cards are claimed by a separate per-player proof.
-      const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'};
+      const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin','X-Blockguard-Profile':'20'};
       if(request.method!=='POST'||!request.body || !(Number(request.headers.get('content-length'))>0 &&
          Number(request.headers.get('content-length'))<=2048)) return new Response('Invalid request',{status:400,headers});
       const input=await request.json().catch(()=>null);
@@ -41,6 +41,7 @@ export default {
         const valid=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
         if(p===undefined || (boardKey(p?.id)&&boardKey(p.proof)&&valid(p.campaign,1080)&&
           valid(p.nightmare,360)&&(!p.nightmare||p.campaign===1080)&&
+          (p.look===undefined||(Array.isArray(p.look)&&p.look.length===16&&p.look.every((n,i)=>valid(n,[29,11,5,11][i]??(i<10?5:3)))))&&
           Array.isArray(p.levels)&&p.levels.length===6&&p.levels.every(v=>valid(v,100)))){
           const rows=await env.MATCHES.getByName('campaign:'+input.group).campaign(p);
           return Response.json(rows,{headers,status:rows?200:403});
@@ -104,20 +105,21 @@ export class Match extends DurableObject {
     // Store only pseudonymous progress. Do not return the write proof.
     const rows=this.ctx.storage.kv.get('progress')||[];
     if(card){
-      const {id,proof,campaign,nightmare,levels}=card;
+      const {id,proof,campaign,nightmare,levels,look}=card;
       let old=rows.find(r=>r.id===id);
       if(!old){
         if(rows.length>=20)return null;
-        rows.push({id,proof,campaign,nightmare,levels});
+        rows.push({id,proof,campaign,nightmare,levels,look});
       }else{
         if(old.proof!==proof)return null;
+        if(look)old.look=look;
         old.campaign=Math.max(old.campaign,campaign);
         old.nightmare=Math.max(old.nightmare,nightmare);
         old.levels=old.levels.map((v,i)=>Math.max(v,levels[i]));
       }
       this.ctx.storage.kv.put('progress',rows);
     }
-    return rows.map(({id,campaign,nightmare,levels})=>({id,campaign,nightmare,levels}));
+    return rows.map(({id,campaign,nightmare,levels,look})=>({id,campaign,nightmare,levels,look}));
   }
   standings(){return this.ctx.storage.kv.get('rows')||[]}
   rankTeam(row){

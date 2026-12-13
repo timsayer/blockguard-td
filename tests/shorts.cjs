@@ -6,9 +6,10 @@ require('../terrain.js');
 const spots=[[2,4,0,6],[6,3,5,4],[2,4,0,6],[2,7,6,1],[6,2,1,0],[8,9,5,2],[4,7,1,5],[4,7,6,2],[9,6,12,8]];
 const Shorts=require('../shorts.js');
 // Try fresh heroes first and then higher ranks for tougher fights.
-function attempt(mode,m,d,order,rank=0){
+function attempt(mode,m,d,order,rank=0,event=null){
  const s=TD.create(paths[m],Math.min(2,d),Array(6).fill(rank),m);
  Shorts.configure(s,mode,d);
+ if(event)Object.assign(s,{chapter:event[2],coins:event[4],lives:event[5],maxLives:event[5]});
  let played=0;
  while(s.phase==='build'){
   while(s.towers.length<order.length){
@@ -71,3 +72,29 @@ for(const mode of ['skirmish','bossRush','pickPlay'])for(let m=0;m<9;m++)for(let
 }
 assert.deepEqual(failed,[]);
 console.log('90 single-session battles cleared.');
+
+for(const stop of require('../winter.js').trail){
+ const run=attempt('skirmish',stop[1],stop[3],['4c','1d','5c','0c'],0,stop);
+ assert.equal(run.phase,'won',stop[0]);
+}
+console.log('All five Christmas battles cleared at level zero.');
+// A relic pulses on the intended attack, with either upgrade path equipped.
+function pulse(hero,path,relic,n){
+ const s=TD.create(paths[0],0,[],0);
+ s.coins=5000;
+ assert(TD.place(s,hero,...sites[0][2]));
+ const t=s.towers[0];assert(TD.upgrade(s,t,path));
+ assert(TD.start(s));s.queue=['tank'];TD.step(s,.01);
+ const e=s.enemies[0];e.maxHp=e.hp=10000;e.speed=0;
+ Object.assign(t,{timer:0,x:e.x+40,y:e.y,hits:n-1,relic});
+ TD.step(s,.01);
+ return [10000-e.hp,e.snare||0];
+}
+for(let i=0;i<6;i++)for(const path of ['c','d']){
+ for(const [j,n] of [[1,5],[2,8],[3,6]]){
+  assert.deepEqual(pulse(i,path,j,n-1),pulse(i,path,0,n-1));
+  const stat=j===3?1:0;
+  assert(pulse(i,path,j,n)[stat]>pulse(i,path,0,n)[stat],i+path+'/'+j);
+ }
+}
+console.log('All six heroes and both weapon paths passed the relic checks.');

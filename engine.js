@@ -703,6 +703,19 @@
         break;
       }
     }
+    // Optional solo relics pulse alongside either main weapon.
+    if(!t.relic||t.weekly||s.sandbox||!(c||d))return;
+    const target=targets.find(e=>e.hp>0);
+    if(!target)return;
+    if(t.relic===1&&t.hits%5===0){
+      effect(s,'bolt',t,target,t.type,7,.25);hit(s,target,damage*.45,t)
+    }else if(t.relic===2&&t.hits%8===0){
+      effect(s,'blast',target,target,t.type,85,.4);
+      for(const foe of nearby(85,target).slice(0,4))hit(s,foe,damage*.25,t)
+    }else if(t.relic===3&&t.hits%6===0){
+      effect(s,'snowball',t,target,1,9,.27);
+      target.snare=Math.max(1,target.snare||0)
+    }
   }
   function tick(s,dt){
     s.time+=dt;

@@ -201,7 +201,9 @@ function draw(now){
  for(const f of s.effects){
   const p=f.age/f.life,col=tones[f.type]||'#fee15e',x=f.x,y=f.y;
   ctx.globalAlpha=1-p;
-  if(f.kind==='shot'){
+  if(f.kind==='snowball'||f.kind==='bolt'){
+   oval(x+p*(f.tx-x),y-28+p*(f.ty-y+16)-Math.sin(p*Math.PI)*38,f.r,f.r,f.kind==='snowball'?'white':'#ffe16e',col,3)
+  }else if(f.kind==='shot'){
    let a=x,b=y-27;
    const n=f.type===3?6:1;
    for(let j=1;j<=n;j++){
@@ -216,17 +218,21 @@ function draw(now){
    oval(x,y-9,(f.r||30)*p,(f.r||30)*p,color+'44',color,5)
   }
  }ctx.globalAlpha=1;
+ if(s.winter!=null)Winter.snow(ctx,time);
  globalThis.Fortress?.draw(ctx,s,time);
  if(pick>=0&&mouse){
   const [x,y]=mouse;if(x>=0&&x<=960&&y>=0&&y<=600)aimHero(x,y)
  }
 }
-let last=0,elapsed=0,hudTime=0;
+let last=0,elapsed=0,hudTime=0,watchRun=null,watchWave=0,beforeXP=[];
 function loop(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
  if(mode==='team')Team.frame(dt,now);
  else if(!dlg.open&&!paused&&!globalThis.inCinema){
    const phase=s.phase,oldKills=s.kills,hp=s.lives;
+   if(phase==='wave'&&(watchRun!==s||watchWave!==s.wave)){
+    watchRun=s;watchWave=s.wave;beforeXP=player.xp.slice()
+   }
    TD.step(s,dt*speed);credit();if(mode==='training')trainingTick();if(mode==='sandbox')s.coins=999999;
    if(s.kills!==oldKills&&now-lastAudio>70){sound(550+Math.random()*250,.07,.025,'triangle');lastAudio=now}
    if(s.lives<hp)sound(85,.23,.095,'sawtooth');
@@ -239,6 +245,9 @@ function loop(now){
      if(s.phase!=='lost')player.waves++;
      if(s.phase!=='lost')for(const t of s.towers)if(t.c||t.d)t.gearBonus=gearInfo(t.type,t.c?'c':'d').rank;
      if(s.phase==='won')player.wins++;
+     unlock.unshift(...Captain.rewards(beforeXP));
+     if(s.phase!=='lost'&&[50,60,75,100].includes(s.wave)&&publicProfile().endless<s.wave)
+       unlock.unshift(({50:'Night wolf',60:'Storm hat',75:'Golden lynx',100:'Ember drake'})[s.wave]);
      submitScore()
     }else if(chapter===4)weeklyScore();
     save();hud();if(!transient())scheduleCloud(20);

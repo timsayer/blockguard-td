@@ -52,8 +52,9 @@ const GameGuide=(()=>{
   return book([...label,'Weekly & more'],j,'page')+(j===3?
    section('Weekly Challenge','A fresh 20-wave challenge every Monday at 00:00 UTC. Everyone starts equal. Your best score this week counts.',
     '<b>'+realms[currentWeek()%8]+' · Wave '+p.weekWave+' / 20 · '+size(p.weekScore)+' points</b>'+btn('weekly','This week ›','blue'))+
-   section('Survival','Keep a winning defence after wave 40 in Story Mode or Map Challenges. There’s no last wave. Aim for wave 60 to earn Survival hero.',
+   section('Survival','Keep a winning defence after wave 40 in Story Mode or Map Challenges. There’s no last wave. Win portraits at 50, 75 and 100. Earn a hat at 60.',
     '<b>'+(p.endless?'Best wave · '+size(p.endless):'No Survival record yet')+'</b>'+btn('survival','Survival ›','blue'))+
+   section('Christmas trail','Win five 10-wave battles from 1 December to 6 January. Earn a bonus weapon and keep your looks.',btn('winter','Christmas trail ›','green'))+
    section('Training Ground','Try two guided waves with Frost, meet the enemies in Field guide or practise waves 1–100 in Sandbox. Unlimited gold in Sandbox. No XP, stars or scores here.',btn('trainingHub','Training Ground ›','blue')):
    banner(j===2?Cinema.boss(8):figure(j===1?'titan':0,2),label[j],count+' / '+max,'Optional wins · Personal records only',count/max)+
    '<p>'+['Defend any map for 40 waves.','Stop ten waves, including a Titan on the last one.','Stop 8 bosses across 5 tiers. Let one through and the battle ends. Elite adds a fourth difficulty.'][j]+' The table shows your best '+(j===2?'boss count':'wave')+'. These battles use your hero levels and give no XP or story credit.</p>'+
@@ -63,8 +64,8 @@ const GameGuide=(()=>{
  function heroesPage(p){
   const awards=kingdomAwards(p),won=awards.filter(a=>a[2]>=a[3]).length;
   return banner(figure(p.avatar,2,'c',4,p.levels[p.avatar]),'My Kingdom',won+' / '+awards.length,'Awards · '+p.levels.filter(n=>n===100).length+' / 6 heroes at level 100',won/awards.length)+
-   '<p>Train heroes in Story Mode, Survival and Map Challenges. Equip each weapon for 10, 35, 80, 150 and 250 waves to reach rank 5. Both paths count.</p>'+
-   '<div class="ggHeroes">'+heroes.map((hero,i)=>'<article>'+picture(figure(i,0,'',0,p.levels[i]))+'<div><b>'+hero+' · Lv '+p.levels[i]+'/100</b>'+
+   '<p>Train heroes in Story Mode, Survival and Map Challenges. Equip each weapon for 10, 35, 80, 150 and 250 waves to reach rank 5. Both paths count. Find extra weapons at level 10 and level 25 with the Flame Crystal. Collect five Prestige frames beyond level 100.</p>'+
+   '<div class="ggHeroes">'+heroes.map((hero,i)=>'<article>'+picture(figure(i,0,'',0,p.levels[i]))+'<div><b>'+hero+' · Lv '+p.levels[i]+'/100 '+Captain.ribbon(player.xp[i])+'</b>'+
     TD.weapons[i].map((title,d)=>'<small>'+title+' · '+p.gear[2*i+d]+'/5</small>').join('')+'</div></article>').join('')+'</div>'+
    '<details><summary>See all '+awards.length+' awards</summary>'+awards.map(([name,task,n,max])=>'<div class="ggAward"><b>'+(n>=max?check+' ':'')+name+'</b><small>'+task+' · '+Math.min(max,n)+' / '+max+'</small></div>').join('')+'</details>'+
    btn('kingdom','My Kingdom ›','green')

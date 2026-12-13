@@ -48,8 +48,9 @@ const Shorts=(()=>{
  }
  const selectedDifficulty=()=>s.elite?3:level;
  const label=d=>Number(d)===3?'Elite':modes[d];
- function restart(){start(mode,map,selectedDifficulty())}
+ function restart(){if(s.winter!=null)return Winter.start(s.winter);start(mode,map,selectedDifficulty())}
  function afterWave(run){
+  if(run.winter!=null)return Winter.complete();
   if(run.phase==='build')return advance(run,mode);
   const old=record(mode,map,selectedDifficulty()),best={rounds:played(),points:run.score,won:run.phase==='won'};
   if(old&&(old.rounds>best.rounds||old.rounds===best.rounds&&old.points>=best.points))return;
@@ -57,6 +58,7 @@ const Shorts=(()=>{
   persist();scheduleCloud(50,true)
  }
  function result(){
+  if(s.winter!=null)return Winter.result();
   const r=record(mode,map,selectedDifficulty()),win=s.phase==='won';
   show(win?name(mode)+' won!':'Try another defence','<h3>'+realms[map]+' · '+label(selectedDifficulty())+'</h3><div class="block row"><span>'+played()+' / '+rounds(mode)+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
    '<p>'+(win?'Castle safe! Try a different map or difficulty.':s.bossRush?'Try a Ranger on Strong. Use Burst when the gold shield appears.':'Try placing a slowing hero at a crossing.')+'</p>'+
@@ -64,7 +66,7 @@ const Shorts=(()=>{
    '<div class="flex">'+btn('redoShort','Play again','green')+btn('otherShort','Choose map')+btn('challenges','More Ways to Play')+btn('home','Home')+'</div>')
  }
  function pause(){
-  show(name(mode),'<h3>'+realms[map]+' · '+label(selectedDifficulty())+'</h3><p>Leaving this battle ends the attempt. Your story will be right where you left it.</p><div class="flex">'+btn('close','Back to battle','green')+btn('redoShort','Restart')+btn('challenges','Leave battle','red')+'</div>')
+  show(name(mode),'<h3>'+realms[map]+' · '+label(selectedDifficulty())+'</h3><p>Leaving this battle ends the attempt. Your story will be right where you left it.</p><div class="flex">'+btn('close','Back to battle','green')+btn('redoShort','Restart')+btn(s.winter!=null?'winter':'challenges','Leave battle','red')+'</div>')
  }
  function records(){
   const rows=Object.entries(player.arena||{}).map(([id,r])=>{

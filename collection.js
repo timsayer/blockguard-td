@@ -29,7 +29,7 @@ function collection(profile=null){
    return {
     name:typeof data?.name==='string'&&/^[a-zA-Z0-9]{1,10}$/.test(data.name)?data.name:visitor?'Player':'You',
     levels:series(data?.levels,6,100),kills:series(data?.kills,6),gear:series(data?.gear,12,5),
-    avatar:n(data?.avatar,5),stars:n(data?.stars,288),classicStars:n(data?.classicStars,72),
+    look:data?.look,avatar:n(data?.avatar,5),stars:n(data?.stars,288),classicStars:n(data?.classicStars,72),
     campaign:Math.max(n(data?.campaign,1080),data?.won===1?360:n(data?.crystals,8)*40),nightmare:n(data?.nightmare,360),crystals:n(data?.crystals,8),won:data?.won===true||data?.won===1,
     defeated:n(data?.defeated),waves:n(data?.waves),endless:n(data?.endless,9999)
    }
@@ -53,7 +53,7 @@ function collection(profile=null){
  }
  function squad(){
   return '<div class="kcSquad">'+heroes.map((name,i)=>action('hero'+i,
-    (p.avatar===i?'<span class="kcCrown" aria-label="Avatar">'+crest+'</span>':'')+
+    (p.avatar===i&&[i,i+18].includes(Captain.decode(p).face)?'<span class="kcCrown" aria-label="Avatar">'+crest+'</span>':'')+
     stamp(i,p.levels[i])+'<span>'+name+'<small>Lv '+p.levels[i]+'</small></span>',
     'kcTile','aria-pressed="'+(i===hero)+'" style="--hero:'+tones[i]+'"')).join('')+'</div>'
  }
@@ -77,6 +77,8 @@ function collection(profile=null){
    return '<div class="kcComparison">'+row('Hero stats',p.name,'You')+
     row('Story Mode',campaignPct(p.campaign),campaignPct(yours.campaign))+
     row('Level',p.levels[hero],yours.levels[hero])+
+    row('Prestige',Captain.decode(p).badges[hero],Captain.decode(yours).badges[hero])+
+    row('Relic',Captain.weapon(hero,Captain.decode(p).gear[hero]),Captain.weapon(hero,Captain.decode(yours).gear[hero]))+
     row('Defeated',fmt(p.kills[hero]),fmt(yours.kills[hero]))+
     TD.weapons[hero].map((weapon,j)=>{
      const k=hero*2+j;
@@ -85,7 +87,7 @@ function collection(profile=null){
  }
  function training(){
    const level=p.levels[hero],suit=armourAt(level),xp=Math.max(0,Number(player.xp[hero])||0),goal=threshold(level+1);
-   const detail=level===100?'Top level reached!':fmt(xp)+' / '+fmt(goal)+' XP · '+armourNames[suit+1]+' at level '+armourLevels[suit+1];
+   const detail=level===100?(Captain.ribbon(xp)||'Master')+' · '+fmt(xp)+' XP':fmt(xp)+' / '+fmt(goal)+' XP · '+armourNames[suit+1]+' at level '+armourLevels[suit+1];
    return '<div class="kcXp"><span>Level '+level+' / 100</span><span>'+fmt(p.kills[hero])+' defeated</span></div>'+
    bar(level===100?1:(xp-threshold(level))/(goal-threshold(level)))+
    '<div class="kcNote">'+detail+'</div>'+
@@ -93,7 +95,7 @@ function collection(profile=null){
     const value=p.gear[hero*2+j];
     return '<div><span>'+weapon+'</span><span class="kcPips">'+[1,2,3,4,5].map(k=>'<i class="'+(k<=value?'lit':'')+'"></i>').join('')+'</span><b>'+value+' / 5</b></div>'
    }).join('')+'</div>'+
-   '<div class="kcEquip">'+action('avatar',p.avatar===hero?crest+'My avatar':'Set as avatar',p.avatar===hero?'kcChosen':'green',p.avatar===hero?'disabled':'')+action('weapons','Weapons','blue')+'</div>'
+   '<div class="kcEquip">'+action('avatar',([hero,hero+18].includes(Captain.decode(p).face))?crest+'My avatar':'Set as avatar',([hero,hero+18].includes(Captain.decode(p).face))?'kcChosen':'green',([hero,hero+18].includes(Captain.decode(p).face))?'disabled':'')+action('weapons','Weapons','blue')+'</div>'
  }
  function stats(){
   return '<div class="kcHeroView '+(visitor?'kcVisiting':'')+'" style="--hero:'+tones[hero]+'">'+
@@ -110,7 +112,8 @@ function collection(profile=null){
  }
  function render(focus=''){
    const body=document.querySelector('#kcRoot');
-   body.innerHTML=header()+
+   body.innerHTML=(visitor?'<div class="cxProfile">'+Captain.picture(p)+'<div><h3>'+p.name+'</h3><small>Captain’s collection</small></div></div>':
+   '<div class="cxLinks">'+action('studio',Captain.picture(p)+' Wardrobe','blue')+action('forge','Relic forge','blue')+action('archive','Chronicles','green')+'</div>')+header()+
    '<div class="choices kcTabs">'+[['heroes','Heroes'],['armour','Armour'],['awards','Awards '+num+'/'+badges.length]].map(([key,text])=>action(key,text,'tab '+(view===key?'current':''),'aria-pressed="'+(key===view)+'"')).join('')+'</div>'+
    (view==='awards'?awards():squad()+(view==='heroes'?stats():outfits()))+
    '<div class="kcFooter">'+(visitor?action('board','‹ Friends','blue')+action('mine','My Kingdom','green'):action('home','‹ Home','blue')+action('characters','Characters','green')+action('mastery','Hero mastery','blue'))+'</div>';
@@ -127,10 +130,13 @@ function collection(profile=null){
    const key=e.target.closest('button')?.dataset.kc;
    if(!key)return;
    sound();
+   if(key==='studio')return Captain.studio();
+   if(key==='forge')return Captain.forge(hero);
+   if(key==='archive')return Chronicle.open(hero);
    if(/^hero[0-5]$/.test(key))hero=+key.at(-1);
    else if(['heroes','armour','awards'].includes(key))view=key;
    else if(key==='avatar'&&!visitor){
-     p.avatar=player.avatar=hero;
+     p.avatar=player.avatar=player.face=hero;player.suit=0;p.look=Captain.look();
      save();scheduleCloud();if(Scores.room())shareProfile();
    }else if(key==='home')return home();
    else if(key==='board')return board(true);

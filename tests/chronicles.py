@@ -1,0 +1,105 @@
+"""Offline touch checks for saved cosmetics, rewards, choices and the scene catalogue."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.getenv('CHROME'),args=['--no-sandbox'])
+    t=browser.new_page(viewport=dict(width=1024,height=768),has_touch=True)
+    errors=[]
+    t.on('pageerror',lambda e:(print('page error',e),errors.append(str(e))))
+    t.set_default_timeout(7000)
+    t.route('https://**',lambda r:r.abort())
+    t.clock.set_fixed_time('2026-12-18T13:05:00Z')
+    t.goto(Path('index.html').resolve().as_uri())
+    ev=t.evaluate
+    def tap(css):t.locator(css).last.tap()
+    def click(k):tap('[data-do="'+k+'"]:visible')
+    def check(tag):
+        assert not errors,errors
+        assert ev('Array.from(document.querySelectorAll("dialog[open]")).every(d=>d.scrollWidth<=d.clientWidth+2)'),tag
+        if os.getenv('SHOTS'):t.screenshot(path='/tmp/cx'+tag+'.jpg')
+    click('player');t.fill('#nick','Fern7');tap('[value=local]')
+    click('settings');click('pickAvatar');check('closet')
+    assert t.locator('[data-pick]:enabled').count()==9
+    tap('[data-pick="7"]');tap('#wearLook');click('home');t.reload()
+    assert ev('player.face===7&&Captain.look()[0]===7')
+    click('kingdom');check('kingdom')
+    tap('[data-kc=archive]');check('ember')
+    assert t.locator('[data-film]').count()==1 and t.locator('#fullFilm').is_disabled()
+    tap('[data-film="0"]');check('film');tap('.cine-skip')
+    ev("""()=>{player.xp=[154000,19100,5000,0,0,0];player.winter=31;player.clears={'adventure-0':100};
+        for(let i=0;i<9;i++)for(let j=0;j<3;j++)player.clears[storySlot(i,j)]??=40;save()}""")
+    tap('[data-book="7"]');check('archive');tap('#fullFilm');tap('.cine-skip')
+    ev('Captain.studio()')
+    tap('[data-pick="0"]');tap('[data-page="1"]');tap('[data-pick="11"]')
+    tap('[data-page="2"]');tap('[data-pick="4"]');tap('#wearLook');check('hat')
+    assert ev('player.face===0&&player.frame===11&&player.hat===4')
+    click('kingdom');tap('[data-kc=forge]');check('forge')
+    tap('[data-equip="2"]')
+    assert ev('Captain.armed(0)===2&&Captain.prestige(player.xp[0])===5')
+    ev("collection({...publicProfile(),name:'Guest'})");check('compare')
+    ev('home()');click('intro');check('intro')
+    ev("""()=>{document.querySelector('.cine-pause').click();for(let i=0;i<9;i++)document.querySelector('.cine-next').click()}""")
+    check('bridge')
+    ev("document.querySelector('.cine-next').click();document.querySelector('.cine-next').click()")
+    check('crown')
+    ev("""()=>{for(let i=0;i<5;i++)document.querySelector('.cine-next').click()}""")
+    check('choice')
+    tap('.cine-answers button:last-child')
+    assert 'draw them' in t.inner_text('.cine-bubble')
+    tap('.cine-back');tap('.cine-answers button:first-child')
+    assert 'hold the ice' in t.inner_text('.cine-bubble')
+    tap('.cine-skip')
+    print('Profile, chapters, locks and both choices passed',flush=True)
+    assert ev("""()=>{
+      const next=()=>document.querySelector('.cine-next').click();
+      const old=player.xp.slice();player.xp.fill(154000);
+      for(let i=0;i<8;i++){
+        const shots=Chronicle.film(i,-1);
+        if(shots.length!==(i===7?32:16)) return false;
+        Cinema.play('archive',i,undefined,0,'Captain',shots);
+        for(let j=0;j<shots.length;j++)next();
+        Cinema.play('crystal',i);
+        next();document.querySelector('.cine-answers button:last-child').click();
+        next();next();next();
+      }
+      player.xp=old;return !globalThis.inCinema
+    }""")
+    for w,h in [(390,844),(740,360)]:
+        t.set_viewport_size(dict(width=w,height=h))
+        for name,op in [('profile','Captain.studio()'),('book','Chronicle.open(7)'),('forge','Captain.forge(0)'),('winter','Winter.showTrail()'),('hero','collection()'),('challenges','Hub.challenges()')]:
+            ev(op);check(name+str(w))
+        ev("Cinema.play('crystal',0)");tap('.cine-next');check('gem'+str(w));tap('.cine-skip')
+    t.set_viewport_size(dict(width=1024,height=768))
+    ev('player.winter=0;home()')
+    click('challenges');click('winter')
+    assert t.locator('[data-winter]:enabled').count()==1
+    before=ev('JSON.stringify([player.runs,player.xp,player.waves,player.arena,player.clears])')
+    for i in range(5):
+        tap('[data-winter="'+str(i)+'"]')
+        assert ev('s.skirmish&&s.winter==='+str(i))
+        ev('place(0,...sites[map][0]);s.wave=9;go();s.queue=[];s.enemies=[]')
+        t.wait_for_function("s.phase==='won'")
+        assert ev('Winter.won('+str(i)+')')
+        assert ev('Captain.armed(0)===2')
+        assert ev('Winter.won(3)')==(i>=3)
+        click('winter')
+    ev('home()');t.reload()
+    assert ev('player.winter===31&&Captain.armed(0)===2&&player.hat===4')
+    assert before==ev('JSON.stringify([player.runs,player.xp,player.waves,player.arena,player.clears])')
+    assert ev("['2026-11-30','2026-12-01','2027-01-06','2027-01-07'].map(v=>Winter.day(new Date(v))).join()==='0,1,37,0'")
+    # Supply a local voice in headless Chromium and check the words and stop controls.
+    t.add_init_script("""window.spoken=[];window.stops=0;
+      Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+        getVoices:()=>[{localService:true,lang:'en-GB'}],
+        speak:u=>spoken.push(u.text),cancel:()=>stops++
+      }});
+      window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};
+    """)
+    t.reload()
+    ev('Cinema.play("crystal",0)');tap('.cine-next')
+    assert ev("spoken.length===2&&spoken[1].includes('Captain,')&&!spoken.join().includes('Fern7')")
+    tap('.cine-voice');assert ev("db.voices===false&&stops===2")
+    tap('.cine-voice');tap('.cine-skip');assert ev("spoken.length===3&&stops===3")
+    assert not errors,errors
+    print('Films, crystal victories, phone, landscape, Christmas unlocks and save isolation passed')

@@ -21,7 +21,7 @@ function publicProfile(){
  const week=currentWeek(),run=player.challenge?.week===week?player.challenge:null;
  let classicStars=0;
  for(let i=0;i<8;i++)for(let d=0;d<3;d++)classicStars+=earned(bestWave(slot(i,d,0)));
- return {name:db.active||'You',avatar:player.avatar||0,levels:player.xp.map(rank),campaign:campaignWaves(),nightmare:journeyWaves(3),gear:heroes.flatMap((_,i)=>['c','d'].map(k=>gearInfo(i,k).rank)),
+ return {name:db.active||'You',look:Captain.look(),avatar:player.avatar||0,levels:player.xp.map(rank),campaign:campaignWaves(),nightmare:journeyWaves(3),gear:heroes.flatMap((_,i)=>['c','d'].map(k=>gearInfo(i,k).rank)),
    kills:player.heroKills||Array(6).fill(0),stars:progress().stars,classicStars,crystals:crystalCount(),won:Number(storyWave(8)>=40),
    endless:Math.max(0,...Object.keys({...player.bests,...player.clears}).map(bestWave).filter(w=>w>40)),
    defeated:player.kills,waves:player.waves,week,weekWave:run?.wave||0,weekScore:run?.score||0}
@@ -83,7 +83,7 @@ function weekly(){
 }
 function survival(){
  const eligible=Object.keys(player.runs).filter(k=>k!=='weekly'&&bestWave(k)>=40&&player.runs[k].phase!=='lost'&&player.runs[k].wave>=40);
- show('Survival','<p>Beat wave 40 to unlock endless waves with the same team. Each wave gets tougher. How long can you hold out?</p>'+
+ show('Survival','<p>Beat wave 40 to unlock endless waves with the same team. Story ends at 40. Survival continues until defeat. Earn XP and unlock portraits at 50, 75 and 100, plus a Storm hat at 60. Best wave · '+publicProfile().endless+'</p>'+
  eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+(key===storySlot(r.map,r.trial||0)?journeys[r.trial||0]:chapters[r.chapter||0]+' · '+modes[r.difficulty])+' · '+r.wave,'blue survivalBtn')}).join('')+
  '<div class="flex">'+btn('challenges','‹ More ways')+btn('free','Map Challenges','green')+'</div>')
 }

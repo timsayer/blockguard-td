@@ -318,18 +318,6 @@
   }
 
   // Each shot lists the action, speaker, line, duration and voice position.
-  const intro=[
-    ['guard','Ember','Look up! The eight crystals are lighting the sky.',5.4,0],
-    ['guard','Frost','One for every kingdom. They keep the shadows away.',5.5,1],
-    ['rift','Ember','Hang on. Is that a hole in the sky?',4.6,0],
-    ['steal','Shadow King','Missed me? I’ve come for those crystals!',5.4,1],
-    ['scatter','Shadow King','Eight guardians! Take one each and guard it well.',5.4,1],
-    ['march','Frost','He’s sending his army down the road to our castle!',5.4,1],
-    ['march','Ember','We’ll need a team. I can hit those speedy ones.',5.5,0],
-    ['team','Frost','I’ll slow them down. You choose where we stand!',5.3,1],
-    ['quest','Ember','Beat the guardians. Win back the crystals. Then we can open his fortress.',6.7,0],
-    ['team','Ember','Ready, captain? Let’s save the Eight Kingdoms!',5.2,0]
-  ]
   const challenge=[
     'My vines will heal my friends as fast as you can hit them!',
     'Feel that chill? Your heroes will be frozen to the spot!',
@@ -339,7 +327,7 @@
     'Listen to the temple drums. My guards are coming!',
     'Now you see me. Now I’m halfway down the road!',
     'Watch the clock. I can wind back the damage you deal!',
-    'You brought all eight crystals to my gate? My guards and I are ready for you!'
+    'Eight locks. Eight keys. Thank you for bringing them all to my door, Captain.'
   ]
   const tips=[
     'Place us near bends so we can hit the same monster twice.',
@@ -399,21 +387,21 @@
   // Each campaign closes the current story before the first hint of the next.
   // A blue spark travels from the King's crown to the final cup.
   const finales=[[
-    ['break',king,'My crown! How did you find its one tiny crack?'],
+    ['break',king,'My crown! No. I can hear the ferry bell again.'],
     ['guard','Frost','The crystals are back in the sky. All eight of them!'],
     ['trophy','Ember','The Bronze cup! Captain, you saved every kingdom!'],
     ['shard','Ranger','Shh. Something fell off his crown. Do you see that blue spark?',0],
     ['reflection','Venom','Ranger, step back. There’s a face in the glass!'],
     ['reflection',king,'Even a tiny piece of a crown makes a very good mirror…']
   ],[
-    ['shatter',king,'No! That’s my very last mirror!'],
+    ['shatter',king,'The last mirror! Who let that boy in the floury boots through?'],
     ['parade','Frost','Eight guardians, all free. And Brambleback’s got his boots back!'],
     ['trophy','Ember','The Silver cup! Boom, did you get our picture?'],
     ['portrait','Boom','Better. I painted it myself! Eight guardians and… nine shadows?',0],
     ['escape','Volt','Your paint’s running, Boom. It’s running up the sky!'],
     ['eclipse','Frost','The king’s shadow! It’s going for the sun!']
   ],[
-    ['break',king,'Eight beams of light? Where’s a shadow supposed to hide?'],
+    ['break',king,'Take the crown. Just let me hear that second bell once more.'],
     ['dawn','Frost','Look! The first ray of sunshine!'],
     ['trophy','Ember','The Gold cup! From the first crystal to the last shadow, we did it!'],
     ['breakfast','Frost','Pancakes for everyone! Save the biggest one for {captain}!'],
@@ -461,7 +449,7 @@
     ['Every time I stomp, my mirror stomps back. Hear that?', 'I heard a cry from the marsh. It sounded like Moonblink!'],
     ['Blink once and I’ll be behind you!', 'I saw a clock running backwards. Better hurry!'],
     ['Tick, tock. I can do this all day. Over and over.', 'All eight of us are free! We’ll show you the way to the king.'],
-    ['The last mirror shows your greatest fear. Me, of course!']
+    ['Look in the last mirror. Tell me what you see wearing your face.']
   ],[
     ['I can grow a forest tall enough to hide that beacon!', 'The boats are following our light through the fog!'],
     ['Even the flame in that tower will freeze.', 'The second light is bouncing off every icicle!'],
@@ -471,7 +459,7 @@
     ['My stone guards have stood here for a thousand nights.', 'The temple bells are ringing. Even the stone guards are awake!'],
     ['You can’t light a tower you can’t see!', 'The moon is shining in the water. Just one tower left!'],
     ['One turn of my key and it’s midnight again!', 'Eight lights! All their beams are pointing to the fortress!'],
-    ['Come closer, captain. My shadow has room for you too!']
+    ['The longer you hold that light, the longer my shadow grows.']
   ],[
     ['In this dream, even my vines can run!', 'The spark is safe. Why is the sea floating up into the sky?'],
     ['One tiny snowflake could put that spark out.', 'A snowman just offered me a cup of tea!'],
@@ -481,7 +469,7 @@
     ['The drums get louder when you close your eyes.', 'That wasn’t a drum. That was someone snoring!'],
     ['Why keep a spark when you could sleep under the moon?', 'I can hear an alarm clock. We’re getting close!'],
     ['When my alarm goes off, this dream is over!', 'We beat the alarm! Only the Dream King stands in our way.'],
-    ['I’ve been expecting you. Did you remember your pyjamas?']
+    ['You hear a bell. You open your eyes. How do you know you’re awake?']
   ]]
   function sequel(kind,i,tier,captain){
     const rival=tier===1?'mirrorFoe':tier===2?'eclipseFoe':'dreamFoe'
@@ -505,16 +493,13 @@
     }
     return timed(shots().map(([action,who,line,side])=>[action,who,line.replace('{captain}',captain),side]))
   }
-  function script(kind,index){
-    if(kind==='intro')return intro
+  function script(kind,index,captain){
+    if(kind==='intro')return Chronicle.opening(captain)
     if(kind==='arrival')return [
       ['face',names[index],challenge[index],6,1],
       ['face','Ember',tips[index],6,0]
     ]
-    if(kind==='crystal'&&index<8)return [
-      ['win','Ember','You won back the '+crystals[index]+' Crystal!',4,0],
-      ['win','Frost',restored[index],4.8,1]
-    ]
+    if(kind==='crystal'&&index<8)return Chronicle.victory(index,captain)
     if(kind==='ending')return timed(finales[0])
     if(quickTales[kind])return timed(quickTales[kind])
     if(kind==='milestone')return [
@@ -526,6 +511,7 @@
     const [action,,,,side]=shot
     const {poly,rect,oval,glint,halo}=brush(c)
     const foe=action==='face'?index:8
+    if(action==='stage')return Stage.paint(c,shot,p,t,{poly,rect,oval,glint,halo,portal,jewel,block,burst,bat,scenery,light})
     const world=quickTales[kind]?index:['shard','reflection','dream','flock'].includes(action)?6:tier&&(kind==='crystal'||kind==='arrival')?index:action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
     const [sky,land,ground]=scenery(world)
     const motion=sin(t*.52)
@@ -971,11 +957,19 @@
       rect(0,0,960,460,'#22154a');c.globalAlpha=1
     }
   }
-  function play(kind='intro',index=0,done=()=>{},tier=0,captain=storyCaptain()){
+  function play(kind='intro',index=0,done=()=>{},tier=0,captain=storyCaptain(),custom=null){
     if(globalThis.inCinema)return
     globalThis.inCinema=true
-    const shots=tier?sequel(kind,index,tier,captain):script(kind,index)
-    const title=kind==='skirmish'?'Quick Battle':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
+    const shots=custom||(tier?sequel(kind,index,tier,captain):script(kind,index,captain))
+    for(let j=shots.length-1;j>=0;j--){
+      const meta=shots[j][5]
+      if(meta?.answers)shots.splice(j+1,0,answer(meta,0))
+    }
+    function answer(meta,i){
+      const [,a,speaker,text]=meta.answers[i]
+      return Chronicle.shot(a,speaker,text,a==='ice'?1:0,a==='ice'?0:1,meta.world)
+    }
+    const title=kind==='archive'?Lore[index].title:kind==='skirmish'?'Quick Battle':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
       tier&&kind==='ending'?[null,'The last mirror','Sunrise','Wide awake'][tier]:
       tier&&kind==='crystal'?[null,names[index]+' rescued',crystals[index]+' Beacon','Spark protected'][tier]:
       kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'
@@ -983,7 +977,7 @@
     el.id='bg-cinema'
     el.dataset.tier=tier
     el.setAttribute('aria-label',title)
-    el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-back" aria-label="Previous line">‹</button><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-line"></div>'
+    el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-voice">Voices</button><button class="cine-back" aria-label="Previous line">‹</button><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-answers"></div><div class="cine-line"></div>'
     const find=q=>el.querySelector(q)
     const screen=find('canvas')
     const res=innerWidth<780?1:1.5
@@ -997,10 +991,18 @@
     for(const shot of shots)line.append(document.createElement('i'))
     document.body.append(el)
     el.showModal()
+    const mic=find('.cine-voice'),track=Soundtrack.create(mic,captain),choices=find('.cine-answers')
+    function listen(){
+      track.stop();track.label()
+      if(playing&&!document.hidden&&!finished)track.speak(shots[n])
+    }
+    mic.onclick=()=>{db.voices=mic.textContent==='Subtitles'||db.voices===false;persist();listen()}
+    document.addEventListener('visibilitychange',listen)
     const ding=(freq,duration=.2)=>{if(typeof sound==='function')sound(freq,duration,.04)}
     function finish(){
       if(finished)return
-      finished=true;cancelAnimationFrame(raf)
+      finished=true;cancelAnimationFrame(raf);track.stop()
+      document.removeEventListener('visibilitychange',listen)
       el.close();el.remove()
       globalThis.inCinema=false
       done?.()
@@ -1019,6 +1021,17 @@
       const preview=kind==='ending'&&tier<2&&n>=3
       find('.cine-controls b').textContent=preview?'Next · '+['Epic','Legendary'][tier]:
         kind==='ending'&&tier===2&&n>=4?(n===4?'Story complete · 100%':n<7?'One last spark':n===7?'The Shadow King returns':'Nightmare unlocked!'):title
+      const info=shots[n][5]
+      if(info?.chapter)find('.cine-controls b').textContent=info.chapter
+      choices.replaceChildren()
+      next.hidden=!!info?.answers
+      info?.answers?.forEach(([label],index)=>{
+        const b=document.createElement('button');b.className=index?'blue':'green';b.textContent=label
+        b.onclick=()=>{shots[n+1]=answer(info,index);advance();next.focus({preventScroll:true})}
+        choices.append(b)
+      })
+      if(info?.answers)choices.firstChild.focus({preventScroll:true})
+      listen()
       back.disabled=n===0
       el.style.setProperty('--voice',tint)
       find('.cine-bubble b').textContent=speaker
@@ -1026,7 +1039,7 @@
       next.textContent=n===shots.length-1?'Continue ›':'Next ›'
       for(let j=0;j<shots.length;j++)line.children[j].style.setProperty('--pct',j<n?'100%':'0%')
       draw()
-      ding(['rift','steal','scatter','face','break','mirrorKing','eclipseKing','dreamKing','mirrorFoe','dreamFoe','eclipseFoe'].includes(action)?165:523)
+      if(!info)ding(['rift','steal','scatter','face','break','mirrorKing','eclipseKing','dreamKing','mirrorFoe','dreamFoe','eclipseFoe'].includes(action)?165:523)
     }
     function advance(){
       n++;start()
@@ -1035,7 +1048,7 @@
       if(n>0){n--;start()}
     }
     function pause(){
-      playing=!playing
+      playing=!playing;listen()
       toggle.setAttribute('aria-label',playing?'Pause':'Play')
     }
     function frame(now){
@@ -1044,11 +1057,11 @@
       if(dt<1/36){raf=requestAnimationFrame(frame);return}
       last=now
       if(playing&&!document.hidden){
-        clock+=dt;elapsed+=dt
+        clock+=dt;elapsed+=dt;track.tick(shots[n],elapsed)
         if(['win','team','star','guard','parade','dawn','kindle','rescue','trophy','friends'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
           ding([659,784,1047][chime++],.33)
         }
-        if(elapsed>=shots[n][3])advance()
+        if(elapsed>=shots[n][3]&&!shots[n][5]?.answers&&(!track.speaking()||elapsed>shots[n][3]+5))advance()
         else draw()
       }
       if(!finished)raf=requestAnimationFrame(frame)
@@ -1059,7 +1072,7 @@
       e.stopPropagation()
       if(e.repeat)return
       if(e.code==='ArrowLeft'){e.preventDefault();previous()}
-      if(e.code==='ArrowRight'){e.preventDefault();advance()}
+      if(e.code==='ArrowRight'&&!shots[n][5]?.answers){e.preventDefault();advance()}
       if(e.code==='Space'){e.preventDefault();pause()}
     }
     start()

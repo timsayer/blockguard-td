@@ -103,10 +103,11 @@ function weaponBook(i,previewOnly=false){
   '<button class="green" data-do="gear'+k+'" '+(s.coins<cost?'disabled':'')+'>'+(tier?'Upgrade to '+(tier+1):'Equip')+' '+cash(cost)+'</button>';
   return '<article class="branch '+(locked?'other':'')+'"><div class="weaponTitle"><img src="'+portrait(i,k,5)+'" alt=""><div>'+TD.weapons[i][n]+'<small>Mastery '+info.rank+'/5</small></div></div>'+list+action+'</article>'
  }).join('');
- show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(mode==='team'?Team.savedCampaign()?'Ranks belong to this team. ':'Quick matches do not train weapons. ':transient()||chapter===4?'Only Story Mode, Survival and Map Challenges train weapons. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
+ show(heroes[i]+' · Weapons','<div class="armoury">'+(mode!=='team'&&chapter!==4&&(!transient()||shortGame())?'<small>Relic · '+Captain.weapon(i,Captain.armed(i))+' · Choose in My Kingdom</small>':'')+'<div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(mode==='team'?Team.savedCampaign()?'Ranks belong to this team. ':'Quick matches do not train weapons. ':transient()||chapter===4?'Only Story Mode, Survival and Map Challenges train weapons. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
 }
 function equip(k){
  if(!selected||!TD.upgrade(s,selected,k))return;
+ Captain.fit(selected);
  selected.gearBonus=transient()&&!shortGame()||chapter===4?0:gearInfo(selected.type,k).rank;
  sound(960,.2);closePanel();shop();save();
  toast(TD.weapons[selected.type][k==='c'?0:1]+' · Tier '+selected[k])
@@ -114,7 +115,7 @@ function equip(k){
 function mastery(){
  show('Hero mastery','<div class="roster">'+heroes.map((h,i)=>{
   const xp=player.xp[i],n=rank(xp);
-  return '<article class="block"><div class="flex"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+'/100</div><div class="small">'+size(xp)+(n<100?' / '+size(threshold(n+1)):'')+' XP</div>'+bar(n===100?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'+
+  return '<article class="block"><div class="flex"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+'/100</div><div class="small">'+size(xp)+(n<100?' / '+size(threshold(n+1)):'')+' XP · '+Captain.ribbon(xp)+'</div>'+bar(n===100?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'+
   ['c','d'].map((k,j)=>{const a=gearInfo(i,k);return '<div class="row training"><span>'+TD.weapons[i][j]+' · '+a.rank+'/5</span><span>'+(a.goal?a.waves+'/'+a.goal+' waves':'Max')+'</span></div>'}).join('')+
   btn('inspect'+i,'View weapons ›','text')+'</article>'
  }).join('')+'</div><p class="small">Each hero type earns 5 XP per wave defended, 1 per enemy defeated and 10 per boss. Epic gives 1.5× XP and Legendary gives 2.25× XP. Each rank adds 1% damage to new games. Equipped weapons level up separately.</p>','wide')

@@ -56,7 +56,7 @@ with sync_playwright() as p:
     look('unlocked')
     tap('home');tap('player');t.fill('#nick','Comet9');t.locator('[value=local]').tap()
     tap('settings');look('settings');tap('pickAvatar')
-    t.locator('[data-kc=hero3]').tap();t.locator('[data-kc=avatar]').tap()
+    t.locator('[data-pick="3"]').tap();t.locator('#wearLook').tap()
     assert t.evaluate('player.avatar===3')
     t.reload();assert t.evaluate('player.avatar===3')
     assert not errors,errors

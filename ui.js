@@ -58,7 +58,7 @@ function load(m,d,restart=false,h=player.chapter||0,t=0){
  heroes.forEach((_,i)=>portraits[i]=figure(i,0,'',0,transient()&&!shortGame()||h===4?0:rank(player.xp[i])).toDataURL());
  for(const key in gearIconCache)delete gearIconCache[key];
  for(const t of s.towers){
-   t.c??=0;t.d??=0;
+   t.c??=0;t.d??=0;Captain.fit(t);
    t.gearBonus=h!==4&&(t.c||t.d)?gearInfo(t.type,t.c?'c':'d').rank:0;
  }
  paused=s.phase==='wave';
@@ -83,7 +83,7 @@ function shop(){
  $('shop').innerHTML='<div class="row"><h2>Heroes</h2>'+btn('mastery',icon('star')+'Mastery','')+'</div><div class="grid">'+heroes.map((h,i)=>'<button class="card '+(i===pick?'selected':'')+'" data-do="hero'+i+'" title="'+powers[i]+'" style="--c:'+tones[i]+'"><img draggable="false" src="'+portraits[i]+'" alt=""><span class="title">'+h+'</span>'+cash(TD.types[i].cost)+'</button>').join('')+'</div>'
  }else{
  let stats=TD.stats(t),k=t.c?'c':t.d?'d':'',tier=t[k]||0;
- const name=k?TD.weapons[t.type][k==='c'?0:1]:'Choose weapon';
+ const name=t.relic?Captain.weapon(t.type,t.relic):k?TD.weapons[t.type][k==='c'?0:1]:'Choose weapon';
  $('shop').className='detail';
  $('shop').innerHTML='<div class="row"><h2>'+heroes[t.type]+'</h2>'+btn('back','All heroes','')+'</div><div class="hero"><img src="'+portrait(t.type,k,tier)+'" alt=""><div>'+powers[t.type]+'<small>'+stats.damage+' damage <br>'+size(t.kills)+' defeated</small></div></div>'+
  '<button data-do="weapons" class="weaponBtn"><span>'+name+(tier?' · '+tier+'/5':'')+'</span><b>›</b></button>'+
@@ -252,6 +252,7 @@ function go(){
  if(s.phase==='wave'){paused=!paused;hud();save();return}
  if(!s.towers.length){if(pick<0&&!spot)choose(0);toast(spot?'Choose a hero first':'Place a hero first');return}
  if(!db.active&&!transient())return nameBox(go);
+ if(mode!=='team')s.towers.forEach(Captain.fit);
  if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.bossRush)toast((s.elite?'Elite · ':'')+'T'+TD.rushTier(s.wave)+' · Fight '+s.wave/5+' of 8');else if(s.wave%5===0)toast(s.wave===40&&chapter===0?Cinema.names[map]+' incoming!':s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save();if(!transient())scheduleCloud(800)}
 }
 function act(a){

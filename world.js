@@ -222,7 +222,7 @@ globalThis.worldMap=function worldMap(index,t=0){
  panel.querySelectorAll('.wmGems canvas').forEach((el,i)=>paint(el,Cinema.gem(i)));
  illustrate(find('#wmWater'),states);
  const avatar=Number.isInteger(player.avatar)&&player.avatar>=0&&player.avatar<6?player.avatar:0;
- const hero=figure(avatar,0,'',0,player.xp?rank(player.xp[avatar]):0);
+ const hero=Captain.portrait(publicProfile());
  const guard=find('#wmGuard');paint(guard,hero);
  const buttons=panel.querySelectorAll('.wmIsland');
  function select(i){

@@ -10,7 +10,7 @@ const Hub=(()=>{
  function front(){
   const p=publicProfile(),t=frontier(),previous=!!(s.towers.length||s.wave),learn=!previous&&!db.trained&&!player.intro&&!player.waves;
   const title='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div>'+btn('intro',icon('play')+' Watch intro','trailer')+'</div>';
-  const profile=db.active?btn('player',art(figure(p.avatar,0,'',0,p.levels[p.avatar]))+db.active+' ▾','playerTag')+
+  const profile=db.active?btn('player',Captain.picture(p)+db.active+' ▾','playerTag')+
     btn('saves','<span data-save-status></span> · Save & restore','saveLink'):btn('player','New player','text')+btn('restore','Restore game','text');
   const location=s.wave>40?'Survival':mode==='story'?journeys[trial]:mode==='weekly'?'Weekly':'Challenge · '+chapters[chapter];
   const objective=s.phase==='won'?'Victory':s.phase==='lost'?'Defeat':'Wave '+(s.wave+Number(s.phase==='build'));
@@ -23,7 +23,7 @@ const Hub=(()=>{
     tile('challenges',rival(4)+art(figure('titan')),'More Ways to Play','Battles, bosses & challenges','sunset')+
     tile('team',hero(3)+hero(0),'Team Play','2–4 players','violet')+
     tile('trainingHub',hero(1,'d'),'Training Ground','Lessons, guide & sandbox','lagoon')+
-    tile('kingdom',art(figure(p.avatar,2,'c',5,p.levels[p.avatar])),'My Kingdom','Heroes & awards','pine')+
+    tile('kingdom',Captain.picture(p),'My Kingdom','Heroes, stories & looks','pine')+
    '</div><div class="homeFoot">'+foot('groupHelp',icon('star'),Scores.room()?'Friends group':'Friends')+foot('board',icon('cup'),'Leaderboard')+foot('settings',settingsIcon,'Settings')+'</div></div>','mainMenu');
   coverArt($('cover'));refreshSaveStatus()
  }
@@ -37,6 +37,7 @@ const Hub=(()=>{
     tile('bossRush',rival(4)+rival(8),'Boss Rush','8 fights · Tiers 1–5 · Elite','sunset')+
     tile('survival',art(figure('titan')),'Survival','Keep going after wave 40','violet')+
     tile('weekly',art(Cinema.gem(6)),'Weekly Challenge','20 waves · New on Monday','pine')+
+   tile('winter',Captain.picture({look:[27,6,4]}),'Christmas trail',Winter.day()?'Five battles · Earn prizes':'Opens 1 December','lagoon')+
    '</div><p class="small hubNote">Map Challenges earn XP, stars and leaderboard points. Free Play, Quick Battle and Boss Rush save personal bests.</p>'+
    '<div class="row">'+btn('home','‹ Home')+btn('records','Battle records'+(wins?' · '+wins+' wins':''),'text')+'</div>','wide hub');
  }
@@ -52,13 +53,16 @@ const Hub=(()=>{
   show('Settings','<div class="settingsGrid">'+btn('audio',icon(db.sound?'sound':'mute')+' Sound · '+(db.sound?'On':'Off'))+
    (db.active?btn('renameUser','Change username')+btn('pickAvatar','Profile picture'):'')+
    btn('player',db.active?'Switch player':'New player')+(db.active?btn('saves','Save & restore'):'')+btn('restore','Restore game')+
-   btn('how','How to play')+btn('theatre','Story theatre')+'</div><div class="flex">'+btn('home','‹ Home','green')+'</div>','settings')
+   btn('how','How to play')+btn('theatre','Story theatre')+btn('voices','Voices · '+(db.voices===false?'Off':'On'))+btn('archive','Chronicles')+'</div><div class="flex">'+btn('home','‹ Home','green')+'</div>','settings')
  }
  function theatre(){
   const choices=journeys.map((name,i)=>journeyOpen(i)?btn('watchBook'+i,name+' · '+Cinema.titles[i])+(journeyWaves(i)===360?btn('watchEnd'+i,name+' ending','text'):''):'').join('');
-  show('Story theatre','<p>Watch your adventures again. Each new story opens as you play.</p><div class="theatre">'+choices+'</div><div class="flex">'+btn('settings','‹ Settings')+btn('home','Home','green')+'</div>')
+  show('Story theatre','<p>Watch your adventures again. Each new story opens as you play.</p><div class="theatre">'+btn('archive','Chronicles · Hero stories','green')+choices+'</div>'+Chronicle.theatre()+'<div class="flex">'+btn('settings','‹ Settings')+btn('home','Home','green')+'</div>')
  }
  function handle(a){
+  if(/^memory[0-7]$/.test(a)){
+   const i=+a.at(-1);if(storyWave(i)>=40)Cinema.play('crystal',i,theatre);return true
+  }
   if(/^guideMaps[0-3]$/.test(a)){requirePlayer(()=>maps(map%8,level,+a.at(-1)));return true}
   if(/^watch(Book|End)[0-3]$/.test(a)){
    const t=+a.at(-1),ending=a.startsWith('watchEnd');
@@ -69,7 +73,11 @@ const Hub=(()=>{
    case 'playJourney':requirePlayer(()=>player.intro&&mode==='story'&&storyOpen(map,trial)?storyPlay(map,false,trial):startStory());break;
    case 'challenges':challenges();break;
    case 'guide':GameGuide.open();break;
-   case 'pickAvatar':collection();break;
+   case 'pickAvatar':requirePlayer(()=>Captain.studio());break;
+   case 'winter':Winter.showTrail();break;
+   case 'forge':requirePlayer(()=>Captain.forge(player.avatar||0));break;
+   case 'archive':Chronicle.open();break;
+   case 'voices':db.voices=db.voices===false;persist();settings();break;
    case 'renameUser':UserName.open();break;
    case 'settings':settings();break;
    case 'theatre':theatre();break;

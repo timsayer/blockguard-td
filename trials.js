@@ -57,8 +57,9 @@ function storyCaptain(){
 }
 function journeyResult(){
  const won=s.phase==='won',finish=won&&map===8,more=finish&&trial<3;
- const title=finish?trophies[trial]+' cup won!':won?[Cinema.crystals[map]+' Crystal won!','Guardian freed!','Beacon lit!','Spark saved!'][trial]:'The castle fell';
- const detail=finish?[
+ const survival=!won&&s.wave>40;
+ const title=survival?'Survival ended':finish?trophies[trial]+' cup won!':won?[Cinema.crystals[map]+' Crystal won!','Guardian freed!','Beacon lit!','Spark saved!'][trial]:'The castle fell';
+ const detail=survival?'Your map is complete. Try to beat your Survival record or carry on with the story.':finish?[
   'Eight crystals restored! Epic is open. Your heroes are coming with you.',
   'The mirrors have shattered. Legendary is open. Bring back the sun!',
   'Story complete · 100%!<br>“'+storyCaptain()+', I’ve made one last challenge just for you.”<br>Nightmare unlocked · Nine maps. One life per map.',
@@ -67,5 +68,5 @@ function journeyResult(){
  trial===3?'One life, no second chances. Try a new mix of waves.':'Try Frost near a bend and upgrade Ember to hit a crowd.';
  const primary=more?btn('journey'+(trial+1),'Explore '+journeys[trial+1],'green'):won?btn('currentMap','World map','green'):btn('again','Try again','green');
  show(title,'<h3>'+realms[map]+'</h3><div class="block row"><span>'+result().wave+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
- storyStrip()+'<p>'+detail+'</p><div class="flex">'+primary+(more||!won?btn('currentMap','World map'):'')+(won?btn('endless','Survival'):'')+btn('kingdom','My Kingdom')+btn('home','Home')+'</div>')
+ storyStrip()+'<p>'+detail+'</p>'+(won?'<p class="small">Map complete · Wave 40. Survival is optional.'+(!trial?' Your wardrobe now includes '+Cinema.names[map]+'.'+(map===2?' Level 25 heroes can equip their second relic.':''):'')+'</p>':'')+'<div class="flex">'+primary+(more||!won?btn('currentMap','World map'):'')+(won?btn('endless','Survival')+btn('archive','Chronicles'):'')+btn('kingdom','My Kingdom')+btn('home','Home')+'</div>')
 }

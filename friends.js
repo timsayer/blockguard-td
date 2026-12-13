@@ -107,7 +107,7 @@ function updateBoard(){
  }).join('')+'</tbody></table>':'<div class="leagueEmpty">'+icon('cup')+'<span>'+empty+'</span></div>';
  for(const c of holder.querySelectorAll('canvas[data-avatar]')){
    const r=entries[Number(c.dataset.avatar)];
-   c.getContext('2d').drawImage(figure(r.avatar,0,'',0,r.level),0,0,96,96)
+   c.getContext('2d').drawImage(Captain.portrait(r.profile),0,0,96,96)
  }
  holder.scrollTop=scroll;
  holder.onclick=ev=>{
@@ -116,7 +116,7 @@ function updateBoard(){
    sound();collection(boardLive?r.profile:null)
  };
  $('status').textContent=boardLive?netMsg:'This browser and added score links';
- $('leagueNote').textContent=boardLive?'Tap a hero to compare. Anyone with the group link can join and see hero levels and scores.':'Share a snapshot of the top 54 scores.'+(Scores.live?' For live hero comparisons, choose Friends.':'');
+ $('leagueNote').textContent=boardLive?'Tap a hero to compare. Anyone with the group link can join and see looks, hero levels, relics and scores.':'Share a snapshot of the top 54 scores.'+(Scores.live?' For live hero comparisons, choose Friends.':'');
 }
 function board(live=!!Scores.room()){
  boardLive=!!live;
@@ -159,13 +159,13 @@ async function syncJourneys(profiles,card){
  if(card&&db.active===card.name&&room===Scores.room()){
   const i=profiles.findIndex(p=>p.name.toLowerCase()===card.name.toLowerCase());
   if(i>=0)input.card={id:ids[i],proof:await hash('writer|'+Scores.identity(card.name).secret),
-   campaign:card.campaign,nightmare:card.nightmare,levels:card.levels}
+   campaign:card.campaign,nightmare:card.nightmare,levels:card.levels,look:card.look}
  }
  const extra=await TeamShelf.query('campaign',input);
  if(!Array.isArray(extra)||room!==Scores.room())throw Error();
  return profiles.map((p,i)=>{
   const stats=extra.find(v=>v.id===ids[i]);
   if(!stats)return p;
-  return {...p,campaign:stats.campaign,nightmare:stats.nightmare,levels:p.levels.map((n,j)=>Math.max(n,stats.levels[j]))}
+  return {...p,look:stats.look,campaign:stats.campaign,nightmare:stats.nightmare,levels:p.levels.map((n,j)=>Math.max(n,stats.levels[j]))}
  })
 }

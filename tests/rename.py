@@ -49,6 +49,7 @@ with sync_playwright() as p, subprocess.Popen(["node","tests/fixture.cjs"], text
     click('accountDone')
     t.evaluate("""()=>{
       player.xp[0]=19000;player.avatar=3;player.waves=104;
+      Object.assign(player,{winter:15,face:28,hat:4,frame:6,relics:{0:3}});
       player.clears={'adventure-0':40,'adventure-1':10,'0:0':25};
       player.teams=[{code:'ABCD28',key:'a'.repeat(32),crest:16,id:'one'}];
       const r=player.bests['0:0']={name:db.active,score:8000,kills:200,map:0,difficulty:0,wave:25};
@@ -94,7 +95,7 @@ with sync_playwright() as p, subprocess.Popen(["node","tests/fixture.cjs"], text
     click('restore');t.fill('#restoreName','Pine8');t.fill('#restoreCode',code)
     t.locator('#retrieve').tap();t.locator('#acceptRestore').tap()
     assert t.evaluate("""db.active==='Pine8'&&player.avatar===3&&player.xp[0]===19000&&
-       player.teams[0].code==='ABCD28'&&campaignWaves()===50&&progress().stars===2""")
+       player.teams[0].code==='ABCD28'&&Captain.armed(0)===3&&player.hat===4&&player.face===28&&player.frame===6&&campaignWaves()===50&&progress().stars===2""")
     assert t.evaluate("Scores.identity(db.active).secret")==move['secret']
     t.evaluate("shareProfile()")
     t.wait_for_function("netMsg==='Up to date'")
