@@ -46,3 +46,10 @@
 #bg-cinema:not([data-tier="0"]) .cine-caption{background:linear-gradient(135deg,var(--curtain),#14203f)}
 #bg-cinema:not([data-tier="0"]) .cine-controls b{color:var(--trim);text-shadow:0 2px 3px #080622}
 #bg-cinema:not([data-tier="0"]) .cine-line i{background:linear-gradient(to right,var(--trim) var(--pct,0%),#071632 var(--pct,0%))}
+#bg-cinema .cine-controls .cine-back{padding:0 .48em .14em;line-height:1}
+#bg-cinema .cine-back:disabled{opacity:.52}
+@media(max-width:390px) and (orientation:portrait){
+  #bg-cinema .cine-controls>div{gap:.23em}
+  #bg-cinema .cine-controls button{padding:.4em .55em}
+  #bg-cinema .cine-controls b{max-width:49%;font-size:.95em}
+}

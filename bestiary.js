@@ -63,7 +63,7 @@
  }
  let stampKey='',featured;
  globalThis.updateScout=()=>{
-  const key=[s.map,s.chapter,s.week,s.wave+(s.phase==='build'?1:0)].join('/');
+  const key=[s.map,s.chapter,s.week,s.trial,s.skirmish,s.wave+(s.phase==='build'?1:0)].join('/');
   const changed=stampKey!==key;
   if(changed){
    stampKey=key;
@@ -119,9 +119,9 @@
     '<div class="castQuote">'+c.line+'</div></div>'+
     '<div class="castInfo"><h3>'+c.name+'</h3><span>'+caption+'</span>'+
     '<div class="castNums">'+numbers.map(([label,n])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
-    '<div class="castTip">'+c.tip+'</div>'+
+    '<div class="castTip">'+(battle&&globalThis.Fortress?.hint(s)?'<b>'+Fortress.hint(s)+'</b><br>':'')+c.tip+'</div>'+
     '<button class="castReply" data-rival="'+rival.id+'" style="--rival:'+rival.colour+'">'+art(rival)+'<span><b>'+rival.name+'</b>'+c.reply+'</span>›</button></div></div>'+
-    '<div class="castActions">'+(battle?btn('close',atHome?'‹ Home':'Back to battle','green'):btn('kingdom','‹ My Kingdom','blue'))+
+    '<div class="castActions">'+(battle?btn('close',atHome?'‹ Home':'Back to battle','green'):source==='training'?btn('trainingHub','‹ Training Ground','blue'):btn('kingdom','‹ My Kingdom','blue'))+
     '<button class="blue" data-next>Next character ›</button></div>';
    for(const canvas of root.querySelectorAll('canvas[data-art]'))canvas.getContext('2d').drawImage(picture(byId(canvas.dataset.art)),0,0);
    if(focus)root.querySelector(focus)?.focus({preventScroll:true});

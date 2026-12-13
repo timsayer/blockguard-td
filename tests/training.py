@@ -20,4 +20,11 @@ with sync_playwright() as p:
  t.locator('.lesson-top button').tap()
  assert not errors
  assert t.evaluate('mode!=="training"&&document.querySelectorAll(".lesson-coach").length===0')
- print('Training complete')
+ t.fill('#nick','Tester');t.locator('[value=local]').tap()
+ t.wait_for_function('globalThis.inCinema')
+ t.keyboard.press('Escape');t.locator('#wmPlay').tap()
+ t.wait_for_function('globalThis.inCinema')
+ t.keyboard.press('Escape')
+ assert t.evaluate('mode==="story"&&map===0&&s.wave===0&&db.trained&&player.intro')
+ assert not errors,errors
+ print('Training, nickname, intro and first map complete')

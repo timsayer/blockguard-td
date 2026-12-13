@@ -51,11 +51,11 @@ function load(m,d,restart=false,h=player.chapter||0,t=0){
  chapter=h;
  map=m;level=d;clearSelection();autoTime=0;auto=false;speed=1;
  const previous=!restart&&player.runs[slotNow()];
- s=previous||TD.create(paths[m],d,transient()?[]:player.xp.map(rank),m,h);
+ s=previous||TD.create(paths[m],d,transient()&&!shortGame()?[]:player.xp.map(rank),m,h);
  if(!previous&&trial)TD.applyTrial(s,trial,crypto.getRandomValues(new Uint32Array(1))[0]);
  s.chapter=h;s.map=m;
  if(h===4)s.week??=currentWeek();
- heroes.forEach((_,i)=>portraits[i]=figure(i,0,'',0,transient()||h===4?0:rank(player.xp[i])).toDataURL());
+ heroes.forEach((_,i)=>portraits[i]=figure(i,0,'',0,transient()&&!shortGame()||h===4?0:rank(player.xp[i])).toDataURL());
  for(const key in gearIconCache)delete gearIconCache[key];
  for(const t of s.towers){
    t.c??=0;t.d??=0;
@@ -63,7 +63,7 @@ function load(m,d,restart=false,h=player.chapter||0,t=0){
  }
  paused=s.phase==='wave';
  $('map').innerHTML=icon('map')+(m===8?'Fortress':realms[m])+icon('down');
- $('mission').textContent=mode==='story'?journeys[trial]:mode==='training'?'Training':mode==='sandbox'?'Sandbox ▾':h===4?'Weekly':chapters[h]+' · '+modes[d];
+ $('mission').textContent=shortGame()?Shorts.name(mode):mode==='story'?journeys[trial]:mode==='training'?'Training':mode==='sandbox'?'Sandbox ▾':h===4?'Weekly':chapters[h]+' · '+modes[d];
  $('speed').textContent='1×';$('auto').classList.remove('on');$('sound').innerHTML=icon(db.sound?'sound':'mute');
  $('toast').textContent='';shop();hud();save();
 }
@@ -95,16 +95,21 @@ function shop(){
 }
 let lastGo='',lastHint='';
 function hud(){
- for(let [id,v] of [['lives',s.lives],['coins',size(s.coins)],['wave',s.wave+(s.phase==='build'?1:0)],['goal',mode==='sandbox'?'':chapter===4?' / 20':s.wave>=40?'':' / 40'],['charge',s.cooldown?Math.ceil(s.cooldown)+'s':'Burst']]){
+ const n=s.wave+Number(s.phase==='build'),rush=mode==='bossRush'||!!s.bossRush;
+ for(let [id,v] of [['lives',s.lives],['coins',size(s.coins)],['wave',rush?Math.ceil(n/5):n],['goal',rush?' / 8':s.skirmish?' / 10':mode==='sandbox'?'':chapter===4?' / 20':s.wave>=40?'':' / 40'],['charge',s.cooldown?Math.ceil(s.cooldown)+'s':'Burst']]){
   if($(id).textContent!==String(v))$(id).textContent=v
  }
  document.querySelectorAll('.card').forEach((el,i)=>el.classList.toggle('poor',s.coins<TD.types[i].cost));
  document.querySelectorAll('[data-cost]').forEach(el=>{el.disabled=s.coins<+el.dataset.cost});
  let running=s.phase==='wave'&&!paused;
- let action=s.phase==='lost'?'Try again':s.phase==='won'?(chapter===4?'Results':'Endless'):running?'Pause':paused?'Resume':autoTime?'Wait '+Math.ceil(autoTime):'Start wave';
+ let action=s.phase==='lost'?'Try again':s.phase==='won'?(chapter===4||shortGame()?'Results':'Survival'):running?'Pause':paused?'Resume':autoTime?'Wait '+Math.ceil(autoTime):'Start wave';
  if(action!==lastGo){lastGo=action;$('go').innerHTML=icon(running||autoTime?'pause':'play')+action;$('go').className=running||autoTime?'blue':'green'}
  let hint=s.phase==='lost'?'Castle lost · Try a new defence':paused?'Game paused':spot?'Now choose a hero':pick>=0?heroes[pick]+' · '+powers[pick]+' · Tap the glow':!s.towers.length?'Pick a hero, then tap glowing ground':selected?'Choose an upgrade or tap the map':s.phase==='build'&&TD.preview(s.wave+1,s).boss?'A boss is coming!':s.phase==='build'&&!s.wave?'Ready? Start the wave!':'';
  if(mode==='story'&&trial===3&&s.phase==='build'&&!spot&&pick<0&&!selected)hint=TD.modifier(s,s.wave+1);
+ if(!paused&&!spot&&pick<0&&!selected&&['build','wave'].includes(s.phase)){
+   if(rush)hint='Boss '+Math.ceil(n/5)+' of 8 · Wave '+n;
+   if(map===8&&s.trial&&globalThis.Fortress)hint=Fortress.hint(s)||hint
+ }
  if(lastHint!==hint){lastHint=hint;$('hint').textContent=hint}
  if(mode==='team')Team.status();
  globalThis.updateScout?.()
@@ -130,12 +135,13 @@ function changeName(n,cloud=false){
 }
 function menu(){
  if(mode==='sandbox')return sandboxMenu();
+ if(shortGame())return Shorts.pause();
  show(db.active||'Game menu',(mode==='story'?storyStrip():milestoneStrip())+'<div class="block row"><span>'+size(player.waves)+' waves</span><span>'+size(player.kills)+' defeated</span><span>'+player.wins+' wins</span></div><div class="flex">'+btn('home','Home')+btn('maps','Change map')+'</div><div class="flex">'+btn('kingdom','My Kingdom')+btn('board','Leaderboard')+'</div><div class="flex">'+btn('saves','Save & restore')+btn('player','Switch player')+'</div><div class="flex">'+btn('how','How to play')+btn('again','Restart','red')+'</div><p class="small" data-save-status></p>'+btn('close','Back to game','green'));
  refreshSaveStatus();
  if(vaultFor()&&!vaultFor().conflict)scheduleCloud(100)
 }
 function how(){
- show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap anywhere on the glowing ground. Hold and slide to check their range. Lift your finger to build. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Recover eight crystals and defeat the Shadow King in Adventure. Complete Epic and Legendary to reach 100%. Your hero levels and weapon mastery carry over. Nightmare is an extra one-life challenge. Try four battle types and three difficulties in Free Play. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('train','Learn to play','green')+'</div>')
+ show('How to play','<h3>1. Guard your castle</h3><p>Pick a hero and tap anywhere on the glowing ground. Hold and slide to check their range. Lift your finger to build. Try Ember and Frost near a bend. Tap Start wave when you’re ready.</p><h3>2. Power up</h3><p>Tap a placed hero to spend gold on stronger attacks or special skills. Choose one of two weapons per hero and upgrade it five times. Place a second copy to use both paths.</p><h3>3. Stop the monsters</h3><p>Use Burst to stun attackers. It recharges in 45 seconds of battle. A boss arrives every five waves. Beat wave 40 to unlock endless play.</p><h3>4. Take on the campaign</h3><p>Recover eight crystals and defeat the Shadow King in Adventure. Complete Epic and Legendary to reach 100%. Your hero levels and weapon mastery carry over. Nightmare is an extra one-life challenge. Open Challenges → Challenge Library for four battle types and three difficulties. These use their own saves. Win stars on waves 10, 25 and 40. Your progress saves separately in each challenge.</p><p class="small">Space starts or pauses a wave. Press 1–6 to select a hero, B for Burst and Esc to cancel. Rotate a phone for a wider view.</p><div class="flex">'+btn('waveinfo','Enemy guide')+btn('train','Learn to play','green')+'</div>')
 }
 let filterMap=0,filterChapter=0,filterMode=0,overall=false,boardLive=false,requestId=0,incoming='';
 function result(){
@@ -155,7 +161,7 @@ function credit(){
 function submitScore(){
  if(!db.active||!s.score||transient()||chapter===4)return;
  const row=result();
- if(map===8||trial){
+ if(mode==='story'){
    const key=slotNow();
    player.clears??={};player.clears[key]=Math.max(bestWave(key),row.wave);
    shareProfile();return
@@ -224,7 +230,8 @@ function place(i,x,y){
 function endPanel(){if(mode==='team')return Team.result();finalPanel()}
 function go(){
  if(mode==='team')return Team.handle('go');
- if(chapter===4&&s.phase==='won')return finalPanel();
+ if(shortGame()&&s.phase==='lost')return Shorts.restart();
+ if((chapter===4||shortGame())&&s.phase==='won')return finalPanel();
  if(s.phase==='lost'){if(mode==='sandbox')return sandboxMenu();load(map,level,true,chapter,trial);return}
  if(autoTime){autoTime=0;auto=false;$('auto').classList.remove('on');hud();return}
  if(s.phase==='wave'){paused=!paused;hud();save();return}
@@ -249,7 +256,7 @@ function act(a){
  case 'close':closePanel();if(atHome)home();break;
  case 'go':go();break;
  case 'endless':closePanel();go();break;
- case 'audio':db.sound=!db.sound;$('sound').innerHTML=icon(db.sound?'sound':'mute');sound();save();if(dlg.classList.contains('mainMenu'))home();break;
+ case 'audio':db.sound=!db.sound;$('sound').innerHTML=icon(db.sound?'sound':'mute');sound();save();if(dlg.classList.contains('mainMenu'))home();else if(dlg.classList.contains('settings'))Hub.settings();break;
  case 'speed':speed=speed===1?2:speed===2?3:1;$('speed').textContent=speed+'×';break;
  case 'auto':auto=!auto;$('auto').classList.toggle('on',auto);if(!auto)autoTime=0;toast(auto?'Next waves start automatically':'Start each wave yourself');hud();break;
  case 'nova':if(TD.ability(s)){sound(130,.45,.14,'triangle');save()}else toast(s.cooldown?'Burst recharging':'Use Burst when enemies arrive');break;
@@ -261,7 +268,7 @@ function act(a){
  case 'waveinfo':showBestiary('wave');break;
  case 'player':nameBox(home);break;
  case 'mastery':mastery();break;
- case 'maps':if(mode==='story')worldMap(map,trial);else if(mode==='sandbox')sandboxMenu();else if(chapter===4)weekly();else maps();break;
+ case 'maps':if(shortGame())return Shorts.pause();if(mode==='story')worldMap(map,trial);else if(mode==='sandbox')sandboxMenu();else if(chapter===4)weekly();else maps();break;
  case 'again':
  if(mode==='story'){
    if(s.phase==='lost'||(!s.wave&&!s.towers.length))return storyPlay(map,true,trial);
@@ -275,8 +282,8 @@ function act(a){
  }
  case 'fresh':case 'load':{
   if(chosenChapter===4)return runWeek(true);
-  const isStory=chosenMap===8||chosenMode===0&&chosenChapter===0;
-  save();mode=isStory?'story':'free';enterGame();load(chosenMap,chosenMode,a!=='load',chosenChapter);scheduleCloud();break
+  if(!freeOpen(chosenMap,chosenMode,chosenChapter))return worldMap(chosenMap);
+  save();mode='free';enterGame();load(chosenMap,chosenMode,a!=='load',chosenChapter);scheduleCloud();break
  }
  case 'back':clearSelection();shop();break;
  case 'upa':case 'upb':if(selected&&TD.upgrade(s,selected,a.at(-1))){sound(920,.19);save();shop()}break;

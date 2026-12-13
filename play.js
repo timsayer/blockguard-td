@@ -113,6 +113,7 @@ function aimHero(x,y){
 function draw(now){
  const time=now*.001;
  ctx.drawImage(terrain(map),0,0,960,600);
+ globalThis.Fortress?.ground(ctx,s,time);
  // Floating motes around the trees.
  for(let i=0;i<28;i++){
   const x=(i*241.3+time*(5+i%5))%960,y=300+Math.sin(i*11+time*.2)*280;
@@ -164,6 +165,7 @@ function draw(now){
   let y=e.y+13;
   oval(e.x,y-4,w*.33,w*.11,'#2711254d');
   if(e.poison>0||e.slow>0)oval(e.x,y-6,w*.36,w*.13,e.poison?'#9aec3ab3':'#25d2fcaa');
+  if(e.bat)globalThis.Fortress?.wings(ctx,e,time);
   if(e.sovereign!=null)ctx.drawImage(Cinema.boss(e.sovereign),e.x-w/2,y-w*.87+3*Math.sin(time*4),w,w);
   else sprite(e.kind,e.x,y-3*Math.abs(Math.sin(e.dist*.105)),w,Math.cos(e.angle)<-.01);
   if(e.ward>0)oval(e.x,y-w*.36,w*.44,w*.46,'#68eeff22','#9fffff',2);
@@ -201,6 +203,7 @@ function draw(now){
    oval(x,y-9,(f.r||30)*p,(f.r||30)*p,color+'44',color,5)
   }
  }ctx.globalAlpha=1;
+ globalThis.Fortress?.draw(ctx,s,time);
  if(pick>=0&&mouse){
   const [x,y]=mouse;if(x>=0&&x<=960&&y>=0&&y<=600)aimHero(x,y)
  }
@@ -215,6 +218,7 @@ function loop(now){
    if(s.kills!==oldKills&&now-lastAudio>70){sound(550+Math.random()*250,.07,.025,'triangle');lastAudio=now}
    if(s.lives<hp)sound(85,.23,.095,'sawtooth');
    if(phase==='wave'&&s.phase!=='wave'){
+    if(shortGame())Shorts.afterWave(s);
     const permanent=!transient()&&chapter!==4;
     const unlock=s.phase==='lost'||!permanent?[]:train();
     const previous=bestWave(slotNow());
@@ -227,13 +231,13 @@ function loop(now){
     save();hud();if(!transient())scheduleCloud(20);
     if(s.phase==='build'){
      const star=permanent&&[10,25].includes(s.wave)&&previous<s.wave;
-     toast(unlock.length?unlock[0]+' unlocked!':(trial===3?'Next · '+TD.modifier(s,s.wave+1):trial?'Wave '+s.wave+' clear!  '+xpRates[trial]+'× XP':(star?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold'));sound(680,.28);if(auto)autoTime=3;
+     toast(mode==='bossRush'?'Boss cleared! Prepare for wave '+(s.wave+1):unlock.length?unlock[0]+' unlocked!':(trial===3?'Next · '+TD.modifier(s,s.wave+1):trial?'Wave '+s.wave+' clear!  '+xpRates[trial]+'× XP':(star&&mode==='free'?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold'));sound(680,.28);if(auto)autoTime=3;
      if(star&&mode==='story')Cinema.play('milestone',s.wave,undefined,trial);
      if(mode==='story'&&!trial&&map===0&&s.wave===20&&previous<20)toast('Frostfall unlocked! Visit the world map.')
     }else{
      clearSelection();shop();endPanel();
      if(!transient()&&s.phase==='won'){
-      const savedKingdom=chapter===0&&level===0;
+      const savedKingdom=mode==='story';
       Cinema.play(savedKingdom?(map===8?'ending':'crystal'):'victory',map,undefined,trial);
      }
     }

@@ -27,7 +27,7 @@
   if(weaponNote)weaponNote.remove();
   label.textContent=done?'Training complete!':'Frost  ·  '+number+' / 10';
   line.innerHTML=words;
-  exit.textContent=done?'Finish':'Skip';
+  exit.textContent=done&& !player.intro?'Start adventure':done?'Finish':'Skip';
   exit.ariaLabel=done?'Finish training':'Skip training';
   coach.dataset.lesson=key;
   coach.style.setProperty('--done',number*10+'%');
@@ -68,8 +68,14 @@
   }
  }
  function leave(){
+  const done=lesson==='finish';
   stopTraining();
   exitPractice();
+  if(done){
+   db.trained=true;persist();
+   if(!player.intro&&!campaignWaves())startStory();
+   else Hub.training()
+  }
  }
  // Let the normal button handlers do the work. Reading the state afterwards
  // also handles a closed weapon book and a lesson resumed after a tab switch.

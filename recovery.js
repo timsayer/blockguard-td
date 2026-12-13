@@ -98,9 +98,9 @@ function refreshSaveStatus(){
  if($('syncNow'))$('syncNow').disabled=!!(v&&(v.conflict||stateOf(v).busy));
  if($('latest'))$('latest').hidden=!v?.conflict;
 }
-function scheduleCloud(delay=1100){
+function scheduleCloud(delay=1100,profileOnly=false){
  const v=vaultFor();
- if(!v||!db.active||v.conflict||transient())return;
+ if(!v||!db.active||v.conflict||(transient()&&!profileOnly))return;
  const state=stateOf(v),name=db.active,p=player;
  v.dirty=true;
  if(state.busy){state.queued=true;return}
@@ -133,7 +133,7 @@ async function pushCloud(v=vaultFor(),p=player,name=db.active){
  }finally{
   state.busy=false;
   persist();refreshSaveStatus();
-  if(state.queued){state.queued=false;if(v===vaultFor()&&!transient())scheduleCloud(250);else {v.dirty=true;persist()}}
+  if(state.queued){state.queued=false;if(v===vaultFor()&&(!transient()||shortGame()))scheduleCloud(250,shortGame());else {v.dirty=true;persist()}}
  }
 }
 async function checkCloud(){

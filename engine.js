@@ -203,8 +203,27 @@
     s.xp.fill(0);
     return true;
   }
+  // Pick the next fortress trick from the existing trial seed. Nothing is
+  // rerolled by looking at the guide, pausing or restoring a snapshot.
+  function fortress(s,w){
+    if(s.map!==8||s.chapter||!s.trial||w<6||w>40)return null;
+    const block=Math.floor((w-1)/5);
+    let key=s.trialSeed^Math.imul(block,0x4a39b70d);
+    key=Math.imul(key^(key>>>16),0x45d9f3b)>>>0;
+    // A warning on wave 6, then one surprise wave per group and each boss.
+    if(w%5&&w!==(block===1?6:block*5+1+key%4))return null;
+    const choice=(key>>>8)+(w%5?0:1);
+    if(s.trial===2){
+      // Mark stretches of the road, not the entire screen. Crossings boost
+      // only monsters travelling in the direction shown by the arrows.
+      const start=100+choice%3*160;
+      return {kind:'storm',strips:[[start,start+290],choice%2?[1210,1570]:[1730,2090]],calm:0};
+    }
+    const bats=s.trial===3;
+    return {kind:bats?'bats':'mirror',bend:bats?3+choice%5:1+choice%3,sentries:[]};
+  }
   // Maps shift the order of the packs so each crossing meets a different mix.
-  function formation(w,s={}){
+  function formation(w,s={},raid=fortress(s,w)){
     const mode=s.chapter||0,map=s.map||0;
     const tier=s.trial||0,sign=omen(s,w);
     const reinforcements=mode||map>=3?Math.floor(w*1.34):0;
@@ -268,7 +287,7 @@
       }
       if(sign>=1&&i%8<2)k=raids[sign][i%8];
       if(w%5===0){
-        const titan=(w>=30&&w%10===0)||(mode===3&&w>=15)||(mode===4&&w===20);
+        const titan=(s.skirmish&&w===10)||(w>=30&&w%10===0)||(mode===3&&w>=15)||(mode===4&&w===20);
         if(i===Math.floor(count*.35))k=titan?'titan':'boss';
         // Only the lead Titan inherits a map's unique spell on wave 40.
         if(tier&&w>=15&&(tier>=2||w%10===0)&&i===Math.floor(count*.70))k='boss';
@@ -276,7 +295,17 @@
         if(((mode===2||mode===3)&&w>=10||mode===4&&w>=15)&&i===Math.floor(count*.70))k=mode===3&&w>=30?'titan':'boss';
       }
       list.push(k);
+      if(raid?.sentries && i>=8 && (i-8)%(raid.kind==='bats'?24:18)===0){
+        // Join the ordinary queue after eight regular spawns, always leaving
+        // time to see the gate. Preview, rewards and wave end use this queue.
+        raid.sentries.push(list.length);
+        if(raid.kind==='bats'){
+          raid.sentries.push(list.length+1);
+          list.push('swift','swift');
+        }else list.push(raid.sentries.length%2?'shield':'swift');
+      }
     }
+    if(raid?.sentries)raid.total=list.length;
     return list;
   }
   function preview(wave,s){
@@ -284,9 +313,11 @@
     return {count:list.length,sovereign:sovereign(s,wave),boss:list.includes('boss')||list.includes('titan'),kinds:[...new Set(list)]};
   }
   function start(s) {
-    if(s.phase!=='build'&&s.phase!=='won'||s.chapter===4&&s.wave>=20)return false;
+    if(s.phase!=='build'&&s.phase!=='won'||s.chapter===4&&s.wave>=20||s.skirmish&&s.wave>=10)return false;
     s.phase='wave';
-    s.queue=formation(++s.wave,s);
+    s.wave++;
+    s.raid=fortress(s,s.wave);
+    s.queue=formation(s.wave,s,s.raid);
     s.spawnIn=0;
     s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98,.90][s.chapter||0];
     if(s.trial>=2&&s.map<3)s.spawnGap*=1+Math.max(0,17-s.wave)*.06;
@@ -315,7 +346,9 @@
     const crown=kind==='titan'?sovereign(s,s.wave):null;
     // The king's total HP rises each tier. Temper his separate crown
     // bonus as he gains extra escorts, faster spells and a fourth phase.
-    const crownBonus=crown===8?[3.75,3.45,2.65,2.5][tier]:1;
+    // Rush teams have just seven income waves to prepare for this last fight.
+    const rushFinal=s.bossRush&&m===8&&s.wave===40;
+    const crownBonus=rushFinal?(crown===8?1.85:1)*.5:crown===8?[3.75,3.45,2.65,2.5][tier]:1;
     const hp=Math.round(base*endless*crownBonus*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
     const [x,y]=s.path[0];
     const e={
@@ -351,6 +384,8 @@
     if(e.hp>0)return;
     e.hp=0;
     earn(s,e.bounty);
+    // Catch the riders for more chances to use Burst against the King.
+    if(e.bat)s.cooldown=Math.max(0,s.cooldown-5);
     s.kills++;
     s.score+=e.bounty*(5+s.wave);
     if(t){
@@ -370,6 +405,7 @@
   function ability(s) {
     if(s.phase!=='wave'||s.cooldown>0||!s.enemies.length)return false;
     s.cooldown=cooldown;
+    if(s.raid?.kind==='storm')s.raid.calm=8;
     for(const e of s.enemies) {
       hit(s,e,e.maxHp*(boss(e)?0.15:0.35));
       stun(e,2);
@@ -464,6 +500,9 @@
     if(e.silence>0)e.silence-=dt;
     if(e.sovereign!=null&&e.stun<=0)cast(s,e,dt);
     let speed=e.speed*(e.snare>0?.85:1);
+    if(s.raid?.kind==='storm'&&!s.raid.calm&&!boss(e)){
+      for(const [a,b] of s.raid.strips)if(e.dist>=a&&e.dist<b){speed*=1.5;break}
+    }
     if(e.kind==='dasher'&&e.age%3.5>2.7)speed*=2.4;
     if(e.kind==='titan'&&e.hp<=e.maxHp*.5)speed*=1.55;
     if(e.kind==='wisp'&&e.hp<e.maxHp&&!e.blinked&&e.stun<=0){
@@ -636,10 +675,20 @@
   }
   function tick(s,dt){
     s.time+=dt;
+    if(s.raid?.calm)s.raid.calm=Math.max(0,s.raid.calm-dt);
     s.cooldown=Math.max(0,s.cooldown-dt);
     s.spawnIn-=dt;
     if(s.queue.length&&s.spawnIn<=0){
+      const raid=s.raid;
+      const emerge=raid?.sentries?.includes(raid.total-s.queue.length);
       spawn(s);
+      if(emerge){
+        const e=s.enemies.at(-1);
+        e.dist=s.lengths[raid.bend];e.segment=raid.bend+1;
+        [e.x,e.y]=s.path[raid.bend];
+        if(raid.kind==='bats')e.bat=true;
+        effect(s,'blast',e,e,e.bat?0:3,44,.55);
+      }
       s.spawnIn+=s.spawnGap;
     }
     for(const e of s.enemies)moveEnemy(s,e,dt);
@@ -658,7 +707,8 @@
       s.score+=100*s.wave+s.lives*5;
       if(s.chapter!==4&&!s.sandbox)for(const type of new Set(s.towers.map(t=>t.type)))s.xp[type]+=5;
       for(const t of s.towers)t.timer=0;
-      s.phase=s.wave===(s.chapter===4?20:40)?'won':'build';
+      s.phase=s.wave===(s.skirmish?10:s.chapter===4?20:40)?'won':'build';
+      s.raid=null;
     }
   }
   function step(s,dt) {
@@ -675,5 +725,5 @@
     }
     return true;
   }
-  globalThis.TD={create,applyTrial,modifier,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
+  globalThis.TD={create,applyTrial,modifier,fortress,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
 })();

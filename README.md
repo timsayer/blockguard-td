@@ -2,7 +2,7 @@
 
 [Play the game](https://timsayer.github.io/blockguard-td/)
 
-Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided battles with Frost.
+Lead six original voxel heroes through eight kingdoms, recover their crystals and face the Shadow King. Open **Story** for the animated introduction or **Learn to play** for two guided waves with Frost. After training, pick a nickname and follow Frost into Emerald Bay. On later visits the green button takes you back to your latest battle.
 
 ## Start an adventure
 
@@ -10,19 +10,37 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 2. Choose **Cloud save** for a private recovery code. Ask a grown-up to keep the nickname and code together somewhere safe. The game remembers them on this browser. Anyone using that browser can open the profile. **Device only** skips cloud backups.
 3. Choose Emerald Bay. Pick a hero to see glowing buildable ground. Tap to place, or hold and slide to preview the range before lifting your finger. Try Ember near a bend and add Frost to slow the crowd.
 4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
-5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse all 25 profiles under **My Kingdom → Characters**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
+5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse character profiles under **Training Ground → Field guide**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
 ## Play your way
 
-- **Campaign** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Campaigns** on the world map to see the cups and replay a story. Replays and Endless cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
-- **Adventure** uses the original Classic Easy saves. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
+- **Campaign** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Campaigns** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
+- **Adventure** opens with Emerald Bay. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
 - **Epic · The King’s Return** unlocks after Adventure. Free the eight guardians from enchanted mirrors. You have 18 lives, earn 1.5× XP and face escorted groups. Clear each map in order.
 - **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes the campaign.
 - **Nightmare · One Last Spark** is optional after Legendary. Beat nine maps with one life per map for the Midnight cup. Special waves start on wave six. Their effects change on a new attempt. Restoring a save keeps the same effects.
-- **Free Play** offers Classic, Rush, Siege and Eclipse on each of the eight main maps at Easy, Normal and Hard. Earn stars on waves 10, 25 and 40. All 96 challenges together have 288 stars. Existing games are preserved. The simulator measured about 49.8 hours of winning runs at 1× across these challenges, excluding building time, retries, the extra fortress and endless waves. Adventure covers a subset of these challenges.
-- **Sandbox** has unlimited spending and a wave selector from 1 to 100. All maps are open. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
-- **Endless** continues with your team after wave 40. Restarting a challenge replaces that run. Your best score, levels and stars survive.
-- **Weekly** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
+Choose **Settings → Story theatre** to revisit unlocked introductions and endings. In a scene you can pause, go back a line, advance or skip.
+
+### The fortress
+
+The Shadow King’s Fortress is the ninth story map. The later stories add surprises here. Watch the road before starting wave six and check again before each boss.
+
+- **Epic** opens a mirror gate along the road. Cover both entrances.
+- **Legendary** brings lightning. Enemies other than bosses run faster along blue stretches. Use Burst to calm the road for eight seconds.
+- **Nightmare** sends bats through a red gate. Each bat defeated takes five seconds off the Burst recharge. Try aiming a Ranger at Strong when the King arrives.
+
+### Challenges
+
+- **Challenge Library** is the former Free Play. Adventure opens maps for the library. Pick any unlocked map and choose Classic, Rush, Siege or Eclipse on Easy, Normal or Hard. Earn stars on waves 10, 25 and 40. There are 96 battles across the eight kingdoms, with 288 stars. The fortress is available separately in the story and short modes.
+- **Skirmish** lasts ten waves and ends with a Titan. **Boss Rush** plays just the eight boss waves with extra gold between them. Pick any of the nine maps and any difficulty. Bring your solo hero levels and weapon ranks. Leaving ends the attempt. Only your personal best for each map and difficulty is saved under **Challenges → Battle records**. These modes grant no XP, campaign credit or library stars.
+- **Survival** continues the same defence beyond wave 40 of a story or library battle. Restarting replaces that run. Your best wave, hero levels and stars survive.
+- **Weekly Challenge** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
+
+Each story and library battle saves separately. Both train the same solo heroes and weapons. Version 15 copies previously shared Classic Easy progress into both places once. It preserves existing achievements without awarding XP twice. Use the updated game on each device.
+
+### Practice and collection
+
+- **Training Ground** includes the two-wave lesson, field guide and **Sandbox**. Practise any wave from 1 to 100 on any map with unlimited gold. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
 - **My Kingdom** shows armour, equipment, 17 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
 
 ## Moving to a new device
@@ -35,7 +53,7 @@ For extra protection use **Download encrypted backup** and keep the .bgtd file a
 
 ## Friends
 
-Choose **Friends group** on Home, then **Copy group link**. If needed, create a group first. Friends open that link, choose **Join group** and pick their own nicknames. Open the trophy to see the leaderboard. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
+Choose **Friends** or **Friends group** on Home, then **Copy group link**. If needed, create a group first. Friends open that link, choose **Join group** and pick their own nicknames. Open the trophy to see the leaderboard. Share that link privately. Anyone with it can join the group, see nicknames, scores and hero cards and compare achievements. Never share the recovery code. Snapshot links carry only the top 54 score records and do not refresh. Scores are for friendly competition and are calculated on each device.
 
 See the [service notes](server/README.md) for limits and deployment.
 
@@ -54,7 +72,7 @@ See the [service notes](server/README.md) for limits and deployment.
 
 Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
 
-Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. These five quick modes are temporary. Team runs never replace solo campaigns or contribute to solo mastery and scores.
+Skirmish plays ten waves with 15 shared lives and a final Titan. Team Campaign advances through kingdoms in a single session. Team Survival goes past wave 40. Team Challenge uses this week's 20 waves. Boss Rush plays every fifth wave. Team Sandbox gives unlimited gold and a wave selector. All six quick modes are temporary and start with fresh heroes. Choose Saved teams for a continuing campaign. Team runs never replace solo campaigns or contribute to solo mastery and scores.
 
 For [online play](multiplayer/README.md), **Create match** gives an eight-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. The host controls speed and waves. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
@@ -69,7 +87,10 @@ node tests/engine.cjs
 node tests/expansion.cjs
 node tests/quest.cjs
 node tests/trial-engine.cjs
+node tests/fortress.cjs
+node tests/shorts.cjs
 node tests/squad.cjs
+node tests/team-career.cjs
 node tests/expedition.cjs
 node --test tests/scores.cjs
 ```
@@ -80,6 +101,7 @@ For the browser checks install Python Playwright with Chromium. Set CHROME to th
 python tests/transfer.py
 python tests/training.py
 python tests/modes.py
+python tests/hub.py
 python tests/campaign.py
 python tests/team.py
 python tests/placement.py

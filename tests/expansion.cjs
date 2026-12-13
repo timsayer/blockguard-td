@@ -149,10 +149,10 @@ function trial(map,chapter,difficulty,strategy,rank){
 const xp=Array(6).fill(0);
 function mastery(points){
   let n=0;
-  while(n<30&&points>=40*(n+1)+5*(n+1)**2)n++;
+  while(n<100&&points>=40*(n+1)+5*(n+1)**2)n++;
   return n;
 }
-const minutes=[];
+let cleared=0;
 for(let difficulty=0;difficulty<3;difficulty++){
   for(let chapter=0;chapter<4;chapter++){
     for(let map=0;map<8;map++){
@@ -163,13 +163,11 @@ for(let difficulty=0;difficulty<3;difficulty++){
       }
       assert.equal(run.phase,'won',realms[map]+' chapter '+chapter+' difficulty '+difficulty);
       assert.equal(run.wave,40);
-      minutes.push(run.time/60);
+      cleared++;
       run.xp.forEach((v,i)=>xp[i]+=v);
       assert(TD.start(run));
       assert.equal(run.wave,41);
     }
   }
 }
-const hours=minutes.reduce((a,b)=>a+b,0)/60;
-console.log('Completed '+minutes.length+' campaigns in '+hours.toFixed(2)+' active hours at 1×. Winning runs only. No build time or retries included.');
-console.log('Per campaign: '+Math.min(...minutes).toFixed(1)+' to '+Math.max(...minutes).toFixed(1)+' minutes.');
+console.log('Cleared all '+cleared+' Challenge Library battles and started Survival.');

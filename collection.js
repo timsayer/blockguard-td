@@ -26,7 +26,7 @@ function collection(profile=null){
   ['Monster tamer','Defeat 10,000 enemies',p.defeated,10000,icon('nova')],
   ['Armour expert','Reach level 30 with a hero',Math.max(...p.levels),30,crest],
   ['Weapon wizard','Master all 12 weapon paths',p.gear.filter(x=>x>=5).length,12,icon('nova')],
-  ['Endless hero','Clear wave 60 in Endless',p.endless,60,icon('flag')],
+  ['Survival hero','Clear wave 60 in Survival',p.endless,60,icon('flag')],
   ['Campaign champion','Defeat the Shadow King',Number(p.won),1,crest],
   ['Master defender','Earn every Classic star',p.classicStars,72,icon('star')],
   ['Star collector','Find all 288 stars',p.stars,288,icon('cup')],

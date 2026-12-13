@@ -1,0 +1,82 @@
+// One main action, then four destinations. Keep profile, save and social
+// controls in the same place for new and returning players.
+const Hub=(()=>{
+ const art=picture=>'<img alt="" draggable="false" src="'+picture.toDataURL()+'">';
+ const hero=(i,k='c')=>art(figure(i,2,k,4));
+ const rival=i=>art(Cinema.boss(i));
+ const tile=(key,images,title,caption,tone)=>btn(key,'<span class="party">'+images+'</span><span>'+title+'<small>'+caption+'</small></span><i aria-hidden="true">›</i>','portal '+tone);
+ const foot=(key,picture,title)=>btn(key,picture+title,'text');
+ const settingsIcon='<svg viewBox="0 0 32 32" fill="none" stroke="#b8dcff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4 7h24M4 16h24M4 25h24"/><g fill="#27366b"><circle cx="11" cy="7" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="13" cy="25" r="3"/></g></svg>';
+ function front(){
+  const p=publicProfile(),t=frontier(),previous=!!(s.towers.length||s.wave),learn=!previous&&!db.trained&&!player.intro&&!player.waves;
+  const title='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div>'+btn('intro',icon('play')+' Story','trailer')+'</div>';
+  const profile=db.active?btn('player',art(figure(p.avatar,0,'',0,p.levels[p.avatar]))+db.active+' ▾','playerTag')+
+    btn('saves','<span data-save-status></span> · Save & restore','saveLink'):btn('player','New player','text')+btn('restore','Restore game','text');
+  const location=mode==='story'?journeys[trial]:mode==='weekly'?'Weekly':chapters[chapter]+' · '+modes[level];
+  const objective=s.phase==='won'?'Victory':s.phase==='lost'?'Retry':'Wave '+(s.wave+Number(s.phase==='build'));
+  const campaign=btn('story',art(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+campaignPct(p.campaign)+' · '+(p.campaign===1080?'Complete':journeys[t])+'</small></span>','blue');
+  const lead=previous?btn('continue',icon('play')+'<span>'+(s.phase==='won'?'See victory':s.phase==='lost'?'See results':'Continue playing')+'<small>'+location+' · '+realms[map]+' · '+objective+'</small></span>','green'):
+   learn?btn('train',hero(1)+'<span>Learn to play<small>Start here with Frost</small></span>','green'):
+   btn('playJourney',icon('play')+'<span>'+(campaignWaves()?'Continue adventure':'Start adventure')+'<small>'+realms[map]+' · '+journeys[trial]+'</small></span>','green');
+  show('Blockguard TD',title+'<div class="homeBody"><div class="homeProfile">'+profile+'</div>'+
+   '<div class="homeMain">'+lead+campaign+'</div><div class="homeTiles">'+
+    tile('challenges',rival(4)+art(figure('titan')),'Challenges','Skirmish, bosses & more','sunset')+
+    tile('team',hero(3)+hero(0),'Team Play','2–4 players','violet')+
+    tile('trainingHub',hero(1,'d'),'Training Ground','Lessons & sandbox','lagoon')+
+    tile('kingdom',art(figure(p.avatar,2,'c',5,p.levels[p.avatar])),'My Kingdom','Heroes & awards','pine')+
+   '</div><div class="homeFoot">'+foot('groupHelp',icon('star'),Scores.room()?'Friends group':'Friends')+foot('board',icon('cup'),'Leaderboard')+foot('settings',settingsIcon,'Settings')+'</div></div>','mainMenu');
+  coverArt($('cover'));refreshSaveStatus()
+ }
+ function challenges(){
+  if(shortGame()){resetPractice();atHome=true}
+  const stats=progress(),wins=Object.values(player.arena||{}).filter(r=>r.won).length;
+  show('Challenges','<div class="portals">'+
+    tile('free',art(Cinema.gem(4))+icon('star'),'Challenge Library',stats.cleared+' / 96 cleared · '+stats.stars+' / 288 stars','library')+
+    tile('skirmish',hero(0)+art(figure('swift')),'Skirmish','10 waves · Pick any map','lagoon')+
+    tile('bossRush',rival(4)+rival(8),'Boss Rush','8 boss waves in a row','sunset')+
+    tile('survival',art(figure('titan')),'Survival','Keep going after wave 40','violet')+
+    tile('weekly',art(Cinema.gem(6)),'Weekly Challenge','20 waves · New on Monday','pine')+
+   '</div><p class="small hubNote">Play for stars in the library, or try a short battle. Your campaign stays safe.</p>'+
+   '<div class="row">'+btn('home','‹ Home')+btn('records','Battle records'+(wins?' · '+wins+' wins':''),'text')+'</div>','wide hub');
+ }
+ function training(){
+  show('Training Ground','<div class="portals school">'+
+   tile('train',hero(1)+hero(0),'Learn to play','Follow Frost through two waves','library')+
+   tile('sandbox',hero(2),'Sandbox','Any map · Unlimited gold','pine')+
+   tile('fieldGuide',rival(3)+art(figure('ward')),'Field guide','Meet the heroes and enemies','violet')+
+   '</div><p class="small hubNote">Try an idea here. Training keeps your scores and saved games safe.</p><div class="row">'+btn('home','‹ Home')+btn('how','How to play','text')+'</div>','wide hub')
+ }
+ function settings(){
+  show('Settings','<div class="settingsGrid">'+btn('audio',icon(db.sound?'sound':'mute')+' Sound · '+(db.sound?'On':'Off'))+
+   btn('player',db.active?'Switch player':'New player')+(db.active?btn('saves','Save & restore'):'')+btn('restore','Restore game')+
+   btn('how','How to play')+btn('theatre','Story theatre')+'</div><div class="flex">'+btn('home','‹ Home','green')+'</div>','settings')
+ }
+ function theatre(){
+  const choices=journeys.map((name,i)=>journeyOpen(i)?btn('watchBook'+i,name+' · '+Cinema.titles[i])+(journeyWaves(i)===360?btn('watchEnd'+i,name+' ending','text'):''):'').join('');
+  show('Story theatre','<p>Watch your adventures again. Each new story opens as you play.</p><div class="theatre">'+choices+'</div><div class="flex">'+btn('settings','‹ Settings')+btn('home','Home','green')+'</div>')
+ }
+ function handle(a){
+  if(/^watch(Book|End)[0-3]$/.test(a)){
+   const t=+a.at(-1),ending=a.startsWith('watchEnd');
+   if(journeyOpen(t)&&(!ending||journeyWaves(t)===360))Cinema.play(ending?'ending':'intro',ending?8:0,theatre,t);
+   return true
+  }
+  switch(a){
+   case 'playJourney':requirePlayer(()=>player.intro&&mode==='story'&&storyOpen(map,trial)?storyPlay(map,false,trial):startStory());break;
+   case 'challenges':challenges();break;
+   case 'settings':settings();break;
+   case 'theatre':theatre();break;
+   case 'trainingHub':training();break;
+   case 'fieldGuide':showBestiary('training');break;
+   default:return false
+  }
+  return true
+ }
+ return {front,training,settings,handle,challenges}
+})();
+function home(){
+ if(transient())resetPractice();
+ if(!atHome&&s.phase==='wave'&&vaultFor())scheduleCloud(100);
+ atHome=true;nextAfterCard=null;
+ Hub.front()
+}

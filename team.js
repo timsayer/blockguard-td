@@ -4,17 +4,18 @@ const Team=(()=>{
  const colours=['#61edff','#ffbd49','#ff92dd','#b3ff6b'];
  const calls=['Ready!','Cover the gate!','Gold please!','Nice work!'];
  const modes={
-  campaign:['Team Campaign','Defend a kingdom for 40 waves, then take the team to the next map.'],
-  survival:['Team Survival','No final wave. Hold the castle for as long as you can.'],
-  weekly:['Team Challenge','20 waves on this week’s map. New challenge every Monday.'],
-  boss:['Boss Rush','Jump from one boss wave to the next. Beat all eight to win!'],
-  sandbox:['Team Sandbox','Unlimited gold. Try any wave together and practise your best combos.']
+  skirmish:['Skirmish','Stop ten waves with 15 lives. A Titan leads the last wave!', '10 waves'],
+  campaign:['Team Campaign','Defend a kingdom, then move to the next. Choose Saved teams to keep progress for another day.', '40 waves per map'],
+  survival:['Team Survival','Hold out as long as you can. The waves never stop.', 'Endless'],
+  weekly:['Weekly Challenge','Everyone gets the same battle. Look for a fresh challenge on Monday.', '20 waves'],
+  boss:['Boss Rush','Jump from one boss wave to the next. Beat all eight to win!', '8 boss waves'],
+  sandbox:['Team Sandbox','Try any wave together with unlimited gold. Open the team menu to change waves.', 'Practice']
  };
  const endpoint=globalThis.TEAM_ENDPOINT;
  const validCode=v=>/^[A-HJ-NP-Z2-9]{8}$/.test(v);
  const sessionKey='blockguard.match.1';
  let awaiting=false;
- let room=null,me=0,local=false,ws=null,joinInfo=null,timeout,attempt=0,lastFrame=0,previous='',chosen='campaign',realm=0;
+ let room=null,me=0,local=false,ws=null,joinInfo=null,timeout,attempt=0,lastFrame=0,previous='',chosen='skirmish',realm=0;
  const myself=()=>room.players.find(p=>p.id===me);
  const badge=p=>'<b class="playerBadge" style="--pc:'+colours[p.id]+'">P'+(p.id+1)+'</b> '+p.name;
  const badgeArt=()=>'<div class="crewArt">'+[1,0,3].map(i=>'<img src="'+figure(i,2).toDataURL()+'" alt="">').join('')+'</div>';
@@ -24,28 +25,36 @@ const Team=(()=>{
  function saved(){try{const d=JSON.parse(sessionStorage.getItem(sessionKey));if(d&&validCode(d.code)&&/^[a-f0-9]{32}$/.test(d.key))return d}catch{}}
  function menu(note=''){
   const reconnect=saved();
-  show('Team Play',badgeArt()+'<h3>One castle. One team.</h3><p>Defend together with 2–4 players. Each of you can place eight heroes anywhere that glows.</p>'+
-   (endpoint?btn('clubList',icon('cup')+' Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'green clubFirst'):'')+
+  const tile=(id,glyph,title,desc,style)=>btn(id,icon(glyph)+'<span>'+title+'<small>'+desc+'</small></span>',style+' crewTile');
+  show('Team Play','<div class="crewBanner"><div><h3>One castle. One team.</h3><span>2–4 players · 8 heroes each</span></div>'+badgeArt()+'</div>'+
    (note?'<p class="saveStatus" id="teamNote"></p>':'')+
-   (endpoint?((reconnect?btn('tmResume','Rejoin '+reconnect.code,'green'):'')+'<div class="flex">'+btn('tmCreate','Create match')+btn('tmJoin','Join match')+'</div>'):'<p class="small">Online codes are coming soon. You can already play together on this screen.</p>')+
-   '<div class="flex">'+btn('tmLocal','Play on one screen',endpoint?'blue':'green')+'</div><p class="small">Saved teams keep their heroes through Adventure, Epic and Legendary. Quick matches and one-screen games are temporary. Your solo adventure stays separate.</p>'+
-   '<div class="flex">'+btn('groupHelp','Friends group','text')+btn('home','Home','text')+'</div>','teamPanel');
+   (endpoint?(
+    tile('clubList','cup','Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'Keep your heroes and campaign progress.','green')+
+    '<div class="quickLabel">Quick match · One session</div>'+
+    (reconnect?btn('tmResume',icon('play')+'Rejoin '+reconnect.code,'green crewRejoin'):'')+
+    '<div class="crewChoices">'+tile('tmCreate','flag','Create match','Get a code','blue')+
+    tile('tmJoin','star','Join match','Enter a code','blue')+'</div>'):'')+
+   tile('tmLocal','map','Play on one screen','Take turns on this device for one session.',endpoint?'blue':'green')+
+   '<div class="flex crewFooter">'+btn('home','‹ Home','text')+btn('groupHelp','Friends group','text')+'</div>','teamPanel teamMenu');
   if(note)$('teamNote').textContent=note
  }
  function setup(shared){
   local=shared;
-  show(shared?'Play on one screen':'Quick match',
-   (shared?'':'<p class="small">Just for today. For a lasting campaign choose Saved teams.</p>')+
-   '<div class="teamPreview"><img id="teamImage" alt=""><h3 id="teamMap"></h3></div>'+
-   '<div class="flex"><select id="tKind" aria-label="Game mode">'+Object.entries(modes).map(([key,[label]])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>'+
-   '<select id="tRealm" aria-label="Map">'+realms.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div><p id="tHelp"></p>'+
-   (shared?'<div class="flex"><label for="tCount">How many players?</label><select id="tCount">'+[2,3,4].map(n=>'<option value="'+n+'">'+n+' players</option>').join('')+'</select></div><p class="small">Pass the tablet and tap the player button to swap turns. Everyone builds before you start a wave.</p>':nickname())+
-   '<div class="flex">'+btn('team','Back')+btn('tmMake',shared?'Play':'Get code','green')+'</div>','teamPanel');
+  show(shared?'Play on one screen':'Create quick match',
+   '<div class="teamPreview"><img id="teamImage" alt=""><h3 id="teamMap"></h3><b id="teamGoal"></b></div>'+
+   '<div class="crewPick"><label>Game mode<select id="tKind">'+Object.entries(modes).map(([key,[label]])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+
+   '<label id="crewMapPicker">Map<select id="tRealm">'+realms.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></label></div>'+
+   '<div class="crewHelp"><span id="tHelp" aria-live="polite"></span>'+btn('tmTrailer',icon('play')+'Story','blue')+'</div>'+
+   (shared?'<div class="flex"><label for="tCount">Players</label><select id="tCount">'+[2,3,4].map(n=>'<option value="'+n+'">'+n+' players</option>').join('')+'</select></div><p class="small">Tap P1 to swap turns. Let everyone build before starting a wave.</p>':nickname())+
+   '<div class="flex">'+btn('team','Back')+btn('tmMake',shared?'Play':'Get code','green')+'</div>','teamPanel teamSetup');
   $('tKind').value=chosen;$('tRealm').value=realm;
   function update(){
    chosen=$('tKind').value;realm=+$('tRealm').value;
    const weekly=chosen==='weekly',i=weekly?currentWeek()%8:realm;
-   $('tRealm').hidden=weekly;$('teamImage').src=miniature(i);$('teamMap').textContent=realms[i];$('tHelp').textContent=modes[chosen][1]
+   $('crewMapPicker').hidden=weekly;
+   $('teamImage').src=miniature(i);$('teamMap').textContent=realms[i];
+   $('tHelp').textContent=modes[chosen][1];$('teamGoal').textContent=modes[chosen][2];
+   $('tHelp').nextElementSibling.hidden=!['skirmish','boss'].includes(chosen)
   }
   $('tKind').onchange=$('tRealm').onchange=update;update()
  }
@@ -55,7 +64,7 @@ const Team=(()=>{
  function join(code=''){
   if(!endpoint)return menu();
   local=false;
-  show('Join match','<label>8-character match code<input id="matchCode" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD EFGH" value="'+(validCode(code)?code:'')+'"></label>'+nickname()+'<div class="flex">'+btn('team','Back')+btn('tmEnter','Join team','green')+'</div>','teamPanel')
+  show('Join match','<label>8-character match code<input id="matchCode" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD EFGH" value="'+(validCode(code)?code:'')+'"></label>'+nickname()+'<div class="flex">'+btn('team','Back')+btn('tmEnter','Join match','green')+'</div>','teamPanel')
  }
  function localGame(){
   const count=+$('tCount').value;
@@ -165,6 +174,7 @@ const Team=(()=>{
    '<p class="small">Build up to eight heroes each. Earn gold together and spend your own share. Burst is shared. '+(local?'Tap the player button on the map to take turns.':room.players.find(p=>p.id===room.host)?.name+' controls waves and speed.')+'</p>'+
    (local?'':'<div class="teamCalls">'+calls.map((v,i)=>btn('tmCall'+i,v)).join('')+'</div>')+
    (room.kind==='sandbox'&&(local||room.host===me)?'<div class="flex"><input id="tmWave" type="number" value="40" min="1" max="100" aria-label="Wave to try" required>'+btn('tmJump','Try wave')+'</div>':'')+
+   (globalThis.Fortress?.hint(s)?'<p class="gold">'+Fortress.hint(s)+'</p>':'')+
    (s.trial===3?'<p class="gold">'+TD.modifier(s,s.wave+(s.phase==='build'?1:0))+'</p>':'')+
    '<div class="flex">'+btn('tmQuit',room.team?'Save & exit':'Leave match',room.team?'blue':'red')+btn('close','Back','green')+'</div>'+(room.team?'<p class="small">Shared battle saved automatically. Return through Team Play → Saved teams.</p>'+(!room.team.ranked&&room.host===me&&Scores.room()?btn('tmLink','Link to my friends leaderboard'):'')+TeamShelf.tale(s.trial||0)+TeamShelf.mastery(room.team)+TeamShelf.awards(room.team):''),'teamPanel controls')
  }
@@ -172,7 +182,7 @@ const Team=(()=>{
   const won=s.phase==='won',t=room.team,tier=t?.tier||0;
   const finale=t&&won&&map===8,next=Math.min(3,tier+1);
   const prize=trophies[tier]+' cup';
-  const title=finale?prize+' earned!':won?'Castle saved!':'Castle lost';
+  const title=finale?prize+' earned!':won?(room.kind==='skirmish'?'Skirmish won!':'Castle saved!'):'Castle lost';
   const advance=tier===3?'Replay Nightmare':tier===2?'Try Nightmare':'Start '+Expedition.tiers[next];
   const button=finale?btn('tmAdvance',advance,'green'):btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green');
   const action=t&&Expedition.online(room)<2?'Waiting for a teammate':local||me===room.host?button:'Waiting for host';
@@ -180,7 +190,8 @@ const Team=(()=>{
   const ending=['The Shadow King falls. But a face stirs in the mirror…','The last mirror shatters. Why is the sky still dark?','The sun rises over the kingdoms. Campaign complete!','The spark becomes a star. You all wake up safe.'];
   const message=finale?ending[tier]:t&&won?story[tier]+' Next stop · '+realms[map+1]:'You stopped '+size(s.kills)+' enemies together!';
   const preview=finale?TeamShelf.tale(next)+'<p class="small">'+(next===3?'Optional challenge · One life. Unpredictable waves from wave 6. Your campaign stays at 100%.':'Your heroes and weapon ranks carry over. Start each kingdom with fresh gold.')+'</p>':'';
-  show(title,badgeArt()+(t?TeamShelf.ribbon(t):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>'+message+'</p>'+preview+
+  const scene=t&&won?btn('tmScene',icon('play')+(finale?'Watch the ending':'Watch the story'),'blue crewScene'):'';
+  show(title,badgeArt()+(t?TeamShelf.ribbon(t):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>'+message+'</p>'+scene+preview+
    '<div class="flex">'+btn('tmLeave',t?'Saved teams':'Home')+action+'</div>'+
    room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+'</span><span>'+s.towers.filter(t=>t.owner===p.id).length+' heroes</span></div>').join('')+
    (t?TeamShelf.mastery(t)+TeamShelf.awards(t):''),'teamPanel results')
@@ -206,7 +217,9 @@ const Team=(()=>{
    if(room.team&&Expedition.online(room)<2)toast('Waiting for a teammate to return');
    else if(room.team&&paused)toast('Ready when you are · Host taps Resume');
    else if(room.team&&s.phase==='build'&&!s.wave)toast(Expedition.tiers[s.trial||0]+' · '+realms[map]);
+   else if(room.kind==='skirmish'&&s.wave===10&&s.phase==='wave')toast('Final wave · Titan incoming!');
    else if(s.phase==='wave')toast('Wave '+s.wave+' · Defend together!');
+   else if(room.kind==='skirmish'&&s.wave===5)toast('Five to go · Upgrade for tougher enemies!');
    else if(s.wave&&!fresh)toast('Ready for wave '+(s.wave+1))
   }
  }
@@ -233,9 +246,10 @@ const Team=(()=>{
   else if(!host&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
   if(s.phase==='lost'||s.phase==='won')$('go').textContent='Results';
   if(room.kind==='survival'||room.kind==='sandbox')$('goal').textContent='';
-  if(s.trial===3&&!paused&&!spot&&pick<0&&!selected&&['build','wave'].includes(s.phase)){
-   const hint=TD.modifier(s,s.wave+(s.phase==='build'?1:0));
-   if(lastHint!==hint)$('hint').textContent=lastHint=hint
+  if(room.kind==='skirmish')$('goal').textContent=' / 10';
+  if(!paused&&!spot&&pick<0&&!selected&&['build','wave'].includes(s.phase)){
+   const hint=globalThis.Fortress?.hint(s)||(s.trial===3?TD.modifier(s,s.wave+(s.phase==='build'?1:0)):'');
+   if(hint&&lastHint!==hint)$('hint').textContent=lastHint=hint
   }
  }
  function decorate(){
@@ -274,6 +288,7 @@ const Team=(()=>{
   if(a==='tmCreate'){setup(false);return true}
   if(a==='tmJoin'){join();return true}
   if(a==='tmEnter'){connect(false);return true}
+  if(a==='tmTrailer'){Cinema.play(chosen==='boss'?'bossRush':'skirmish',realm);return true}
   if(a==='tmMake'){if(local)localGame();else connect(true);return true}
   if(a==='tmResume'){openSocket(saved(),'rejoin');return true}
   if(a==='tmCancel'||a==='tmLeave'){leave();return true}
@@ -294,6 +309,7 @@ const Team=(()=>{
   else if(a==='tmConfirm'&&Scores.room()){const current=room.team.id;TeamShelf.groupId().then(group=>{if(room?.team?.id===current){closePanel();send({op:'link',group})}})}
   else if(room.team&&(a==='tmQuit'||a==='home'))show('Save & exit?','<p>Your team keeps its heroes, gold and progress. This pauses a running wave. Come back through Saved teams.</p><div class="flex">'+btn('close','Stay')+btn('tmLeave','Save & exit','green')+'</div>');
   else if(a==='tmQuit'||a==='home')show('Leave match?','<p>This ends your turn in this match. Your solo progress is safe.</p><div class="flex">'+btn('close','Keep playing')+btn('tmLeave','Leave','red')+'</div>');
+  else if(a==='tmScene'&&room.team&&s.phase==='won')Cinema.play(map===8?'ending':'crystal',map,undefined,room.team.tier||0);
   else if(a==='tmAdvance')send({op:'advance'});
   else if(a==='tmAgain')send({op:'again'});
   else if(a==='tmJump'){if($('tmWave').reportValidity()){const wave=+$('tmWave').value;closePanel();send({op:'jump',wave})}}

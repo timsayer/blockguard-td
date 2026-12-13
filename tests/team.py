@@ -47,10 +47,24 @@ with sync_playwright() as p:
     click(t,'waveinfo');assert t.locator('#cast').count();click(t,'close')
     click(t,'home');click(t,'tmLeave')
     assert t.evaluate("s.wave===0&&s.towers.length===0&&mode!=='team'")
+    click(t,'team');click(t,'tmLocal')
+    t.select_option('#tRealm','8')
+    for kind,title in [('boss','Boss Rush'),('skirmish','Skirmish')]:
+        t.select_option('#tKind',kind);click(t,'tmTrailer')
+        assert t.get_attribute('#bg-cinema','aria-label')==title
+        t.locator('.cine-skip').tap()
+        check(t,'!globalThis.inCinema')
+        assert t.input_value('#tRealm')=='8'
+    click(t,'tmMake')
+    check(t,'mode==="team"&&s.skirmish&&s.map===8&&s.lives===15&&s.coins===250')
+    assert t.inner_text('#goal').strip()=='/ 10'
+    click(t,'home');click(t,'tmLeave')
+    assert t.evaluate("mode!=='team'&&!s.skirmish&&s.wave===0")
     t.close()
     print('Group invitation, four players, tower ownership, sandbox and solo isolation passed.',flush=True)
     if endpoint:
         t=device();click(t,'team');click(t,'tmCreate')
+        assert t.input_value('#tKind')=='skirmish'
         t.fill('#teamNick','Blue');click(t,'tmMake');t.wait_for_selector('.tmCode')
         code=t.inner_text('.tmCode strong').replace(' ','')
         t.screenshot(path='/tmp/lobby.png')
@@ -64,9 +78,9 @@ with sync_playwright() as p:
         click(t,'tmStart')
         for i,d in enumerate([t]+guests):
             check(d,'mode==="team"');d.evaluate('place(0,...sites[0]['+str(i)+'])')
-        check(t,'s.towers.length===4')
+        check(t,'s.towers.length===4&&s.skirmish&&s.lives===15')
         click(t,'menu');click(t,'tmGift1')
-        q=guests[0];check(q,'s.coins===175')
+        q=guests[0];check(q,'s.coins===225')
         q.evaluate('selected=s.towers.find(t=>t.owner===1);shop()')
         click(q,'weapons');click(q,'gearc')
         check(t,'s.towers.some(t=>t.c===1)')
@@ -75,5 +89,5 @@ with sync_playwright() as p:
         q.reload();click(q,'team');click(q,'tmResume');check(q,'s.towers.length===4')
         assert q.evaluate('s.wave===1&&paused')
         for d in guests+[t]:d.close()
-        print('Four browsers, match code, deep link, gifts, upgrades, waves and rejoin passed.')
+        print('Four-browser Skirmish, match code, deep link, gifts, upgrades, waves and rejoin passed.')
     assert not errors,errors

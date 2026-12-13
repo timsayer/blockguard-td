@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-require('../atlas.js');require('../engine.js');require('../squad.js');
+require('../atlas.js');require('../terrain.js');require('../engine.js');require('../squad.js');
 function match(kind,map=0,n=4) {
  const r=Squad.create(kind,map,2904);
  r.players=Array.from({length:n},(_,id)=>({id,online:true,ready:true,name:'Player'+id}));
@@ -36,4 +36,36 @@ for(const kind of ['campaign','boss','survival','weekly','sandbox']){
  }
  if(kind==='survival'){assert(!Squad.act(r,0,{op:'go'}));assert.equal(r.s.wave,41)}
 }
-console.log('32 owned towers on every map, ownership and all five team modes passed.');
+// Test all team sizes on every map without skipping waves or awarding gold.
+
+const spots=[[2,4,0,6],[6,3,5,4],[2,4,0,6],[2,7,6,1],[6,2,1,0],[8,9,5,2],[4,7,1,5],[4,7,6,2],[9,6,12,8]];
+for(const kind of ['skirmish','boss'])for(const n of [2,3,4])for(let map=0;map<9;map++){
+ const r=match(kind,map,n),s=r.s;
+ if(kind==='skirmish'){
+ assert(s.skirmish&&s.lives===15&&!r.team);
+ assert(r.players.every(p=>p.gold===250));
+ assert.equal(TD.preview(10,s).kinds.includes('titan'),true);
+ }else assert(s.bossRush&&s.wave===4&&r.players.every(p=>p.gold===550));
+ for(let i=0;i<n;i++){
+  const [x,y]=sites[map][spots[map][i]];
+  assert(!Squad.act(r,i,{op:'place',hero:[5,4,1,2][i],x,y}));
+ }
+ while(s.phase==='build'){
+  for(const t of s.towers){
+   const route='aababababbccccc';
+   while(t.a+t.b+t.c<15&&!Squad.act(r,t.owner,{op:'upgrade',id:t.id,track:route[t.a+t.b+t.c]})){}
+  }
+  if(kind==='boss'&&s.wave===39&&map===8)Squad.act(r,1,{op:'target',id:s.towers[1].id});
+  assert(!Squad.act(r,0,{op:'go'}));
+  while(s.phase==='wave'){
+   Squad.step(r,.2);
+   if(!s.cooldown&&s.enemies.some(e=>e.dist>800&&(e.kind==='boss'||e.kind==='titan')))Squad.act(r,0,{op:'burst'});
+  }
+ }
+ if(kind==='skirmish')assert(Math.abs(s.teamScale-(1+.38*(n-1))*1.7)<1e-8);
+ assert.equal(s.wave,kind==='skirmish'?10:40);assert.equal(s.phase,'won',kind+' map '+map+' team '+n);
+ assert(Squad.act(r,0,{op:'go'}));
+ assert(!Squad.act(r,0,{op:'again'}));
+ assert(r.s!==s&&r.s.wave===(kind==='skirmish'?0:4)&&!r.s.towers.length&&r.map===map);
+}
+console.log('32 owned towers on every map, all six team modes and 54 full Skirmish and Boss Rush matches passed.');

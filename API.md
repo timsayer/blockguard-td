@@ -11,7 +11,7 @@ TD.start(s)
 TD.step(s, 1 / 60)
 ```
 
-- Pass an ordered array of [x,y] points in the 960 × 600 playfield. Difficulty runs from 0 to 2. The third argument gives the mastery rank for each unit type at the start of this game. Each rank adds 1% damage up to rank 30. The final two arguments are the map index from `atlas.js` (0–7) and chapter (0 Classic, 1 Rush, 2 Siege, 3 Eclipse). Both default to zero.
+- Pass an ordered array of [x,y] points in the 960 × 600 playfield. Difficulty runs from 0 to 2. The third argument gives the mastery rank for each unit type at the start of this game. Each rank adds 1% damage up to rank 100. The final two arguments are the map index from `atlas.js` (0–8) and chapter (0 Classic, 1 Rush, 2 Siege, 3 Eclipse). Both default to zero.
 - The entire state round-trips through JSON, including a wave in progress. Save the state and any separate player profile together. Read tower references again from the restored state.
 - `TD.preview(wave,s)` returns count, boss and kinds for a one-based wave number. `s.wave` starts at 0 and advances when `TD.start(s)` succeeds.
 - The phase proceeds from `build` to `wave`, then back to `build` on clear or to `lost` when lives reach zero. Clearing wave 40 sets `won`. Start again from this state to enter endless mode.
@@ -38,4 +38,10 @@ At wave 40 of Classic, check `e.sovereign != null` to draw a kingdom boss with `
 
 Call `TD.applyTrial(s,tier,seed)` once on a fresh Classic Easy board before placing heroes. The tiers are 0 for Adventure, 1 for Epic, 2 for Legendary and 3 for Nightmare. Preserve `trial`, `trialSeed` and `trialChange` across saves. The latter retains fractional gold. `TD.modifier(s,wave)` returns the Nightmare forecast. Use `Cinema.play(kind,index,callback,tier)` to show the corresponding story.
 
-Each solo map keeps a separate run. Adventure still uses the original keys. Later campaigns use `journey{tier}-{map}`. The normalised campaign score sums the first 40 cleared waves per map over tiers 0 to 2, with Nightmare kept separately. Only Adventure shares challenge scores with Classic Easy. Saved teams keep an independent tier, XP and weapon training per team.
+Each solo map keeps a separate run. Adventure uses `adventure-{map}` for maps 0 to 7 and `fortress` for map 8. Later stories use `journey{tier}-{map}`. The normalised campaign score sums the first 40 cleared waves per map over tiers 0 to 2, with Nightmare kept separately. Challenge Library keys retain `{map+8*chapter}:{difficulty}`. The one-time `splitAdventure` migration deep-copies active legacy Classic Easy runs and copies best wave counts to the new keys before resuming the profile. Hero XP and equipment are shared. Saved teams keep an independent tier, XP and weapon training per team.
+
+On the last map, call `TD.fortress(s,wave)` for the next wave forecast. Once the wave starts, render the running state from `s.raid`. The seed controls the entrance and lightning pattern. Persist the whole simulation mid-wave to retain active gates, enemies and calm time.
+
+## Short battles
+
+Use `Shorts.configure(s,kind,difficulty)` on a fresh solo board. Skirmish sets `s.skirmish`, ending the run with a Titan on wave ten. Boss Rush sets `s.bossRush` and starts at wave five. After each successful non-final wave, `Shorts.advance` moves to the next boss and grants gold. The fortress finale accounts for having only seven earlier waves of income. The profile stores only best results under `arena`. Match rooms use the corresponding Squad rules for `skirmish` and `boss`. Both share the engine with solo play.

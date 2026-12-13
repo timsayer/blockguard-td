@@ -1,10 +1,10 @@
 // Group members can compare public hero stats. Snapshot links only carry scores.
 const leagueViews={
  campaign:['Campaign','Win all 1,080 waves across Adventure, Epic and Legendary. Nightmare is a bonus.',['Waves','Story']],
- stars:['Stars','Collect stars at waves 10, 25 and 40 in all 96 challenges.',['Stars','Progress']],
+ stars:['Stars','Collect stars at waves 10, 25 and 40 in the Challenge Library.',['Stars','Progress']],
  enemies:['Enemies','Count every enemy defeated across your adventures.',['Waves','Defeated']],
  mastery:['Mastery','Add up six hero levels and 12 weapon ranks.',['Best hero','Mastery']],
- endless:['Endless','Keep playing after wave 40. Your highest cleared wave counts.',['Top wave']],
+ endless:['Survival','Keep playing after wave 40. Your highest cleared wave counts.',['Top wave']],
  weekly:['Weekly','One challenge for everyone. The highest score this week wins.',['Wave','Points']],
  points:['Overall','Add your best scores across all 96 challenges.',['Waves','Points']],
  challenge:['Map scores','Compare best scores on the same map, mode and difficulty.',['Wave','Points']]
@@ -16,15 +16,12 @@ function leagueTable(rows,profiles,category){
  function entry(name){
   if(!Scores.validName(name))return;
   const key=name.toLowerCase();
-  if(!players.has(key))players.set(key,{name,total:0,waves:0,kills:0,stars:0,story:0,crystals:0,endless:0,profile:null});
+  if(!players.has(key))players.set(key,{name,total:0,waves:0,kills:0,stars:0,endless:0,profile:null});
   return players.get(key);
  }
  for(const row of rows){
   const e=entry(row.name);if(!e)continue;
   const w=val(row.wave,9999);
-  if(row.map<8&&row.difficulty===0){
-   e.story+=Math.min(40,w);e.crystals+=Number(w>=40);
-  }
   e.total+=val(row.score);e.waves+=w;e.kills+=val(row.kills);
   e.stars+=earned(w);
   if(w>40)e.endless=Math.max(e.endless,w);
@@ -41,16 +38,16 @@ function leagueTable(rows,profiles,category){
   const levels=Array.from({length:6},(_,i)=>val(p?.levels?.[i],100));
   const gear=Array.from({length:12},(_,i)=>val(p?.gear?.[i],5));
   const stars=Math.max(val(p?.stars,288),e.stars);
-  const crystals=Math.max(val(p?.crystals,8),e.crystals);
+  const crystals=val(p?.crystals,8);
   const final=p?.won===1||p?.won===true;
-  // Some shared profiles pre-date the group. Preserve their crystals even
-  // when a best score for one of the original eight maps was never posted.
-  const story=Math.max(val(p?.campaign,1080),final?360:Math.min(320,e.story+40*(crystals-e.crystals)));
+  // Library scores are independent. Older cards can prove whole crystals only.
+  const story=Math.max(val(p?.campaign,1080),final?360:40*crystals);
   const top=Math.max(e.endless,val(p?.endless,9999));
   let score,tie=0,cols;
   switch(category){
    case 'campaign':
-    score=story;tie=stars;cols=[story+' / 1,080',pct(story,1080)];break;
+    if(!p)continue;
+    score=story;tie=0;cols=[story+' / 1,080',pct(story,1080)];break;
    case 'stars':
     score=stars;tie=story;cols=[stars+' / 288',pct(stars,288)];break;
    case 'enemies':

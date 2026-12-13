@@ -1,6 +1,7 @@
 'use strict';
 let mode='story',atHome=false,liveHeroes=[],nextAfterCard=null;
-const transient=()=>mode==='sandbox'||mode==='training'||mode==='team';
+const shortGame=()=>mode==='skirmish'||mode==='bossRush';
+const transient=()=>shortGame()||mode==='sandbox'||mode==='training'||mode==='team';
 const currentWeek=()=>Math.floor((Date.now()+259200000)/604800000);
 const crystalCount=(t=0)=>realms.slice(0,8).filter((_,i)=>storyWave(i,t)>=40).length;
 function storyOpen(i,t=0){
@@ -8,7 +9,7 @@ function storyOpen(i,t=0){
  if(t)return i===0||storyWave(i-1,t)>=40;
  const count=crystalCount();
  if(i===8)return count===8;
- const previous=player.runs[slot(i,0,0)];
+ const previous=player.runs[storySlot(i)];
  return i===0||storyWave(i)>0||!!(previous?.towers.length||previous?.wave)||
   (i===1?storyWave(0)>=20:i===2?storyWave(0)>=40:i===3?storyWave(1)>=40:count>=[3,4,6,7][i-4]);
 }
@@ -31,36 +32,13 @@ function resumeProfile(){
    if(!/^\d+:\d+$/.test(key))continue;
    const [id]=key.split(':').map(Number);run.map??=id%8;run.chapter??=Math.floor(id/8)
  }
+ splitAdventure(player);
  mode=player.mode||'story';
  if(mode==='weekly'&&player.runs.weekly?.week!==currentWeek()){
   mode='story';load(0,0,false,0);return
  }
  if(player.chapter||player.difficulty)mode=player.chapter===4?'weekly':'free';
  load(player.map,player.difficulty,false,player.chapter||0,player.trial||0);
-}
-function home(){
- if(transient())resetPractice();
- if(!atHome&&s.phase==='wave'&&vaultFor())scheduleCloud(100);
- atHome=true;nextAfterCard=null;
- const v=vaultFor(),p=publicProfile(),hasRun=!!(s.towers.length||s.wave);
- const tile=(key,art,title,sub)=>btn(key,art+'<span>'+title+'<small>'+sub+'</small></span>','homeTile');
- const img=pic=>'<img alt="" src="'+pic.toDataURL()+'">';
- const intro='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div><button data-do="intro" class="trailer">'+icon('play')+' Story</button></div>';
- const user= db.active?'<div class="homeProfile"><button data-do="player">'+img(figure(p.avatar,0,'',0,p.levels[p.avatar]))+db.active+' ▾</button><button class="saveLink" data-do="saves"><span data-save-status></span> · Save & restore</button></div>':
- '<div class="homeProfile">'+btn('player','New player','text')+btn('restore','Restore game','text')+'</div>';
- const story=btn('story',img(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+campaignPct(p.campaign)+' · '+(p.campaign===1080?'Complete':journeys[frontier()])+'</small></span>','green campaignBtn');
- const cont=hasRun?btn('continue',icon('play')+'<span>Continue<small>'+realms[map]+' · Wave '+(s.wave+(s.phase==='build'?1:0))+'</small></span>','blue campaignBtn'):btn('train',img(figure(1,1))+'<span>Learn to play<small>Train with Frost</small></span>','blue campaignBtn');
- show('Blockguard TD',intro+'<div class="homeBody">'+user+'<div class="homeMain">'+story+cont+'</div><div class="homeTiles">'+
-   tile('team',img(figure(3,2)),'Team Play','2–4 players')+
-   tile('groupHelp',icon('star'),'Friends group',Scores.room()?'Copy invite link':'Start a group')+
-   tile('free',icon('flag'),'Free Play',progress().cleared+' / 96 cleared')+
-   tile('sandbox',img(figure(2,1,'d',3)),'Sandbox','Try any wave')+
-   tile('survival',img(figure('titan')),'Endless','After wave 40')+
-   tile('weekly',img(Cinema.gem(6)),'Weekly','20 waves')+
-   tile('kingdom',img(figure(4,2,'c',3)),'My Kingdom','Heroes & awards')+
-   tile('board',icon('cup'),'Leaderboard',Scores.room()?'Friends group':'Scores & friends')+
-   '</div><div class="homeFoot">'+(hasRun?btn('train','Learn to play','text'):'')+btn('how','How to play','text')+(db.active?btn('restore','Restore game','text'):'')+btn('audio',icon(db.sound?'sound':'mute'),'text')+'</div></div>','mainMenu');
- coverArt($('cover'));refreshSaveStatus()
 }
 function requirePlayer(callback){
  if(!db.active)return nameBox(callback);
@@ -81,7 +59,7 @@ function storyPlay(i,restart=false,t=viewTrial){
  viewTrial=t;
  const run=player.runs[storySlot(i,t)];
  if(!restart&&run?.phase==='won'){
-  show(journeys[t]+' · Cleared','<h3>'+realms[i]+'</h3><p>Keep going from wave 41, or start this kingdom again. You keep your awards and mastery.</p><div class="flex">'+btn('resumeEnd'+i,'Endless','green')+btn('revisit'+i,'Replay')+btn('returnMap','Map')+'</div>');return
+  show(journeys[t]+' · Cleared','<h3>'+realms[i]+'</h3><p>Keep going from wave 41, or start this kingdom again. You keep your awards and mastery.</p><div class="flex">'+btn('resumeEnd'+i,'Survival','green')+btn('revisit'+i,'Replay')+btn('returnMap','Map')+'</div>');return
  }
  const fresh=restart||!run||run.phase==='lost'||(!run.wave&&!run.towers.length);
  save();mode='story';enterGame();load(i,0,fresh,0,t);scheduleCloud();
@@ -97,21 +75,21 @@ function resetPractice(){stopTraining();mode='story';resumeProfile()}
 function exitPractice(){resetPractice();home()}
 function sandboxMenu(){
  const options=realms.map((name,i)=>'<option value="'+i+'" '+(map===i?'selected':'')+'>'+name+'</option>').join('');
- show('Sandbox','<p>Experiment with any heroes, even on locked maps. You have unlimited gold. Your real saves, scores and levels stay safe.</p><div class="flex"><select aria-label="Sandbox map" id="playground">'+options+'</select><label>Wave <input type="number" min="1" max="100" value="'+(mode==='sandbox'?Math.min(100,s.wave+(s.phase==='build'?1:0)):1)+'" id="jumpWave"></label></div><p class="small">Choose wave 1 to 100. Jumping keeps your heroes on the same map. Try wave 40 to meet the boss.</p><div class="flex">'+btn('home','Home')+btn('jump','Play wave','green')+'</div>');
+ show('Sandbox','<p>Experiment with any heroes, even on locked maps. You have unlimited gold. Your real saves, scores and levels stay safe.</p><div class="flex"><select aria-label="Sandbox map" id="playground">'+options+'</select><label>Wave <input type="number" min="1" max="100" value="'+(mode==='sandbox'?Math.min(100,s.wave+(s.phase==='build'?1:0)):1)+'" id="jumpWave"></label></div><p class="small">Choose wave 1 to 100. Jumping keeps your heroes on the same map. Try wave 40 to meet the boss.</p><div class="flex">'+btn(mode==='sandbox'?'home':'trainingHub',mode==='sandbox'?'Home':'‹ Training Ground')+btn('jump','Play wave','green')+'</div>');
 }
 function weekly(){
  const i=currentWeek()%8,can=player.runs.weekly?.week===currentWeek()&&['wave','build'].includes(player.runs.weekly.phase);
- show('Weekly challenge','<div class="weekMap"><img src="'+miniature(i)+'"><h3>'+realms[i]+'</h3></div><p>Everyone gets the same heroes and gold. Survive 20 waves without mastery boosts. Your best score counts until Monday at midnight UTC.</p><div class="flex">'+btn('home','Home')+btn('playWeek',can?'Continue':'Play','green')+'</div>')
+ show('Weekly challenge','<div class="weekMap"><img src="'+miniature(i)+'"><h3>'+realms[i]+'</h3></div><p>Everyone gets the same heroes and gold. Survive 20 waves without mastery boosts. Your best score counts until Monday at midnight UTC.</p><div class="flex">'+btn('challenges','‹ Challenges')+btn('playWeek',can?'Continue':'Play','green')+'</div>')
 }
 function survival(){
  const eligible=Object.keys(player.runs).filter(k=>k!=='weekly'&&bestWave(k)>=40&&player.runs[k].phase!=='lost'&&player.runs[k].wave>=40);
- show('Endless','<p>Beat wave 40 to unlock endless waves with the same team. Each wave gets tougher. How long can you hold out?</p>'+
- eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+(r.trial?journeys[r.trial]:chapters[r.chapter||0]+' · '+modes[r.difficulty])+' · '+r.wave,'blue survivalBtn')}).join('')+
- '<div class="flex">'+btn('home','Home')+btn('free','Free Play','green')+'</div>')
+ show('Survival','<p>Beat wave 40 to unlock endless waves with the same team. Each wave gets tougher. How long can you hold out?</p>'+
+ eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+(key===storySlot(r.map,r.trial||0)?journeys[r.trial||0]:chapters[r.chapter||0]+' · '+modes[r.difficulty])+' · '+r.wave,'blue survivalBtn')}).join('')+
+ '<div class="flex">'+btn('challenges','‹ Challenges')+btn('free','Challenge Library','green')+'</div>')
 }
 function playLong(key){
  const r=player.runs[key];if(!r)return;
- save();mode=r.map===8||r.trial?'story':'free';enterGame();load(r.map||0,r.difficulty,false,r.chapter||0,r.trial||0);
+ save();mode=key===storySlot(r.map,r.trial||0)?'story':'free';enterGame();load(r.map||0,r.difficulty,false,r.chapter||0,r.trial||0);
  if(s.phase==='won')go()
 }
 function weeklyScore(){
@@ -125,11 +103,12 @@ function shareProfile(){
  syncBoard(Object.values(player.bests)[0]||{name:db.active,map:0,difficulty:0,score:0,kills:0,wave:0})
 }
 function finalPanel(){
+ if(shortGame())return Shorts.result();
  if(mode==='story')return journeyResult();
  const won=s.phase==='won',week=mode==='weekly',fun=mode==='sandbox';
  const title=week?'Weekly challenge':fun?'Sandbox':realms[map];
  const label=won?(week?'Challenge complete!':fun?'Wave 40 clear!':progress().cleared===96?'All 96 cleared!':'Castle defended!'):'The castle fell';
- const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn('nextMap','Next challenge','green')+btn('endless','Play endless')+btn('kingdom','Awards'):btn('again','Try again','green')+btn('free','Free Play');
+ const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn('nextMap','Next challenge','green')+btn('endless','Survival')+btn('kingdom','Awards'):btn('again','Try again','green')+btn('free','Challenge Library');
  show(label,'<h3>'+title+'</h3><div class="block row"><span>'+result().wave+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
  (fun||week?'':milestoneStrip())+'<p>'+(fun?'Your real adventure is unchanged.':week?'Your best score this week is '+size(player.challenge?.score||0)+'.':won?'Three stars earned. Take your team into endless waves!':'Try Frost near a bend and upgrade Ember to hit a crowd.')+'</p><div class="flex">'+buttons+btn('home','Home','blue')+'</div>')
 }
@@ -139,6 +118,7 @@ function runWeek(retry){
  s.week=currentWeek();save();scheduleCloud()
 }
 function newAction(a){
+ if(Hub.handle(a)||Shorts.handle(a))return true;
  if(/^journey[0-3]$/.test(a)){requirePlayer(()=>openJourney(+a.at(-1)));return true}
  if(/^resumeEnd[0-8]$/.test(a)){playLong(storySlot(+a.at(-1),viewTrial));return true}
  if(/^revisit[0-8]$/.test(a)){storyPlay(+a.at(-1),true);return true}

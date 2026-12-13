@@ -18,9 +18,15 @@
   r.paused=false;r.speed=1;r.round++;r.pool=0;
   s.teamScale=1+.38*(n-1);
   if(r.kind==='weekly')s.week=r.week;
-  if(r.kind==='boss')s.wave=4;
+  if(r.kind==='skirmish'){
+   // Same ten-wave arc as solo. A quick match has its own wallets and
+   // never borrows anyone’s solo hero levels or saved-team progress.
+   s.skirmish=true;
+   s.lives=s.maxLives=15
+  }
+  if(r.kind==='boss'){s.wave=4;s.bossRush=true}
   for(const p of r.players){
-   p.gold=r.kind==='sandbox'?999999:r.kind==='boss'?550:[200,190,180,170][tier];
+   p.gold=r.kind==='sandbox'?999999:r.kind==='boss'?550:r.kind==='skirmish'?250:[200,190,180,170][tier];
    p.ready=false
   }
   s.coins=0;
@@ -93,6 +99,9 @@
   if(!s||r.paused||s.phase!=='wave')return;
   s.coins=0;
   TD.step(s,dt*r.speed);
+  // Set the next wave's strength early so the wave guide is accurate.
+  if(r.kind==='skirmish'&&s.phase==='build')
+   s.teamScale=(1+.38*(r.players.length-1))*(1+.14*Math.max(0,s.wave-4));
   if(r.kind==='survival'&&s.phase==='won')s.phase='build';
   if(r.kind==='boss'&&s.phase==='build'){s.wave+=4;s.coins+=550+30*s.wave}
   // Divide scaled income equally. Carry the fractional remainder in hundredths.

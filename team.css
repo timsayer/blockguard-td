@@ -1,11 +1,3 @@
-@media(min-aspect-ratio:1/1) and (min-height:521px){
- .homeTiles{grid-template-columns:repeat(4,1fr);gap:.95cqw}
- .homeTile{padding:.23em .25em .43em;font-size:2.12cqw;gap:.18em}
- .homeTile img,.homeTile svg{width:5.2cqw;height:5.2cqw}
- .homeTile small{font-size:1.5cqw}
-}
-.homeTile[data-do=team]{background:linear-gradient(#9956cf,#56349f);box-shadow:inset 0 .23cqw #d294fe,inset 0 -.4cqw #36256c,0 .23cqw #050f24}
-.homeTile[data-do=groupHelp]{background:linear-gradient(#237e9c,#19537c);box-shadow:inset 0 .23cqw #56bed1,inset 0 -.4cqw #113254,0 .23cqw #050f24}
 .crewArt,.teamPreview{display:flex;align-items:center;justify-content:center;margin:.35em 0 1em;overflow:hidden;border-radius:14px;position:relative;background:radial-gradient(ellipse at 50% 115%,#49d4da,#325792 59%,#132342);border:2px solid #141b3b}
 .crewArt img{width:min(27%,15dvh);margin:0 -2% -1%;transform:rotate(-9deg);filter:drop-shadow(0 .25em 0 #09173370)}
 .crewArt img:last-child{transform:rotate(9deg)}
@@ -27,3 +19,64 @@
 .teamCalls{display:grid;grid-template-columns:1fr 1fr;gap:.4em;font-size:.85em}
 #tmWave{max-width:6em}
 @media(max-width:480px){.teamPanel #panel{padding:1em}.teamRow{font-size:.91em}.teamGame #auto{max-width:17cqw}}
+.teamMenu .crewBanner{display:flex;justify-content:space-between;align-items:center;overflow:hidden;border-radius:14px;padding-left:1em;margin-bottom:.75em;text-shadow:0 .1em #0b203e;background:radial-gradient(ellipse at 80% 130%,#45e5d8,#335690 57%,#142745);border:2px solid #121f3e}
+.crewBanner h3{margin-bottom:.25em}
+.crewBanner span{font-size:.88em}
+.teamMenu .crewBanner .crewArt{width:46%;margin:0;border:0;background:transparent;padding-top:.3em}
+.teamMenu .crewBanner img{width:33%;margin:0 -2% -2%}
+.teamMenu .crewBanner img:nth-child(2){width:40%}
+.crewTile{width:100%;justify-content:flex-start;text-align:left;padding:.75em .85em;gap:.7em}
+.crewTile small{display:block;font:.72em/1.25 Nunito,sans-serif;margin-top:.18em}
+.crewTile svg{width:1.65em;height:1.65em;filter:drop-shadow(0 .1em .1em #050e2666)}
+.crewChoices{display:grid;grid-template-columns:1fr 1fr;gap:.58em;margin-bottom:.65em}
+.crewChoices .crewTile{font-size:1.08em;gap:.4em}
+.crewChoices .crewTile small{font-size:.8em}
+.crewRejoin{width:100%;margin-bottom:.6em}
+.teamMenu .crewFooter{margin:.7em 0 -.5em}
+.quickLabel{font:1.04em var(--type);color:#ffe08c;display:flex;align-items:center;gap:.5em;justify-content:center;margin:.9em 0 .55em}
+.quickLabel::before,.quickLabel::after{content:"";height:2px;flex:1;background:#719ada69}
+.teamSetup .teamPreview{margin-bottom:.2em}
+.teamSetup .teamPreview h3{left:3%}
+.teamSetup .teamPreview b{position:absolute;top:9%;right:3%;border-radius:.53em;font:1.03em var(--type);color:#102344;background:#ffdd66;padding:.3em .58em}
+.crewPick{display:flex;gap:.6em;flex-wrap:wrap}
+.crewPick label{flex:1;min-width:min(100%,12em)}
+.teamPanel [hidden]{display:none!important}
+.teamSetup .crewPick select{display:block;width:100%;margin-top:.2em;min-width:0}
+.crewHelp{display:flex;align-items:center;gap:.65em;padding:.68em .8em;border-radius:.8em;background:#142948;color:#e3f1ff;font-size:.93em;line-height:1.3}
+.crewHelp span{flex:1}
+.crewHelp button{font-size:1em;padding:.6em .72em}
+.crewHelp button svg{width:1em;height:1em}
+.crewScene{margin:.7em auto}
+@media(max-width:480px){
+ .teamMenu .crewBanner{padding-left:.7em}
+ .crewBanner h3{font-size:1.05em}
+ .crewBanner span{font-size:.79em}
+ .crewChoices .crewTile{display:grid;justify-items:center;justify-content:center;text-align:center;font-size:1.07em}
+ .crewChoices .crewTile svg{width:1.3em;height:1.3em}
+ .crewPick label+label{margin-top:0}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .teamMenu .crewBanner{min-height:2.6em}
+ .teamMenu .crewBanner h3{display:inline-block;margin:.37em .6em .37em 0}
+ .teamMenu .crewBanner .crewArt{display:none}
+ .teamMenu .crewTile{font-size:1em;padding:.5em .85em}
+ .teamMenu .crewTile small{font-size:.82em}
+ .teamMenu #panel,.teamSetup #panel{padding:.6em 1em}
+ .teamMenu .modalhead,.teamSetup .modalhead{margin-bottom:.4em}
+ .teamMenu .quickLabel,.teamMenu .crewFooter{margin:.45em 0}
+ .teamSetup .teamPreview img{height:76px}
+}
+/* Keep Play and Get code in reach when a phone turns sideways. */
+@media(max-height:540px) and (min-width:600px){
+ .teamSetup{width:min(94vw,820px)}
+ .teamSetup #panel{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,5fr);gap:.4em 1em;padding:.6em 1em}
+ .teamSetup .modalhead,.teamSetup #panel>.flex:last-child{grid-column:1 / -1;margin:0}
+ .teamSetup .teamPreview{grid-area:2 / 1 / 4 / 2;margin:0}
+ .teamSetup .teamPreview img{position:absolute;width:100%;height:100%}
+ .teamSetup .teamPreview h3{font-size:1.04em}
+ .teamSetup .crewPick,.teamSetup .crewHelp{grid-column:2}
+ .teamSetup .crewPick label{min-width:0;margin:0}
+ .teamSetup #panel>label,.teamSetup #panel>.flex:not(:last-child){grid-area:4 / 1 / 5 / 2;margin:.2em 0}
+ .teamSetup #tCount{min-width:0}
+ .teamSetup #panel>p{grid-column:2;align-self:center;margin:0}
+}

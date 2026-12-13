@@ -1,11 +1,25 @@
-// Story chapters reuse the nine routes. Only Adventure shares its boards
-// with the original Classic Easy slots. Browsing never changes the active save.
+// Story chapters reuse the nine routes. Every journey owns its boards.
+// Browsing never changes the active save.
 let trial=0,viewTrial=0;
 const journeys=['Adventure','Epic','Legendary','Nightmare'];
 const trophies=['Bronze','Silver','Gold','Midnight'];
 const xpRates=[1,1.5,2.25,2.25];
 const relics=['crystal','guardian','beacon','spark'];
-const storySlot=(i,t=0)=>t?'journey'+t+'-'+i:slot(i,0,0);
+const storySlot=(i,t=0)=>t?'journey'+t+'-'+i:i===8?'fortress':'adventure-'+i;
+// Before version 15, each Classic Easy run was also an Adventure run.
+// Preserve both sets of achievements. A deep copy lets players resume
+// or restart either board without mutating its twin. XP is already credited.
+function splitAdventure(p){
+ if(p.independentMaps)return;
+ p.clears??={};
+ for(let i=0;i<8;i++){
+  const legacy=slot(i,0,0),story=storySlot(i),run=p.runs[legacy];
+  const cleared=Math.max(p.clears[legacy]||0,p.bests[legacy]?.wave||0);
+  if(cleared)p.clears[story]=Math.max(p.clears[story]||0,cleared);
+  if(run&&(run.wave||run.towers.length))p.runs[story]??=JSON.parse(JSON.stringify(run))
+ }
+ p.independentMaps=true
+}
 const storyWave=(i,t=0)=>bestWave(storySlot(i,t));
 const journeyWaves=t=>realms.reduce((n,_,i)=>n+Math.min(40,storyWave(i,t)),0);
 const journeyOpen=t=>Number.isInteger(t)&&t>=0&&t<4&&(!t||journeyOpen(t-1)&&journeyWaves(t-1)===360);
@@ -49,5 +63,5 @@ function journeyResult(){
  trial===3?'One life, no second chances. Try a new mix of waves.':'Try Frost near a bend and upgrade Ember to hit a crowd.';
  const primary=more?btn('journey'+(trial+1),'Explore '+journeys[trial+1],'green'):won?btn('currentMap','World map','green'):btn('again','Try again','green');
  show(title,'<h3>'+realms[map]+'</h3><div class="block row"><span>'+result().wave+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
- storyStrip()+'<p>'+detail+'</p><div class="flex">'+primary+(more||!won?btn('currentMap','World map'):'')+(won?btn('endless','Play endless'):'')+btn('kingdom','My Kingdom')+btn('home','Home')+'</div>')
+ storyStrip()+'<p>'+detail+'</p><div class="flex">'+primary+(more||!won?btn('currentMap','World map'):'')+(won?btn('endless','Survival'):'')+btn('kingdom','My Kingdom')+btn('home','Home')+'</div>')
 }

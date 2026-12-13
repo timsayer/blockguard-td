@@ -52,9 +52,9 @@ function maps(m=map,d=level,h=chapter){
   return btn('map'+i,'<div class="view"><img src="'+miniature(i)+'" alt=""><b>'+(i+1)+'</b></div><div>'+name+'</div><div class="row progress"><span>'+status+'</span><div class="medals">'+stars+'</div></div>',i===m?'picked':'')
  }).join('');
  const diff=modes.map((x,i)=>btn('mode'+i,x,'tab '+(d===i?'current':''))).join('');
- show('Free Play','<section class="atlas">'+milestoneStrip()+'<div class="choices">'+tabs+'</div><p class="tip">'+chapterTips[h]+'</p><div class="maps">'+cards+'</div>'+
+ show('Challenge Library','<section class="atlas">'+milestoneStrip()+'<div class="choices">'+tabs+'</div><p class="tip">'+chapterTips[h]+'</p><div class="maps">'+cards+'</div>'+
  '<div class="levelrow"><div class="choices">'+diff+'</div><div class="flex">'+(next?btn('load','Continue','green'):'')+(freeOpen(m,d,h)?btn('restart',next?'Restart':'Play '+realms[m],next?'blue':'green'):btn('restart','See how to unlock','blue'))+'</div></div>'+
- '<div class="advice">'+[25,18,10][d]+' lives · '+terrainTips[m]+'</div></section>','wide');
+ '<div class="advice">'+[25,18,10][d]+' lives · '+terrainTips[m]+'</div><div class="row">'+btn('challenges','‹ Challenges','text')+'<small>Shared heroes · Separate saves</small></div></section>','wide');
 }
 function nextChallenge(){
  for(let i=1;i<=96;i++){
@@ -85,7 +85,7 @@ const gearIconCache={};
 function portrait(i,k='',tier=0){
  if(!k)return portraits[i];
  let id=i+k+tier;
- return gearIconCache[id]??=figure(i,0,k,tier,transient()||chapter===4?0:rank(player.xp[i])).toDataURL()
+ return gearIconCache[id]??=figure(i,0,k,tier,transient()&&!shortGame()||chapter===4?0:rank(player.xp[i])).toDataURL()
 }
 function weaponBook(i,previewOnly=false){
  const t=previewOnly?null:selected;
@@ -103,11 +103,11 @@ function weaponBook(i,previewOnly=false){
   '<button class="green" data-do="gear'+k+'" '+(s.coins<cost?'disabled':'')+'>'+(tier?'Upgrade to '+(tier+1):'Equip')+' '+cash(cost)+'</button>';
   return '<article class="branch '+(locked?'other':'')+'"><div class="weaponTitle"><img src="'+portrait(i,k,5)+'" alt=""><div>'+TD.weapons[i][n]+'<small>Mastery '+info.rank+'/5</small></div></div>'+list+action+'</article>'
  }).join('');
- show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(mode==='team'?Team.savedCampaign()?'Ranks belong to this team. ':'Quick matches do not train weapons. ':transient()||chapter===4?'Practice and Weekly battles do not count towards mastery. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
+ show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(mode==='team'?Team.savedCampaign()?'Ranks belong to this team. ':'Quick matches do not train weapons. ':transient()||chapter===4?'Only Campaign, Survival and the Challenge Library train weapons. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
 }
 function equip(k){
  if(!selected||!TD.upgrade(s,selected,k))return;
- selected.gearBonus=transient()||chapter===4?0:gearInfo(selected.type,k).rank;
+ selected.gearBonus=transient()&&!shortGame()||chapter===4?0:gearInfo(selected.type,k).rank;
  sound(960,.2);closePanel();shop();save();
  toast(TD.weapons[selected.type][k==='c'?0:1]+' · Tier '+selected[k])
 }

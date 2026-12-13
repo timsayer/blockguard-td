@@ -396,23 +396,58 @@
     ['march','Frost','Let one enemy through and we wake up. Even a tiny one!'],
     ['spark','Ember','The dream changes each time we try. Think we can outsmart it?']
   ]]
-  const finales=[null,[
+  // Each campaign closes the current story before the first hint of the next.
+  // A blue spark travels from the King's crown to the final cup.
+  const finales=[[
+    ['break',king,'My crown! How did you find its one tiny crack?'],
+    ['guard','Frost','The crystals are back in the sky. All eight of them!'],
+    ['trophy','Ember','The Bronze cup! Captain, you saved every kingdom!'],
+    ['shard','Ranger','Shh. Something fell off his crown. Do you see that blue spark?',0],
+    ['reflection','Venom','Ranger, step back. There’s a face in the glass!'],
+    ['reflection',king,'Even a tiny piece of a crown makes a very good mirror…']
+  ],[
     ['shatter',king,'No! That’s my very last mirror!'],
     ['parade','Frost','Eight guardians, all free. And Brambleback’s got his boots back!'],
-    ['parade','Ember','Everyone smile! The castle painter wants a picture.'],
-    ['eclipse','Frost','Hang on… why does the king’s shadow have no king?']
+    ['trophy','Ember','The Silver cup! Boom, did you get our picture?'],
+    ['portrait','Boom','Better. I painted it myself! Eight guardians and… nine shadows?',0],
+    ['escape','Volt','Your paint’s running, Boom. It’s running up the sky!'],
+    ['eclipse','Frost','The king’s shadow! It’s going for the sun!']
   ],[
     ['break',king,'Eight beams of light? Where’s a shadow supposed to hide?'],
     ['dawn','Frost','Look! The first ray of sunshine!'],
-    ['parade','Ember','The guardians brought breakfast for the whole kingdom!'],
-    ['team','Frost','We did it, captain. From the very first crystal to the last shadow.'],
-    ['team','Ember','Now, who wants pancakes?']
+    ['trophy','Ember','The Gold cup! From the first crystal to the last shadow, we did it!'],
+    ['breakfast','Frost','Pancakes for everyone! Ember? Are you snoring?'],
+    ['dream','Ember','Frost? I dreamt a little spark flew out of my cup.'],
+    ['flock','Frost','I can see it too. And something’s chasing it!']
   ],[
     ['break','Dream King','You got all the way here with ONE life? I must be dreaming!'],
-    ['spark','Frost','The spark is still here. Let’s make a wish.'],
-    ['dawn','Ember','I wished for a lie-in. Is that the sun?!'],
-    ['team','Frost','Wake up, captain! You beat the nightmare!']
+    ['spark','Frost','The spark is still here. Quick, make a wish!'],
+    ['dawn','Ember','I wished we could all have breakfast together.'],
+    ['guest',king,'All of us? Even me?'],
+    ['guest','Ember','You can sit beside me. Just pass the syrup, please.'],
+    ['trophy','Frost','The Midnight cup is yours, captain. Sweet dreams!'],
+    ['friends','Ember','Best wish ever.']
   ]]
+  const quickTales={
+    skirmish:[
+      ['race','Volt','I promised Boom a race. He brought the whole army!',0],
+      ['race','Boom','Ten waves, captain. Let’s see your favourite heroes in action!']
+    ],
+    bossRush:[
+      ['bell','Ranger','That bell means a boss is coming. Who rang it EIGHT times?',0],
+      ['stampede','Venom','Eight boss waves! Upgrade between rounds. Save Burst for a close call!']
+    ]
+  }
+  const fortWarnings=[null,
+    ['gate','Ranger','A second entrance! Watch the violet glow. Guard the bends on the right.'],
+    ['storm','Frost','Monsters speed along the blue road! Use Burst to calm the storm.'],
+    ['bats','Volt','See the red bat sign? Bat riders swoop in there! Guard the inner turns.']
+  ]
+  function timed(lines){
+    return lines.map(([action,speaker,line,side])=>[
+      action,speaker,line,Math.max(4.2,2+line.length/13),side??Number(speaker!=='Ember')
+    ])
+  }
   // A new rival speaks on arrival. A freed guardian or a friend answers on victory.
   const encounters=[null,[
     ['I’ve got his boots now. Try keeping up!', 'My boots! Both of them! Quick, Frostbite’s trapped in the ice.'],
@@ -453,7 +488,7 @@
       if(kind==='ending')return finales[tier]
       if(kind==='arrival')return [
         [rival,label,encounters[tier][i][0]],
-        [rival,'Ember',tips[i]]
+        ...(i===8?[fortWarnings[tier]]:[[rival,'Ember',tips[i]]])
       ]
       if(kind==='crystal'&&i<8)return [
         [tier===1?'shatter':tier===2?'kindle':'spark','Ember',
@@ -465,7 +500,7 @@
         [null,'Wave 25! Hold on, we’re coming to get you!','Wave 25! Just 15 more waves till sunrise.','Wave 25! Keep your eyes on that spark!'][tier]]]
       return [['team','Ember',[null,'Another mirror smashed!','Let the light shine!','We kept the spark safe!'][tier]]]
     }
-    return shots().map(([action,speaker,line])=>[action,speaker,line,Math.max(4.2,2+line.length/13),Number(speaker!=='Ember')])
+    return timed(shots())
   }
   function script(kind,index){
     if(kind==='intro')return intro
@@ -477,13 +512,10 @@
       ['win','Ember','You won back the '+crystals[index]+' Crystal!',4,0],
       ['win','Frost',restored[index],4.8,1]
     ]
-    if(kind==='ending')return [
-      ['break','Shadow King','My crown! How did you find its one tiny crack?',5,1],
-      ['guard','Frost','The crystals are back in the sky. All eight of them!',5,1],
-      ['team','Ember','You saved every kingdom, captain. Come on, everyone. Give our hero a cheer!',6,0]
-    ]
+    if(kind==='ending')return timed(finales[0])
+    if(quickTales[kind])return timed(quickTales[kind])
     if(kind==='milestone')return [
-      ['star',index===10?'Ember':'Frost',index===10?'You cleared wave 10! That’s a star for your collection.':'Wave 25 clear! Two stars won. Just 15 waves to go!',4,0]
+      ['star',index===10?'Ember':'Frost',index===10?'Wave 10 clear! A quarter of the way there, captain!':'Wave 25 clear! Just 15 more waves to go!',4,0]
     ]
     return [['team','Ember','The castle is safe. Three cheers for the captain!',4,0]]
   }
@@ -491,13 +523,13 @@
     const [action,,,,side]=shot
     const {poly,rect,oval,glint,halo}=brush(c)
     const foe=action==='face'?index:8
-    const world=tier&&(kind==='crystal'||kind==='arrival')?index:action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
+    const world=quickTales[kind]?index:['shard','reflection','dream','flock'].includes(action)?6:tier&&(kind==='crystal'||kind==='arrival')?index:action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
     const [sky,land,ground]=scenery(world)
     const motion=sin(t*.52)
     c.drawImage(sky,-60+2*motion,0)
     if(tier){
       const dawn=action==='dawn'?ease(p*1.5):0
-      const sunny=kind==='ending'&&['parade','team'].includes(action)
+      const sunny=kind==='ending'&&['parade','team','trophy','friends','breakfast','guest','portrait','escape'].includes(action)
       // Tint the sky behind the castle. The dark disc moves away at sunrise.
       if(!sunny){
         c.save()
@@ -558,6 +590,196 @@
       c.restore();halo(x,y,170,col)
     }
     const hop=k=>Math.abs(sin(t*5+k))*4+(side===k?9:0)*Math.max(0,sin(t*4))
+    // Story props use the same grid and light direction as the guardians.
+    function block(x,y,w,h,col,depth=7){
+      poly([x,y,x-depth,y-depth,x+w-depth,y-depth,x+w,y],tint(col,.4))
+      poly([x-depth,y-depth,x,y,x,y+h,x-depth,y+h-depth],tint(col,-.4))
+      rect(x,y,w,h,col);rect(x,y,w,Math.min(3,h),tint(col,.22))
+      rect(x+w*.74,y,w*.26,h,tint(col,-.16))
+    }
+    function bat(x,y,scale,phase){
+      c.save();c.translate(x,y);c.scale(scale,scale)
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1);c.rotate(.4*sin(t*9+phase))
+        poly([5,-5,32,-27,51,-24,37,-13,32,5,22,1,13,11,5,9],'#361446',2)
+        poly([8,-1,31,-23,37,-22,17,0],'#a544a3')
+        c.restore()
+      }
+      rect(-11,-10,22,22,'#26102f')
+      for(const d of [-1,1]){
+        rect(d*8-3,-15,6,8,'#401543')
+        rect(d*5-2,-4,4,6,'#ff685e')
+      }
+      c.restore()
+    }
+    if(action==='trophy'){
+      const metal=['#ec8c41','#b4e4ff','#ffcf42','#bd7aff'][tier]
+      const glow=tier===3?'#79ffff':metal
+      burst(480,189,glow)
+      c.save();c.translate(480,202-8*sin(t*2.8)-25*ease(p))
+      halo(0,0,215,'#121432')
+      poly([-96,-100,91,-100,91,-81,115,-81,115,-8,90,14,53,14,44,39,16,39,16,59,47,59,47,77,68,77,68,114,-74,114,-74,77,-54,77,-54,59,-24,59,-24,39,-51,39,-59,14,-95,14,-122,-8,-122,-81,-96,-81],dark)
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1)
+        block(61,-68,50,16,metal);block(98,-57,13,47,metal)
+        block(78,-15,23,16,metal);block(60,-5,23,15,metal)
+        c.restore()
+      }
+      block(-14,13,29,72,metal)
+      block(-45,67,90,20,metal)
+      block(-65,85,130,25,dark);block(-49,88,98,16,metal,2)
+      for(let j=0;j<4;j++)block(-74+j*10,-77+j*29,148-j*20,32,metal)
+      block(-86,-91,172,19,metal)
+      block(-46,-65,14,66,tint(metal,.68),2)
+      jewel([7,1,3,1][tier],9,-19,73)
+      glint(63,-87,14+6*sin(t*4));glint(-41,89,7+5*cos(t*4))
+      c.restore()
+      hero(0,214,390,227,false,hop(0));hero(1,747,390,227,true,hop(1))
+    }
+    if(action==='shard'||action==='reflection'){
+      const reflect=action==='reflection',rise=reflect?1:ease((p-.22)*2)
+      const y=289-rise*63+7*sin(t*3)
+      halo(480,y,216,'#47d4ff')
+      c.save();c.translate(480,y);c.rotate(.06*sin(t*2))
+      const cut=[-74,-94,56,-122,102,11,58,104,-30,120,-103,23]
+      poly(cut,brass,8);c.scale(.92,.92);poly(cut,'#33296a',4)
+      poly([-74,-94,56,-122,-44,72,-103,23],'#4379bf')
+      if(reflect)c.drawImage(boss(8),-84,-89,173,173)
+      poly([-70,-25,12,-102,39,-103,-76,10],'#c5ffff85')
+      poly([-56,50,72,-46,79,-31,-49,68],'#c5ffff45')
+      glint(-71,-93,13);glint(61,98,10)
+      c.restore()
+      hero(4,222,383,203,false,hop(0))
+      if(reflect&&shot[1]===king){
+        portal(755,220,128);hero(boss(8),755,351,210,true,hop(1))
+      }else hero(5,744,385,207,true,hop(1))
+      const x=480+104*sin(t*2)
+      halo(x,y-109,70,'#27ffff');glint(x,y-109,21,'#5cefff');glint(x,y-109,11)
+    }
+    if(action==='portrait'||action==='escape'){
+      const escape=action==='escape'?ease(p*1.25):0
+      for(const d of [-1,1])block(480+d*126,295,22,93,'#934a35')
+      block(286,97,390,228,'#9b4c29',12)
+      block(293,103,376,215,'#ffc958',5);rect(301,110,359,199,'#9ce8ff')
+      rect(301,205,359,104,'#61b863')
+      for(let j=0;j<8;j++){
+        const x=350+j%4*87,y=202+98*Math.floor(j/4)
+        c.drawImage(boss(j),x-40,y-82,80,80)
+      }
+      // A ninth silhouette slips out of Boom’s painting and reaches for the sun.
+      c.save()
+      c.translate(480+187*escape,213-82*escape+3*sin(3*t))
+      c.scale(.8+escape,.8+escape)
+      halo(0,-3,98,'#8030af')
+      poly([-47,-39,-19,-24,0,-55,21,-24,47,-39,37,5,61,60,18,47,0,62,-16,48,-62,60,-37,7],'#1a1035',4)
+      for(const d of [-1,1])rect(d*16-8,-6,16,7,'#f085ff')
+      c.restore()
+      hero(2,147,389,194,false,hop(0));hero(3,807,392,211,true,hop(1))
+    }
+    if(action==='breakfast'||action==='guest'){
+      const guest=action==='guest'
+      if(guest){
+        for(const x of [258,367,568,677])block(x,223,29,129,'#7c4551')
+        block(216,211,531,29,'#ad5650')
+        for(let j=0;j<4;j++)hero([4,2,3,5][j],285+j*130,208,129,j>1,hop(j))
+        block(209,198,547,17,'#ebaa5f')
+        for(let j=0;j<11;j++)rect(229+j*48,216,19,14,'#6a3445')
+      }
+      hero(0,190,387,203,false,hop(0))
+      hero(guest?boss(8):1,769,388,guest?241:196,true,hop(1))
+      block(261,343,453,50,'#964426',16);block(239,316,491,25,'#ffc788',14)
+      block(379,309,213,14,'#89a9db')
+      for(let j=0;j<6;j++){
+        const x=411+6*sin(t+j),y=287-j*21
+        block(x,y,151,19,'#d77525',11);rect(x,y,151,8,'#ffe28e')
+      }
+      block(458,170,57,12,'#ffe866')
+      for(let j=0;j<3;j++)rect(421+j*47,183,12,26+23*j+6*sin(t+j),'#ad3f1c')
+      for(let j=0;j<9;j++)glint(430+j*11,166-(35*t+j*29)%80,3+sin(t+j),'#ffeeae')
+      if(!guest){
+        for(let j=0;j<3;j++){
+          const q=(t*.3+j/3)%1
+          c.save();c.translate(247+66*q,207-123*q);c.scale(.5+q,.5+q)
+          c.globalAlpha=sin(q*PI)
+          poly([0,0,23,0,23,5,8,18,23,18,23,23,0,23,0,18,15,5,0,5],snow,2)
+          c.restore()
+        }
+      }
+    }
+    if(action==='dream'||action==='flock'){
+      const x=562+105*sin(t*.93),y=176+35*sin(t*2)
+      if(action==='flock')for(let j=0;j<5;j++){
+        const a=j*.33
+        const bx=x-97-58*j,by=y+54*sin(t*2+a)
+        halo(bx,by,47,'#f2457a','af');bat(bx,by,.89-.05*j,j)
+      }
+      for(let j=0;j<13;j++)glint(x-j*6,y+8*sin(j*.5+t*5),8-j*.45,'#ffc13c')
+      halo(x,y,130,'#ff702d');glint(x,y,55,'#ffbf2a');glint(x,y,32)
+      hero(0,209,382,196,false,hop(0));hero(1,743,382,196,true,hop(1))
+    }
+    if(action==='friends'){
+      block(0,240,972,89,'#735066');block(0,236,972,17,'#ffbe41')
+      for(let j=0;j<8;j++){
+        const x=80+114*j
+        hero(boss(j),x,238,106,j>=4,Math.abs(sin(j+t*5))*15)
+        jewel(j,x,97+8*sin(t*3+j),45)
+      }
+      for(const [j,id] of [4,2,0,8,1,3,5].entries()){
+        hero(id===8?boss(8):id,89+j*130,397,id===8?173:143,j>=3,Math.abs(sin(j+t*4))*16)
+      }
+    }
+    if(['gate','storm','bats'].includes(action)){
+      const accent=action==='storm'?'#68ddff':action==='gate'?'#d675ff':'#ff526a'
+      block(88,307,523,49,'#89618a',19)
+      block(91,298,523,16,accent,18)
+      if(action==='storm'){
+        halo(337,163,212,accent)
+        for(let j=0;j<8;j++){
+          const x=150+48*j,y=146-28*sin(j*PI/7)+4*sin(t+j)
+          block(x,y,57,178-y,'#6d79b5')
+        }
+        for(let j=0;j<13;j++){
+          const x=180+j*25,z=(154*t+43*j)%106
+          rect(x,187+z,3,11,'#80e1ff')
+        }
+        poly([320,171,364,171,326,215,351,215,288,280,316,226,289,226],'#fff795',3)
+      }else{
+        portal(195,201,107)
+        if(action==='bats'){halo(195,201,138,accent);bat(195,201,1.18,0)}
+      }
+      for(let j=0;j<3;j++){
+        const f=(t*(action==='storm' ? .46 : .25)+j/3)%1,x=194+f*379
+        c.save();c.globalAlpha=clamp(7*f)*clamp((1-f)*6)
+        if(action==='bats')bat(x,213+35*sin(t*4+j),.92,j)
+        else hero(action==='storm'?'swift':'grunt',x,296,86,false,9*Math.abs(sin(10*t+j)))
+        c.restore()
+      }
+      hero(action==='gate'?4:action==='storm'?1:3,774,385,233,true,hop(1))
+    }
+    if(action==='race'||action==='bell'||action==='stampede'){
+      const race=action==='race'
+      for(let j=0;j<(race?10:8);j++){
+        const x=171+(j+.5)*(race?62:77)
+        block(x-16,93,32,32,j<1+p*(race?9:7)?brass:'#49305d',4)
+        glint(x,109,10)
+      }
+      if(action==='bell'){
+        const a=.4*sin(t*4)
+        halo(480,205,145,brass)
+        c.save();c.translate(480,152);c.rotate(a)
+        block(-18,-21,36,34,'#a56437');block(-46,8,92,77,brass)
+        block(-58,53,116,32,brass);block(-70,81,140,17,'#ff9c25')
+        c.rotate(-a*2);block(-12,105,24,19,'#b06023')
+        c.restore()
+      }else{
+        for(let j=0;j<6;j++){
+          const x=925-(j*147+t*(race?210:84))%897
+          hero(race?(j%2?'swift':'dasher'):(j%2?'boss':'titan'),x,315,132,true,7*Math.abs(sin(t*7+j)))
+        }
+      }
+      hero(race?3:4,209,393,209,false,hop(0))
+      hero(race?2:5,758,393,212,true,hop(1))
+    }
     if(tier){
       const final=kind==='ending'
       const cast=(i,side=1)=>hero(boss(i),692,379,284,true,hop(side)+5*sin(t*2))
@@ -712,7 +934,7 @@
       hero(0,253,390,199,false,hop(0)+Math.abs(sin(t*4))*22)
       hero(1,703,390,199,true,hop(1)+Math.abs(sin(t*4))*22)
     }
-    if(['star','win','team','break','rescue','parade','dawn'].includes(action)){
+    if(['star','win','team','break','rescue','parade','dawn','trophy','friends'].includes(action)){
       for(let j=0;j<71;j++){
         const x=(j*131+sin(j+t*2)*32+960)%960,y=(j*93+t*(60+j%5*12))%480-20
         rect(x,y,9*cos(t*6+j),10,light[j%8])
@@ -731,7 +953,7 @@
     if(globalThis.inCinema)return
     globalThis.inCinema=true
     const shots=tier?sequel(kind,index,tier):script(kind,index)
-    const title=kind==='intro'?titles[tier]:
+    const title=kind==='skirmish'?'Skirmish':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
       tier&&kind==='ending'?[null,'The last mirror','Sunrise','Wide awake'][tier]:
       tier&&kind==='crystal'?[null,names[index]+' rescued',crystals[index]+' Beacon','Spark protected'][tier]:
       kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'
@@ -739,14 +961,14 @@
     el.id='bg-cinema'
     el.dataset.tier=tier
     el.setAttribute('aria-label',title)
-    el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-line"></div>'
+    el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-back" aria-label="Previous line">‹</button><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-line"></div>'
     const find=q=>el.querySelector(q)
     const screen=find('canvas')
     const res=innerWidth<780?1:1.5
     screen.width=960*res;screen.height=460*res
     const c=screen.getContext('2d')
     c.scale(res,res)
-    const skip=find('.cine-skip'),next=find('.cine-next'),toggle=find('.cine-pause'),line=find('.cine-line')
+    const back=find('.cine-back'),skip=find('.cine-skip'),next=find('.cine-next'),toggle=find('.cine-pause'),line=find('.cine-line')
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     let n=0,playing=true,elapsed=0,clock=0,raf=0,last=0,finished=false,chime=0
     find('.cine-controls b').textContent=title
@@ -771,17 +993,23 @@
       const [action,speaker,text,,side]=shots[n]
       elapsed=0;chime=0
       el.classList.toggle('cine-right',!!side)
-      const tint=speaker==='Ember'?'#ff8539':speaker==='Frost'?'#5ddfff':light[kind==='arrival'||speaker===names[index]&&index<8?index:8]
+      const tint=({Ember:'#ff974d',Frost:'#5ddfff',Boom:'#ffca4d',Ranger:'#93ed76',Volt:'#d1b1ff',Venom:'#ff9aba'})[speaker]||light[kind==='arrival'||speaker===names[index]&&index<8?index:8]
+      const preview=kind==='ending'&&tier<3&&n>=[3,3,4][tier]
+      find('.cine-controls b').textContent=preview?'Next · '+['Epic','Legendary','Nightmare'][tier]:title
+      back.disabled=n===0
       el.style.setProperty('--voice',tint)
       find('.cine-bubble b').textContent=speaker
       find('.cine-bubble span').textContent=text
       next.textContent=n===shots.length-1?'Continue ›':'Next ›'
-      if(n>0)line.children[n-1].style.setProperty('--pct','100%')
+      for(let j=0;j<shots.length;j++)line.children[j].style.setProperty('--pct',j<n?'100%':'0%')
       draw()
       ding(['rift','steal','scatter','face','break','mirrorKing','eclipseKing','dreamKing','mirrorFoe','dreamFoe','eclipseFoe'].includes(action)?165:523)
     }
     function advance(){
       n++;start()
+    }
+    function previous(){
+      if(n>0){n--;start()}
     }
     function pause(){
       playing=!playing
@@ -794,7 +1022,7 @@
       last=now
       if(playing&&!document.hidden){
         clock+=dt;elapsed+=dt
-        if(['win','team','star','guard','parade','dawn','kindle','rescue'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
+        if(['win','team','star','guard','parade','dawn','kindle','rescue','trophy','friends'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
           ding([659,784,1047][chime++],.33)
         }
         if(elapsed>=shots[n][3])advance()
@@ -802,11 +1030,12 @@
       }
       if(!finished)raf=requestAnimationFrame(frame)
     }
-    skip.onclick=finish;next.onclick=advance;toggle.onclick=pause
+    skip.onclick=finish;next.onclick=advance;toggle.onclick=pause;back.onclick=previous
     el.oncancel=e=>{e.preventDefault();finish()}
     el.onkeydown=e=>{
       e.stopPropagation()
       if(e.repeat)return
+      if(e.code==='ArrowLeft'){e.preventDefault();previous()}
       if(e.code==='ArrowRight'){e.preventDefault();advance()}
       if(e.code==='Space'){e.preventDefault();pause()}
     }
