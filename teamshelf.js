@@ -41,8 +41,9 @@ const TeamShelf=(()=>{
  function ribbon(t){
   return '<div class="teamRibbon">'+emblem(t.crest)+'<div><h3>'+name(t)+' · '+campaignPct(t.waves)+'</h3><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</div></div>'
  }
- function awards(t){
+ function awards(t,reveal=t.waves>=1080){
   return '<div class="teamAwards">'+E.awards.map(([title,task],i)=>{
+   if(i===E.awards.length-1&&!reveal)return '';
    const got=t.bits&(1<<i);
    return '<div class="'+(got?'earned':'')+'"><span>'+(got?icon('star'):'○')+'</span><div><b>'+(got?'✓ ':'')+title+'</b><small>'+task+'</small></div></div>'
   }).join('')+'</div>'
@@ -57,7 +58,7 @@ const TeamShelf=(()=>{
   const mine=tickets();summaries=[];
   show('Saved teams','<div class="flex">'+btn('clubCreate','New team','green')+btn('clubJoin','Join team')+'</div>'+
    '<p id="clubNotice" role="status" class="small"></p><div id="teamList">'+mine.map((c,i)=>card(c,i)).join('')+'</div>'+
-   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Beat Adventure to unlock Epic, then Legendary. Your team keeps its hero levels and weapon ranks between stories. After that, try Nightmare with just one life!</p></div>')+
+   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Beat Adventure to unlock Epic, then Legendary. Your team keeps its hero levels and weapon ranks between stories.</p></div>')+
    '<div class="flex">'+btn('clubBoard',icon('cup')+' Team leaderboard')+'</div>'+
    '<p class="small">'+(db.active?'Playing as <b>'+db.active+'</b> · <span data-save-status></span><br>':'')+
    (vaultFor()?'Wait for Cloud saved after joining a new team. Restore your profile to find your teams on another device.':'Use Cloud save to take your place on the team to another device.')+'</p>'+
@@ -139,7 +140,7 @@ const TeamShelf=(()=>{
    out.innerHTML=rows.map((t,i)=>{
     if(!i||t.waves!==rows[i-1].waves||E.count(t.bits)!==E.count(rows[i-1].bits))place=i+1;
     const own=tickets().some(c=>c.id===t.id);
-    return '<details class="clubResult '+(own?'mine':'')+'"><summary><span class="placeNum">'+place+'</span>'+emblem(t.crest)+'<span><b>'+name(t)+(own?' · You':'')+'</b><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</span><b>'+campaignPct(t.waves)+'</b></summary><p>'+t.size+' players · '+(completed(t)===360?E.tiers[current(t)]+' complete':realms[Math.floor(completed(t)/40)]+' · '+t.waves%40+' waves clear')+' · '+size(t.waves)+' / 1,080</p>'+awards(t)+'</details>'
+    return '<details class="clubResult '+(own?'mine':'')+'"><summary><span class="placeNum">'+place+'</span>'+emblem(t.crest)+'<span><b>'+name(t)+(own?' · You':'')+'</b><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</span><b>'+campaignPct(t.waves)+'</b></summary><p>'+t.size+' players · '+(completed(t)===360?E.tiers[current(t)]+' complete':realms[Math.floor(completed(t)/40)]+' · '+t.waves%40+' waves clear')+' · '+size(t.waves)+' / 1,080</p>'+awards(t,t.waves>=1080&&(own||journeyOpen(3)))+'</details>'
    }).join('')
   }catch{out.textContent='Could not load team scores. Check your connection and refresh.'}
  }

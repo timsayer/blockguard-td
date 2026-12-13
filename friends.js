@@ -1,6 +1,6 @@
 // Group members can compare public hero stats. Snapshot links only carry scores.
 const leagueViews={
- campaign:['Story Mode','Win all 1,080 waves across Adventure, Epic and Legendary. Nightmare is a bonus.',['Waves','Story']],
+ campaign:['Story Mode','Win all 1,080 waves across Adventure, Epic and Legendary.',['Waves','Story']],
  stars:['Stars','Collect stars at waves 10, 25 and 40 in Map Challenges.',['Stars','Progress']],
  enemies:['Enemies','Count every enemy defeated across your adventures.',['Waves','Defeated']],
  mastery:['Mastery','Add up six hero levels and 12 weapon ranks.',['Best hero','Mastery']],

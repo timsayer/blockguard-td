@@ -416,9 +416,12 @@
     ['break',king,'Eight beams of light? Where’s a shadow supposed to hide?'],
     ['dawn','Frost','Look! The first ray of sunshine!'],
     ['trophy','Ember','The Gold cup! From the first crystal to the last shadow, we did it!'],
-    ['breakfast','Frost','Pancakes for everyone! Ember? Are you snoring?'],
-    ['dream','Ember','Frost? I dreamt a little spark flew out of my cup.'],
-    ['flock','Frost','I can see it too. And something’s chasing it!']
+    ['breakfast','Frost','Pancakes for everyone! Save the biggest one for {captain}!'],
+    ['lastPage','Ember','All eight kingdoms are safe. Goodnight, {captain}.'],
+    ['dream','Ember','Frost? A spark just flew out of the Gold cup.'],
+    ['flock','Frost','It’s spelling a name in the sky… {captain}!'],
+    ['dreamKing',king,'You beat me three times, {captain}. So I made a world just for you.'],
+    ['dreamKing',king,'Nine battles. One life in each. Welcome to Nightmare!']
   ],[
     ['break','Dream King','You got all the way here with ONE life? I must be dreaming!'],
     ['spark','Frost','The spark is still here. Quick, make a wish!'],
@@ -480,7 +483,7 @@
     ['When my alarm goes off, this dream is over!', 'We beat the alarm! Only the Dream King stands in our way.'],
     ['I’ve been expecting you. Did you remember your pyjamas?']
   ]]
-  function sequel(kind,i,tier){
+  function sequel(kind,i,tier,captain){
     const rival=tier===1?'mirrorFoe':tier===2?'eclipseFoe':'dreamFoe'
     const label=i===8?(tier===3?'Dream King':king):names[i]
     function shots(){
@@ -500,7 +503,7 @@
         [null,'Wave 25! Hold on, we’re coming to get you!','Wave 25! Just 15 more waves till sunrise.','Wave 25! Keep your eyes on that spark!'][tier]]]
       return [['team','Ember',[null,'Another mirror smashed!','Let the light shine!','We kept the spark safe!'][tier]]]
     }
-    return timed(shots())
+    return timed(shots().map(([action,who,line,side])=>[action,who,line.replace('{captain}',captain),side]))
   }
   function script(kind,index){
     if(kind==='intro')return intro
@@ -519,7 +522,7 @@
     ]
     return [['team','Ember','The castle is safe. Three cheers for the captain!',4,0]]
   }
-  function paint(c,kind,index,shot,p,t,tier){
+  function paint(c,kind,index,shot,p,t,tier,captain){
     const [action,,,,side]=shot
     const {poly,rect,oval,glint,halo}=brush(c)
     const foe=action==='face'?index:8
@@ -706,6 +709,19 @@
         }
       }
     }
+    if(action==='lastPage'){
+      // Let the victory settle, then let the last star slip off the title.
+      rect(0,0,960,460,'#0c1036')
+      for(let j=0;j<75;j++)glint(j*131%955,30+j*89%398,2+sin(t*2+j),'#afbeff')
+      const q=ease((p-.66)*3)
+      c.save();c.textAlign='center';c.font='104px Lilita, sans-serif'
+      c.globalAlpha=1-.78*q
+      c.fillStyle='#953b24';c.fillText('THE END',480,260)
+      c.fillStyle='#ffe577';c.fillText('THE END',480,253)
+      c.restore()
+      const x=685+82*sin(PI*q)-120*q,y=171-69*sin(PI*q)+8*q
+      halo(x,y,75+60*q,'#ff9d25');glint(x,y,14+30*q,'#fff7af')
+    }
     if(action==='dream'||action==='flock'){
       const x=562+105*sin(t*.93),y=176+35*sin(t*2)
       if(action==='flock')for(let j=0;j<5;j++){
@@ -716,6 +732,12 @@
       for(let j=0;j<13;j++)glint(x-j*6,y+8*sin(j*.5+t*5),8-j*.45,'#ffc13c')
       halo(x,y,130,'#ff702d');glint(x,y,55,'#ffbf2a');glint(x,y,32)
       hero(0,209,382,196,false,hop(0));hero(1,743,382,196,true,hop(1))
+    }
+    if(action==='flock'&&tier===2){
+      c.save();c.textAlign='center';c.font='58px Lilita, sans-serif'
+      c.shadowColor='#ff913e';c.shadowBlur=12;c.fillStyle='#fff5a5'
+      c.fillText(captain,480,116,470)
+      c.restore()
     }
     if(action==='friends'){
       block(0,240,972,89,'#735066');block(0,236,972,17,'#ffbe41')
@@ -865,7 +887,7 @@
         portal(692,210,168)
         cast(id)
         hero(0,231,390,213,false,hop(0))
-        if(tier===3)spark(434,203+14*sin(2*t),57)
+        if(tier===3||action==='dreamKing')spark(434,203+14*sin(2*t),57)
         else if(id<8)jewel(id,443,207+6*sin(3*t),110)
       }
       if(action==='parade'){
@@ -944,15 +966,15 @@
     const shade=c.createRadialGradient(480,220,255,480,220,554)
     shade.addColorStop(0,'#0c103000');shade.addColorStop(1,'#100e386e')
     rect(0,0,960,460,shade)
-    if(p<.055||p>.965){
+    if(p>0&&p<.055||p>.965){
       c.globalAlpha=.62*(1-Math.min(p/.055,(1-p)/.035))
       rect(0,0,960,460,'#22154a');c.globalAlpha=1
     }
   }
-  function play(kind='intro',index=0,done=()=>{},tier=0){
+  function play(kind='intro',index=0,done=()=>{},tier=0,captain=storyCaptain()){
     if(globalThis.inCinema)return
     globalThis.inCinema=true
-    const shots=tier?sequel(kind,index,tier):script(kind,index)
+    const shots=tier?sequel(kind,index,tier,captain):script(kind,index)
     const title=kind==='skirmish'?'Quick Battle':kind==='bossRush'?'Boss Rush':kind==='intro'?titles[tier]:
       tier&&kind==='ending'?[null,'The last mirror','Sunrise','Wide awake'][tier]:
       tier&&kind==='crystal'?[null,names[index]+' rescued',crystals[index]+' Beacon','Spark protected'][tier]:
@@ -986,7 +1008,7 @@
     function draw(){
       const shot=shots[n],p=clamp(elapsed/shot[3])
       line.children[n].style.setProperty('--pct',(p*100).toFixed(1)+'%')
-      if(!reduced||elapsed===0)paint(c,kind,index,shot,reduced ? .5 : p,reduced?2.1:clock,tier)
+      if(!reduced||elapsed===0)paint(c,kind,index,shot,reduced ? .5 : p,reduced?2.1:clock,tier,captain)
     }
     function start(){
       if(n>=shots.length)return finish()
@@ -994,8 +1016,9 @@
       elapsed=0;chime=0
       el.classList.toggle('cine-right',!!side)
       const tint=({Ember:'#ff974d',Frost:'#5ddfff',Boom:'#ffca4d',Ranger:'#93ed76',Volt:'#d1b1ff',Venom:'#ff9aba'})[speaker]||light[kind==='arrival'||speaker===names[index]&&index<8?index:8]
-      const preview=kind==='ending'&&tier<3&&n>=[3,3,4][tier]
-      find('.cine-controls b').textContent=preview?'Next · '+['Epic','Legendary','Nightmare'][tier]:title
+      const preview=kind==='ending'&&tier<2&&n>=3
+      find('.cine-controls b').textContent=preview?'Next · '+['Epic','Legendary'][tier]:
+        kind==='ending'&&tier===2&&n>=4?(n===4?'Story complete · 100%':n<7?'One last spark':n===7?'The Shadow King returns':'Nightmare unlocked!'):title
       back.disabled=n===0
       el.style.setProperty('--voice',tint)
       find('.cine-bubble b').textContent=speaker

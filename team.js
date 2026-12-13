@@ -8,8 +8,8 @@ const Team=(()=>{
   campaign:['Team Story Mode','Defend a kingdom, then move to the next. Choose Saved teams to keep progress for another day.', '40 waves per map'],
   survival:['Team Survival','Hold out as long as you can. The waves never stop.', 'Endless'],
   weekly:['Weekly Challenge','Everyone gets the same battle. Look for a fresh challenge on Monday.', '20 waves'],
-  boss:['Boss Rush','Eight bosses from T1 to T5. Stop every boss or lose the castle!', '8 boss waves'],
-  elite:['Elite Boss Rush','Fiercer bosses with guards and armour. Use Burst to break their shields!', 'T1 to T5 · Elite'],
+  boss:['Boss Rush','Eight bosses from Tier 1 to Tier 5. Stop every boss or lose the castle!', '8 boss waves'],
+  elite:['Elite Boss Rush','Fiercer bosses with guards and armour. Use Burst to break their shields!', 'Tiers 1–5 · Elite'],
   sandbox:['Team Sandbox','Try any wave together with unlimited gold. Open the team menu to change waves.', 'Practice']
  };
  const endpoint=globalThis.TEAM_ENDPOINT;
@@ -188,7 +188,7 @@ const Team=(()=>{
   const button=finale?btn('tmAdvance',advance,'green'):btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green');
   const action=t&&Expedition.online(room)<2?'Waiting for a teammate':local||me===room.host?button:'Waiting for host';
   const story=['Crystal recovered!','Guardian freed!','Beacon lit!','The spark burns on!'];
-  const ending=['The Shadow King falls. But a face stirs in the mirror…','The last mirror shatters. Why is the sky still dark?','The sun rises over the kingdoms. Story complete!','The spark becomes a star. You all wake up safe.'];
+  const ending=['The Shadow King falls. But a face stirs in the mirror…','The last mirror shatters. Why is the sky still dark?','Story complete · 100%! “'+(t?TeamShelf.name(t):'Heroes')+', I’ve made one last challenge just for you.”','The spark becomes a star. You all wake up safe.'];
   const message=finale?ending[tier]:t&&won?story[tier]+' Next stop · '+realms[map+1]:'You stopped '+size(s.kills)+' enemies together!';
   const preview=finale?TeamShelf.tale(next)+'<p class="small">'+(next===3?'Optional challenge · One life. Unpredictable waves from wave 6. Your story stays at 100%.':'Your heroes and weapon ranks carry over. Start each kingdom with fresh gold.')+'</p>':'';
   const scene=t&&won?btn('tmScene',icon('play')+(finale?'Watch the ending':'Watch the story'),'blue crewScene'):'';
@@ -311,7 +311,7 @@ const Team=(()=>{
   else if(a==='tmConfirm'&&Scores.room()){const current=room.team.id;TeamShelf.groupId().then(group=>{if(room?.team?.id===current){closePanel();send({op:'link',group})}})}
   else if(room.team&&(a==='tmQuit'||a==='home'))show('Save & exit?','<p>Your team keeps its heroes, gold and progress. This pauses a running wave. Come back through Saved teams.</p><div class="flex">'+btn('close','Stay')+btn('tmLeave','Save & exit','green')+'</div>');
   else if(a==='tmQuit'||a==='home')show('Leave match?','<p>This ends your turn in this match. Your solo progress is safe.</p><div class="flex">'+btn('close','Keep playing')+btn('tmLeave','Leave','red')+'</div>');
-  else if(a==='tmScene'&&room.team&&s.phase==='won')Cinema.play(map===8?'ending':'crystal',map,undefined,room.team.tier||0);
+  else if(a==='tmScene'&&room.team&&s.phase==='won')Cinema.play(map===8?'ending':'crystal',map,undefined,room.team.tier||0,TeamShelf.name(room.team));
   else if(a==='tmAdvance')send({op:'advance'});
   else if(a==='tmAgain')send({op:'again'});
   else if(a==='tmJump'){if($('tmWave').reportValidity()){const wave=+$('tmWave').value;closePanel();send({op:'jump',wave})}}

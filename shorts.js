@@ -26,11 +26,11 @@ const Shorts=(()=>{
   const tabs=(boss?[...modes,'Elite']:modes).map((v,i)=>btn('shortDiff'+i,v,'tab '+(i===3?'eliteChoice ':'')+(d===i?'current':''))).join('');
   const pic=kind!=='skirmish'?Cinema.boss(m):figure('titan');
   show(name(kind),'<div class="rushCover"><img src="'+miniature(m)+'" alt=""><img src="'+pic.toDataURL()+'" alt=""><b>'+realms[m]+'</b></div>'+
-   '<p>'+(boss?'Stop all eight bosses or lose the castle. T5 is '+Cinema.names[m]+'!':kind==='pickPlay'?'Choose any map, even a locked one. Defend it for 40 waves in one sitting.':'Defend for ten waves. Watch out for the Titan on wave ten!')+'</p>'+
+   '<p>'+(boss?'Stop all eight bosses or lose the castle. Tier 5 is '+Cinema.names[m]+'!':kind==='pickPlay'?'Choose any map, even a locked one. Defend it for 40 waves in one sitting.':'Defend for ten waves. Watch out for the Titan on wave ten!')+'</p>'+
    (boss?'<div class="tierRoute '+(d===3?'eliteRoute':'')+'">'+Array.from({length:8},(_,i)=>'<b>T'+TD.rushTier((i+1)*5)+'</b>').join('')+'</div>':'')+
    '<div class="rushUI"><select id="quickMap" aria-label="Choose map">'+list+'</select><div class="choices">'+tabs+'</div></div>'+
    '<div class="row rushBest"><span>'+icon('heart')+setup.lives+' lives</span><span>'+cash(setup.coins)+'</span><span>'+(r?'Best · '+r.rounds+'/'+rounds(kind)+' · '+size(r.points)+' pts':'No score yet')+'</span></div>'+
-   '<p class="small">'+(d===3?'Elite · Bring strong heroes! T5 charges at 25% health. ':boss?'Use Burst to break the T4 and T5 shields. ':'')+'Use your hero and weapon ranks. Only your best result is saved.</p>'+
+   '<p class="small">'+(d===3?'Elite · Bring strong heroes! Tier 5 charges at 25% health. ':boss?'Use Burst to break shields in Tiers 4 and 5. ':'')+'Use your hero and weapon ranks. Personal bests only. No XP or leaderboard points.</p>'+
    '<div class="flex">'+btn('challenges','‹ More ways')+btn('launchShort','Play '+name(kind),'green')+'</div>','rushPanel');
   $('quickMap').onchange=e=>select(kind,+e.target.value,d);
   dlg.querySelectorAll('[data-do^="shortDiff"]').forEach((el,i)=>el.onclick=()=>select(kind,m,i));

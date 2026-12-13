@@ -35,7 +35,7 @@ function collection(profile=null){
   ['Bronze cup','Finish Adventure',p.won?360:Math.min(360,p.campaign),360,icon('cup')],
   ['Silver cup','Finish Epic',Math.min(360,Math.max(0,p.campaign-360)),360,icon('cup')],
   ['Gold cup','Finish Legendary',Math.max(0,p.campaign-720),360,icon('cup')],
-  ['Midnight cup','Win every Nightmare map',p.nightmare,360,icon('cup')],
+  ...(journeyOpen(3)&&p.campaign===1080?[['Midnight cup','Win every Nightmare map',p.nightmare,360,icon('cup')]]:[]),
   ['Aurora','Reach level 100 with a hero',Math.max(...p.levels),100,crest]
  ];
  const num=badges.filter(([, ,v,n])=>v>=n).length;

@@ -34,14 +34,22 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
     t.keyboard.press('Escape')
  click('story');t.fill('#nick','Wolf123');t.locator('[value=local]').tap();click('journey0');skip()
  click('journeys')
- assert t.locator('.sagaCard:disabled').count()==3
+ assert t.locator('.sagaCard').count()==3 and t.locator('.sagaCard:disabled').count()==2
+ assert not t.locator('[data-do="journey3"]').count()
+ assert not ev("journeyOpen(3)")
+ assert 'Nightmare' not in t.locator('#panel').inner_text()
+ assert 'Nightmare' not in ev("TeamShelf.awards({waves:1079,bits:0})")
+ ev("collection({...publicProfile(),name:'Friend',campaign:1080,nightmare:360})")
+ t.locator('[data-kc="awards"]').tap()
+ assert 'Midnight cup' not in t.locator('#panel').inner_text()
+ ev("journeysMenu()")
  shot(0)
  ev("""()=>{player.xp[0]=threshold(78);player.training={'0c':260};player.clears={};
  for(let i=0;i<8;i++)player.clears[storySlot(i)]=40;player.clears.fortress=39;save()}""")
  assert not ev('journeyOpen(1)')
  ev('player.clears.fortress=40;save();home()')
  click('story');shot(1)
- assert t.locator('.sagaCard:disabled').count()==2
+ assert t.locator('.sagaCard:disabled').count()==1
  click('journey1');skip();shot(2)
  t.locator('#wmPlay').tap();skip()
  assert ev("trial===1&&s.lives===18&&s.mastery[0]===78&&gearInfo(0,'c').rank===5&&s.towers.length===0&&!storyOpen(1,1)")
@@ -57,7 +65,23 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
        save();storyPlay(8,true,trial)}""")
     skip()
     ev("""()=>{place(0,...sites[8][0]);s.wave=39;go();s.queue=[];s.enemies=[]}""")
-    skip();shot(2+stage)
+    if stage==2:
+        t.wait_for_function('globalThis.inCinema')
+        t.locator('.cine-pause').tap()
+        for step in range(9):
+            scene=t.locator('#bg-cinema').inner_text()
+            if step<8:assert 'Nightmare' not in scene
+            if step==4:assert '100%' in scene and 'Wolf123' in scene
+            if step==7:assert 'Wolf123' in scene and 'Shadow King' in scene
+            if step==8:assert 'Nightmare unlocked' in scene
+            if step<8:t.locator('.cine-next').tap()
+        t.locator('.cine-next').tap()
+        assert 'Wolf123' in t.inner_text('#panel') and 'Nightmare' in t.inner_text('#panel')
+        ev('home()');click('story')
+        assert t.locator('.sagaCard').count()==4
+        assert 'Midnight cup' in ev("TeamShelf.awards({waves:1080,bits:0})")
+    else:skip()
+    shot(2+stage)
     assert ev('journeyOpen('+str(stage+1)+')')
     click('journey'+str(stage+1));skip()
     t.locator('#wmPlay').tap();skip()

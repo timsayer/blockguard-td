@@ -17,8 +17,8 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 - **Story Mode** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Stories** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
 - **Adventure** opens with Emerald Bay. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
 - **Epic · The King’s Return** unlocks after Adventure. Free the eight guardians from enchanted mirrors. You have 18 lives, earn 1.5× XP and face escorted groups. Clear each map in order.
-- **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes the campaign.
-- **Nightmare · One Last Spark** is optional after Legendary. Beat nine maps with one life per map for the Midnight cup. Special waves start on wave six. Their effects change on a new attempt. Restoring a save keeps the same effects.
+- **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes Story Mode.
+
 Choose **Settings → Story theatre** to revisit unlocked introductions and endings. In a scene you can pause, go back a line, advance or skip.
 
 ### The fortress
@@ -27,11 +27,10 @@ The Shadow King’s Fortress is the ninth story map. The later stories add surpr
 
 - **Epic** opens a mirror gate along the road. Cover both entrances.
 - **Legendary** brings lightning. Enemies other than bosses run faster along blue stretches. Use Burst to calm the road for eight seconds.
-- **Nightmare** sends bats through a red gate. Each bat defeated takes five seconds off the Burst recharge. Try aiming a Ranger at Strong when the King arrives.
 
 ### More Ways to Play
 
-- **Map Challenges** keeps the former Challenge Library saves. Adventure opens the maps. Pick any unlocked map and choose Classic, Rush, Siege or Eclipse on Easy, Normal or Hard. Earn stars on waves 10, 25 and 40. There are 96 battles across the eight kingdoms, with 288 stars. The fortress is available separately in the story and short modes.
+- **Map Challenges** keeps the former Challenge Library saves. Adventure opens the maps. Pick any unlocked map and choose Classic, Rush, Siege or Eclipse on Easy, Normal or Hard. Earn stars on waves 10, 25 and 40. There are 96 battles across the eight kingdoms, with 288 stars. Replay any challenge to improve your score. Only your best score for each counts towards Overall, and stars are kept even if the replay goes badly. The fortress is available separately in the story and short modes.
 - **Free Play** gives you a full 40-wave battle on any of the nine maps, including locked ones.
 - **Quick Battle** lasts ten waves and ends with a Titan.
 - **Boss Rush** has eight fights across five tiers. If a boss reaches the castle, the battle ends. T3 calls in guards. T4 and T5 gain a gold shield at 60% health. Use Burst to break it. T5 is the selected map’s guardian.

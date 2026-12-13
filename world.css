@@ -112,6 +112,12 @@
 .sagaScore .bar{flex:1}
 .sagaGrid{display:grid;grid-template-columns:1fr 1fr;gap:1em;margin:1em 0}
 .sagaGrid .sagaCard{--sky:#328176;--rim:#7af2bb;background:linear-gradient(130deg,var(--sky),#121f43 85%);padding:.8em;gap:.5em;display:flex;align-items:center;justify-content:start;text-align:left;border:.14em solid var(--rim);border-radius:1em;box-shadow:0 .23em #07122b,inset 0 .12em #ffffff40;color:white}
+@media(min-width:661px){
+ .sagaGrid:has(>.stage2:last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .sagaGrid:has(>.stage2:last-child) .sagaCard{flex-direction:column;text-align:center}
+ .sagaGrid:has(>.stage2:last-child) .sagaCard span{width:100%}
+ .sagaGrid:has(>.stage2:last-child) .sagaCard img{width:min(42%,15vh)}
+}
 .sagaGrid .stage1{--sky:#5949c5;--rim:#c8acff}
 .sagaGrid .stage2{--sky:#a14c23;--rim:#ffcf55}
 .sagaGrid .stage3{--sky:#732053;--rim:#ff75af}

@@ -28,8 +28,8 @@ const campaignPct=n=>Math.floor(n*1000/1080)/10+'%';
 const frontier=()=>journeyOpen(3)?3:journeyOpen(2)?2:journeyOpen(1)?1:0;
 const storyStrip=()=>'<div class="journey"><span>'+icon('cup')+journeys[trial]+'</span>'+bar(journeyWaves(trial)/360)+'<span>'+journeyWaves(trial)+' / 360</span></div>';
 function journeysMenu(fromHome=false){
- const n=campaignWaves();
- const cards=journeys.map((title,t)=>{
+ const n=campaignWaves(),revealed=journeyOpen(3);
+ const cards=journeys.slice(0,revealed?4:3).map((title,t)=>{
   const open=journeyOpen(t),v=journeyWaves(t),done=v===360;
   const danger=['Eight crystals','Escorted enemies','A new boss phase','Changing waves'][t];
   const status=!open?'Finish '+journeys[t-1]:done?trophies[t]+' cup earned':v?v+' / 360 waves':'Start '+title;
@@ -40,7 +40,7 @@ function journeysMenu(fromHome=false){
    bar(v/360)+'<em>'+(done?'✓ ':'')+status+'</em></span></button>'
  }).join('');
  show('Story Mode','<div class="sagaScore"><span>'+icon('cup')+n+' / 1,080 waves</span>'+bar(n/1080)+'<b>'+campaignPct(n)+'</b></div>'+
- '<div class="sagaGrid">'+cards+'</div><p class="small">Choose a story. Win all nine maps to open the next one. Keep your heroes and weapon mastery. Each map starts with fresh gold. Nightmare is an extra challenge after 100%.</p>'+
+ '<div class="sagaGrid">'+cards+'</div><p class="small">'+(revealed?'Story complete! Nightmare is a bonus. Your 100% is safe.':'Win all nine maps in each story. Finish Legendary to reach 100%.')+' Keep your heroes and weapon mastery. Each map starts with fresh gold.</p>'+
  '<div class="flex">'+(fromHome?'':btn('returnMap','‹ Map'))+btn('watchStory','Watch intro')+btn('home','Home')+'</div>','wide saga')
 }
 function openJourney(t){
@@ -51,13 +51,17 @@ function openJourney(t){
  player[flag]=true;save();scheduleCloud();
  Cinema.play('intro',0,()=>worldMap(undefined,t),t)
 }
+// Only show a validated nickname in the ending. No new profile fields.
+function storyCaptain(){
+ return /^[a-zA-Z0-9]{1,10}$/.test(db.active||'')?db.active:'Captain'
+}
 function journeyResult(){
  const won=s.phase==='won',finish=won&&map===8,more=finish&&trial<3;
  const title=finish?trophies[trial]+' cup won!':won?[Cinema.crystals[map]+' Crystal won!','Guardian freed!','Beacon lit!','Spark saved!'][trial]:'The castle fell';
  const detail=finish?[
   'Eight crystals restored! Epic is open. Your heroes are coming with you.',
   'The mirrors have shattered. Legendary is open. Bring back the sun!',
-  'Story complete · 100%! Try Nightmare for the Midnight cup. You get just one life.',
+  'Story complete · 100%!<br>“'+storyCaptain()+', I’ve made one last challenge just for you.”<br>Nightmare unlocked · Nine maps. One life per map.',
   'All nine dreams conquered. Your Midnight cup is in My Kingdom.'
  ][trial]:won?crystalCount(trial)+' of 8 '+relics[trial]+'s · '+Cinema.quests[trial]:
  trial===3?'One life, no second chances. Try a new mix of waves.':'Try Frost near a bend and upgrade Ember to hit a crowd.';

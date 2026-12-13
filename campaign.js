@@ -53,8 +53,8 @@ function maps(m=map,d=level,h=chapter){
  }).join('');
  const diff=modes.map((x,i)=>btn('mode'+i,x,'tab '+(d===i?'current':''))).join('');
  show('Map Challenges','<section class="atlas">'+milestoneStrip()+'<div class="choices">'+tabs+'</div><p class="tip">'+chapterTips[h]+'</p><div class="maps">'+cards+'</div>'+
- '<div class="levelrow"><div class="choices">'+diff+'</div><div class="flex">'+(next?btn('load','Continue','green'):'')+(freeOpen(m,d,h)?btn('restart',next?'Restart':'Play '+realms[m],next?'blue':'green'):btn('restart','See how to unlock','blue'))+'</div></div>'+
- '<div class="advice">'+[25,18,10][d]+' lives · '+terrainTips[m]+'</div><div class="row">'+btn('challenges','‹ More ways','text')+'<small>Shared heroes · Separate saves</small></div></section>','wide');
+ '<div class="levelrow"><div class="choices">'+diff+'</div><div class="flex">'+(next?btn('load','Continue','green'):'')+(freeOpen(m,d,h)?btn('restart',next?(old.phase==='won'?'Replay':'Restart'):'Play '+realms[m],next?'blue':'green'):btn('restart','See how to unlock','blue'))+'</div></div>'+
+ '<div class="advice">'+[25,18,10][d]+' lives · '+terrainTips[m]+'</div><div class="row">'+btn('challenges','‹ More ways','text')+'<small>Earn XP and stars · Best scores count</small></div></section>','wide');
 }
 function nextChallenge(){
  for(let i=1;i<=96;i++){
@@ -117,7 +117,7 @@ function mastery(){
   return '<article class="block"><div class="flex"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+'/100</div><div class="small">'+size(xp)+(n<100?' / '+size(threshold(n+1)):'')+' XP</div>'+bar(n===100?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'+
   ['c','d'].map((k,j)=>{const a=gearInfo(i,k);return '<div class="row training"><span>'+TD.weapons[i][j]+' · '+a.rank+'/5</span><span>'+(a.goal?a.waves+'/'+a.goal+' waves':'Max')+'</span></div>'}).join('')+
   btn('inspect'+i,'View weapons ›','text')+'</article>'
- }).join('')+'</div><p class="small">Each hero type earns 5 XP per wave defended, 1 per enemy defeated and 10 per boss. Epic gives 1.5× XP and Legendary and Nightmare give 2.25× XP. Each rank adds 1% damage to new games. Equipped weapons level up separately.</p>','wide')
+ }).join('')+'</div><p class="small">Each hero type earns 5 XP per wave defended, 1 per enemy defeated and 10 per boss. Epic gives 1.5× XP and Legendary gives 2.25× XP. Each rank adds 1% damage to new games. Equipped weapons level up separately.</p>','wide')
 }
 function guide(){
  const info={

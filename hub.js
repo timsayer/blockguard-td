@@ -34,10 +34,10 @@ const Hub=(()=>{
     tile('pickPlay',hero(2)+hero(4),'Free Play','40 waves · Any map','pine')+
     tile('free',art(Cinema.gem(4))+icon('star'),'Map Challenges',stats.cleared+' / 96 cleared · '+stats.stars+' / 288 stars','library')+
     tile('skirmish',hero(0)+art(figure('swift')),'Quick Battle','10 waves · Pick any map','lagoon')+
-    tile('bossRush',rival(4)+rival(8),'Boss Rush','8 fights · T1 to T5 · Elite','sunset')+
+    tile('bossRush',rival(4)+rival(8),'Boss Rush','8 fights · Tiers 1–5 · Elite','sunset')+
     tile('survival',art(figure('titan')),'Survival','Keep going after wave 40','violet')+
     tile('weekly',art(Cinema.gem(6)),'Weekly Challenge','20 waves · New on Monday','pine')+
-   '</div><p class="small hubNote">Play outside the story. Earn stars in Map Challenges and try to beat your own records.</p>'+
+   '</div><p class="small hubNote">Map Challenges earn XP, stars and leaderboard points. Free Play, Quick Battle and Boss Rush save personal bests.</p>'+
    '<div class="row">'+btn('home','‹ Home')+btn('records','Battle records'+(wins?' · '+wins+' wins':''),'text')+'</div>','wide hub');
  }
  function training(){
