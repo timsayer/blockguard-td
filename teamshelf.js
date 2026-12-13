@@ -9,9 +9,22 @@ const TeamShelf=(()=>{
  const random=n=>crypto.getRandomValues(new Uint8Array(n));
  const groupId=async()=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Blockguard team standings v1|'+Scores.room()))));
  const name=t=>E.title(t.crest);
- const saved=t=>Math.min(8,Math.floor(t.waves/40));
+ const current=t=>t.tier??Math.max(0,Math.ceil(t.waves/360)-1);
+ const completed=t=>current(t)===3?t.nightmare||0:t.waves-360*current(t);
+ function counts(t){
+  return E.tiers[current(t)]+' · '+completed(t)+' / 360 waves · '+E.count(t.bits)+' awards'
+ }
+ function tale(tier){
+  return '<div class="teamTale tale'+tier+'"><b>'+Cinema.titles[tier]+'</b><small>'+Cinema.quests[tier]+'</small></div>'
+ }
+ function mastery(t){
+  return '<h3>Team heroes</h3><p class="small">Each level adds 1% damage. Train a weapon by using it in battle. Each rank adds 2% damage. Keep levels and ranks across every kingdom.</p><div class="teamHeroes">'+heroes.map((name,i)=>{
+   const xp=t.xp?.[i]||0,n=E.rank(xp);
+   return '<div><img alt="" src="'+figure(i,0,'',0,n).toDataURL()+'"><b>'+name+' · Lv '+n+'</b>'+bar(n===100?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'<small>'+size(xp)+(n<100?' / '+size(threshold(n+1)):'')+' XP</small>'+
+    TD.weapons[i].map((weapon,j)=>'<small>'+weapon+' · '+E.gearInfo(t,i+(j?'d':'c')).rank+'/5</small>').join('')+'</div>'
+  }).join('')+'</div>'
+ }
  const emblem=i=>'<img class="teamGem" alt="" src="'+Cinema.gem(i>>3).toDataURL()+'">';
- const counts=t=>saved(t)+' / 8 crystals · '+t.waves+' / 360 waves · '+E.count(t.bits)+' awards';
  async function query(route,data){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
@@ -26,7 +39,7 @@ const TeamShelf=(()=>{
   persist();scheduleCloud(0)
  }
  function ribbon(t){
-  return '<div class="teamRibbon">'+emblem(t.crest)+'<div><h3>'+name(t)+'</h3><small>'+counts(t)+'</small>'+bar(t.waves/360)+'</div></div>'
+  return '<div class="teamRibbon">'+emblem(t.crest)+'<div><h3>'+name(t)+' · '+campaignPct(t.waves)+'</h3><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</div></div>'
  }
  function awards(t){
   return '<div class="teamAwards">'+E.awards.map(([title,task],i)=>{
@@ -37,14 +50,14 @@ const TeamShelf=(()=>{
  function card(c,i,d){
   const t=d?.team;
   const stage=!d?'Open your team':d.phase==='lobby'?'Gathering players':d.phase==='won'?'Won':d.phase==='lost'?'Retry':'Wave '+(d.wave+Number(d.phase==='build'));
-  return '<div class="teamEntry"><button data-do="clubOpen'+i+'">'+emblem(c.crest)+'<span><b>'+name(c)+'</b><small>'+(d?realms[d.map]+' · '+stage+' · '+d.online+' online':stage)+'</small>'+(t?'<small>'+counts(t)+'</small>'+bar(t.waves/360):'')+'</span>›</button>'+btn('clubInfo'+i,'Details','text')+'</div>'
+  return '<div class="teamEntry"><button data-do="clubOpen'+i+'">'+emblem(c.crest)+'<span><b>'+name(c)+'</b><small>'+(d?realms[d.map]+' · '+stage+' · '+d.online+' online':stage)+'</small>'+(t?'<small>'+counts(t)+'</small>'+bar(t.waves/1080):'')+'</span>›</button>'+btn('clubInfo'+i,'Details','text')+'</div>'
  }
  let summaries=[];
  function list(note=''){
   const mine=tickets();summaries=[];
   show('Saved teams','<div class="flex">'+btn('clubCreate','New team','green')+btn('clubJoin','Join team')+'</div>'+
    '<p id="clubNotice" role="status" class="small"></p><div id="teamList">'+mine.map((c,i)=>card(c,i)).join('')+'</div>'+
-   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Save eight kingdoms and storm the Shadow King’s fortress. Your team can stop and come back together.</p></div>')+
+   (mine.length?'':'<div class="teamEmpty">'+emblem(24)+'<h3>Bring your heroes back tomorrow</h3><p>Start in Emerald Bay with 2–4 players. Beat Adventure to unlock Epic, then Legendary. Your team keeps its hero levels and weapon ranks between campaigns. After that, try Nightmare with just one life!</p></div>')+
    '<div class="flex">'+btn('clubBoard',icon('cup')+' Team leaderboard')+'</div>'+
    '<p class="small">'+(db.active?'Playing as <b>'+db.active+'</b> · <span data-save-status></span><br>':'')+
    (vaultFor()?'Wait for Cloud saved after joining a new team. Restore your profile to find your teams on another device.':'Use Cloud save to take your place on the team to another device.')+'</p>'+
@@ -64,7 +77,7 @@ const TeamShelf=(()=>{
   const c=tickets()[i],d=summaries[i];
   if(!c)return list();
   show(name(c),(d?ribbon(d.team)+'<p>'+d.names.join(' · ')+'</p><p class="small">'+(d.team.ranked?'On the captain’s friends leaderboard':'Private campaign')+' · '+d.online+' online</p>':'<p>Open the team to check your progress.</p>')+
-   '<div class="flex">'+btn('clubList','Back')+btn('clubOpen'+i,'Open team','green')+'</div>'+(d?awards(d.team):'')+btn('clubForget'+i,'Remove from this profile','text'),'teamPanel clubPanel')
+   '<div class="flex">'+btn('clubList','Back')+btn('clubOpen'+i,'Open team','green')+'</div>'+(d?tale(current(d.team))+btn('clubStory'+i,'Watch the story','text')+mastery(d.team)+awards(d.team):'')+btn('clubForget'+i,'Remove from this profile','text'),'teamPanel clubPanel')
  }
  function forget(i){
   const c=tickets()[i];if(!c)return list();
@@ -116,7 +129,7 @@ const TeamShelf=(()=>{
  }
  async function board(){
   if(!Scores.room())return show('Team leaderboard','<p>Start a friends group or open a friend’s group link to compare saved campaigns. Quick matches and practice runs stay separate.</p><div class="flex">'+btn('clubList','Saved teams')+btn('groupHelp','Friends group','green')+'</div>');
-  show('Team leaderboard','<p class="small">Most kingdoms first, then best wave. Awards break ties. Tap a team to see their trophies.</p><div id="clubRanks" role="status">Checking scores…</div><div class="flex">'+btn('clubList','Saved teams')+btn('clubBoard','Refresh','green')+'</div>','teamPanel clubPanel');
+  show('Team leaderboard','<p class="small">Adventure, Epic and Legendary count for 360 waves each. Clear all 1,080 for 100%. Awards break ties. Tap a team to see their trophies.</p><div id="clubRanks" role="status">Checking scores…</div><div class="flex">'+btn('clubList','Saved teams')+btn('clubBoard','Refresh','green')+'</div>','teamPanel clubPanel');
   const out=$('clubRanks');
   try{
    const rows=await query('standings',{group:await groupId()});
@@ -126,7 +139,7 @@ const TeamShelf=(()=>{
    out.innerHTML=rows.map((t,i)=>{
     if(!i||t.waves!==rows[i-1].waves||E.count(t.bits)!==E.count(rows[i-1].bits))place=i+1;
     const own=tickets().some(c=>c.id===t.id);
-    return '<details class="clubResult '+(own?'mine':'')+'"><summary><span class="placeNum">'+place+'</span>'+emblem(t.crest)+'<span><b>'+name(t)+(own?' · You':'')+'</b><small>'+counts(t)+'</small>'+bar(t.waves/360)+'</span><b>'+(t.waves>0&&t.waves<4?'&lt;1':Math.floor(100*t.waves/360))+'%</b></summary><p>'+t.size+' players · '+(t.waves===360?'Shadow King defeated':realms[Math.floor(t.waves/40)]+' · '+t.waves%40+' waves clear')+'</p>'+awards(t)+'</details>'
+    return '<details class="clubResult '+(own?'mine':'')+'"><summary><span class="placeNum">'+place+'</span>'+emblem(t.crest)+'<span><b>'+name(t)+(own?' · You':'')+'</b><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</span><b>'+campaignPct(t.waves)+'</b></summary><p>'+t.size+' players · '+(completed(t)===360?E.tiers[current(t)]+' complete':realms[Math.floor(completed(t)/40)]+' · '+t.waves%40+' waves clear')+' · '+size(t.waves)+' / 1,080</p>'+awards(t)+'</details>'
    }).join('')
   }catch{out.textContent='Could not load team scores. Check your connection and refresh.'}
  }
@@ -142,10 +155,15 @@ const TeamShelf=(()=>{
    case 'clubEnter':enter();break;
    case 'clubOpen':open(i);break;
    case 'clubInfo':detail(i);break;
+   case 'clubStory':{
+    const t=summaries[i]?.team;
+    if(t)Cinema.play(completed(t)===360?'ending':'intro',0,()=>{},current(t));
+    break
+   }
    case 'clubForget':forget(i);break;
    case 'clubRemove':player.teams=tickets().filter((_,j)=>i!==j);persist();scheduleCloud(0);list();break;
   }
   return true
  }
- return {list,handle,ribbon,register,groupId,join,awards,name}
+ return {list,handle,ribbon,register,groupId,query,join,awards,name,mastery,tale}
 })();

@@ -28,7 +28,7 @@ const Team=(()=>{
    (endpoint?btn('clubList',icon('cup')+' Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'green clubFirst'):'')+
    (note?'<p class="saveStatus" id="teamNote"></p>':'')+
    (endpoint?((reconnect?btn('tmResume','Rejoin '+reconnect.code,'green'):'')+'<div class="flex">'+btn('tmCreate','Create match')+btn('tmJoin','Join match')+'</div>'):'<p class="small">Online codes are coming soon. You can already play together on this screen.</p>')+
-   '<div class="flex">'+btn('tmLocal','Play on one screen',endpoint?'blue':'green')+'</div><p class="small">Saved teams can return another day. Quick matches and one-screen games are temporary. Your solo adventure stays separate.</p>'+
+   '<div class="flex">'+btn('tmLocal','Play on one screen',endpoint?'blue':'green')+'</div><p class="small">Saved teams keep their heroes through Adventure, Epic and Legendary. Quick matches and one-screen games are temporary. Your solo adventure stays separate.</p>'+
    '<div class="flex">'+btn('groupHelp','Friends group','text')+btn('home','Home','text')+'</div>','teamPanel');
   if(note)$('teamNote').textContent=note
  }
@@ -165,13 +165,25 @@ const Team=(()=>{
    '<p class="small">Build up to eight heroes each. Earn gold together and spend your own share. Burst is shared. '+(local?'Tap the player button on the map to take turns.':room.players.find(p=>p.id===room.host)?.name+' controls waves and speed.')+'</p>'+
    (local?'':'<div class="teamCalls">'+calls.map((v,i)=>btn('tmCall'+i,v)).join('')+'</div>')+
    (room.kind==='sandbox'&&(local||room.host===me)?'<div class="flex"><input id="tmWave" type="number" value="40" min="1" max="100" aria-label="Wave to try" required>'+btn('tmJump','Try wave')+'</div>':'')+
-   '<div class="flex">'+btn('tmQuit',room.team?'Save & exit':'Leave match',room.team?'blue':'red')+btn('close','Back','green')+'</div>'+(room.team?'<p class="small">Shared battle saved automatically. Return through Team Play → Saved teams.</p>'+(!room.team.ranked&&room.host===me&&Scores.room()?btn('tmLink','Link to my friends leaderboard'):'')+TeamShelf.awards(room.team):''),'teamPanel controls')
+   (s.trial===3?'<p class="gold">'+TD.modifier(s,s.wave+(s.phase==='build'?1:0))+'</p>':'')+
+   '<div class="flex">'+btn('tmQuit',room.team?'Save & exit':'Leave match',room.team?'blue':'red')+btn('close','Back','green')+'</div>'+(room.team?'<p class="small">Shared battle saved automatically. Return through Team Play → Saved teams.</p>'+(!room.team.ranked&&room.host===me&&Scores.room()?btn('tmLink','Link to my friends leaderboard'):'')+TeamShelf.tale(s.trial||0)+TeamShelf.mastery(room.team)+TeamShelf.awards(room.team):''),'teamPanel controls')
  }
  function result(){
-  const won=s.phase==='won';
-  show(won?(room.team&&map===8?'Eight kingdoms saved!':'Castle saved!'):'Castle lost',badgeArt()+(room.team?TeamShelf.ribbon(room.team):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>You stopped '+size(s.kills)+' enemies together!</p>'+
+  const won=s.phase==='won',t=room.team,tier=t?.tier||0;
+  const finale=t&&won&&map===8,next=Math.min(3,tier+1);
+  const prize=trophies[tier]+' cup';
+  const title=finale?prize+' earned!':won?'Castle saved!':'Castle lost';
+  const advance=tier===3?'Replay Nightmare':tier===2?'Try Nightmare':'Start '+Expedition.tiers[next];
+  const button=finale?btn('tmAdvance',advance,'green'):btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green');
+  const action=t&&Expedition.online(room)<2?'Waiting for a teammate':local||me===room.host?button:'Waiting for host';
+  const story=['Crystal recovered!','Guardian freed!','Beacon lit!','The spark burns on!'];
+  const ending=['The Shadow King falls. But a face stirs in the mirror…','The last mirror shatters. Why is the sky still dark?','The sun rises over the kingdoms. Campaign complete!','The spark becomes a star. You all wake up safe.'];
+  const message=finale?ending[tier]:t&&won?story[tier]+' Next stop · '+realms[map+1]:'You stopped '+size(s.kills)+' enemies together!';
+  const preview=finale?TeamShelf.tale(next)+'<p class="small">'+(next===3?'Optional challenge · One life. Unpredictable waves from wave 6. Your campaign stays at 100%.':'Your heroes and weapon ranks carry over. Start each kingdom with fresh gold.')+'</p>':'';
+  show(title,badgeArt()+(t?TeamShelf.ribbon(t):'')+'<h3>'+realms[map]+' · Wave '+s.wave+'</h3><p>'+message+'</p>'+preview+
+   '<div class="flex">'+btn('tmLeave',t?'Saved teams':'Home')+action+'</div>'+
    room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+'</span><span>'+s.towers.filter(t=>t.owner===p.id).length+' heroes</span></div>').join('')+
-   '<div class="flex">'+btn('tmLeave',room.team?'Saved teams':'Home')+(room.team&&won&&map===8?'':local||me===room.host?btn('tmAgain',won&&room.kind==='campaign'&&map<8?'Next kingdom':'Play again','green'):'Waiting for host')+'</div>'+(room.team?TeamShelf.awards(room.team):''),'teamPanel results')
+   (t?TeamShelf.mastery(t)+TeamShelf.awards(t):''),'teamPanel results')
  }
  function sync(){
   if(!room.s)return lobby();
@@ -180,7 +192,7 @@ const Team=(()=>{
   if(fresh){
    save();mode='team';atHome=false;dlg.close();
    load(room.map,state.difficulty,true,state.chapter);
-   $('game').classList.add('teamGame');$('mission').textContent=modes[room.kind][0]+' ▾';
+   $('game').classList.add('teamGame');$('mission').textContent=(room.team?Expedition.tiers[state.trial||0]:modes[room.kind][0])+' ▾';
   }else if(dlg.classList.contains('waiting'))dlg.close();
   const key=[room.round,state.phase,state.wave,room.host,room.team?Expedition.online(room):''].join('/');
   const refresh=previous!==key;previous=key;
@@ -193,6 +205,7 @@ const Team=(()=>{
    if(['lost','won'].includes(s.phase))return result();
    if(room.team&&Expedition.online(room)<2)toast('Waiting for a teammate to return');
    else if(room.team&&paused)toast('Ready when you are · Host taps Resume');
+   else if(room.team&&s.phase==='build'&&!s.wave)toast(Expedition.tiers[s.trial||0]+' · '+realms[map]);
    else if(s.phase==='wave')toast('Wave '+s.wave+' · Defend together!');
    else if(s.wave&&!fresh)toast('Ready for wave '+(s.wave+1))
   }
@@ -220,6 +233,10 @@ const Team=(()=>{
   else if(!host&&$('go').textContent!=='Team menu')$('go').textContent='Team menu';
   if(s.phase==='lost'||s.phase==='won')$('go').textContent='Results';
   if(room.kind==='survival'||room.kind==='sandbox')$('goal').textContent='';
+  if(s.trial===3&&!paused&&!spot&&pick<0&&!selected&&['build','wave'].includes(s.phase)){
+   const hint=TD.modifier(s,s.wave+(s.phase==='build'?1:0));
+   if(lastHint!==hint)$('hint').textContent=lastHint=hint
+  }
  }
  function decorate(){
   $('shop').dataset.count=String(s.towers.length);
@@ -277,6 +294,7 @@ const Team=(()=>{
   else if(a==='tmConfirm'&&Scores.room()){const current=room.team.id;TeamShelf.groupId().then(group=>{if(room?.team?.id===current){closePanel();send({op:'link',group})}})}
   else if(room.team&&(a==='tmQuit'||a==='home'))show('Save & exit?','<p>Your team keeps its heroes, gold and progress. This pauses a running wave. Come back through Saved teams.</p><div class="flex">'+btn('close','Stay')+btn('tmLeave','Save & exit','green')+'</div>');
   else if(a==='tmQuit'||a==='home')show('Leave match?','<p>This ends your turn in this match. Your solo progress is safe.</p><div class="flex">'+btn('close','Keep playing')+btn('tmLeave','Leave','red')+'</div>');
+  else if(a==='tmAdvance')send({op:'advance'});
   else if(a==='tmAgain')send({op:'again'});
   else if(a==='tmJump'){if($('tmWave').reportValidity()){const wave=+$('tmWave').value;closePanel();send({op:'jump',wave})}}
   else if(a==='auto'&&local)swap((me+1)%room.players.length);
@@ -310,5 +328,5 @@ const Team=(()=>{
   if(!room&&!joinInfo)join(code);
   return true
  }
- return {handle,link,openSocket,frame,place,result,status,decorate,mark,active:()=>!!(room||joinInfo)}
+ return {handle,link,openSocket,frame,place,result,status,decorate,mark,gearInfo:(i,k)=>Expedition.gearInfo(room?.team,i+k),savedCampaign:()=>!!room?.team,active:()=>!!(room||joinInfo)}
 })();

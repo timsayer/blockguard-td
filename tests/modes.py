@@ -43,6 +43,6 @@ with sync_playwright() as p:
  ev("""()=>{place(0,...sites[8][0]);s.wave=39;go();s.queue=[];s.enemies=[]}""")
  t.wait_for_function('globalThis.inCinema===true');esc()
  assert ev('storyWave(8)===40&&publicProfile().won===1&&progress().stars===24')
- click('home');click('board');assert '100%' in t.locator('#rows').inner_text()
+ click('home');click('board');assert '33.3%' in t.locator('#rows').inner_text()
  assert not errors,errors
  print('Free Play lock, week, sandbox isolation, story, endless, finale, campaign completion passed')

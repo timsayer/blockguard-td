@@ -35,15 +35,16 @@ const Vault=(()=>{
   if(r.phase==='wave')return r;
   const units=r.towers.map(t=>[t.type,t.x,t.y,t.a,t.b,t.c||0,t.d||0,t.target,t.cost,t.kills,t.hits,t.id,t.knownKills??t.kills]);
   return [r.map||0,r.difficulty,r.chapter||0,r.mastery,r.wave,r.phase,r.coins,r.lives,r.score,r.kills,r.cooldown,
-    r.serial,r.week||0,units,r.xp,r.credited||r.xp,r.counted??r.kills,Math.round(r.time)]
+    r.serial,r.week||0,units,r.xp,r.credited||r.xp,r.counted??r.kills,Math.round(r.time),...(r.trial?[r.trial,r.trialSeed,r.trialChange]:[])]
  }
  function unpackRun(r){
   if(!Array.isArray(r)){
     const terrain=TD.create(paths[r.map||0]);
     return Object.assign(r,{path:terrain.path,lengths:terrain.lengths,effects:[]})
   }
-  const [map,difficulty,chapter,mastery,wave,phase,coins,lives,score,kills,cooldown,serial,week,units,xp,credited,counted,time]=r;
+  const [map,difficulty,chapter,mastery,wave,phase,coins,lives,score,kills,cooldown,serial,week,units,xp,credited,counted,time,t,seed,change]=r;
   const run=TD.create(paths[map],difficulty,mastery,map,chapter);
+  if(t){TD.applyTrial(run,t,seed);run.trialChange=change??0}
   const towers=units.map(([type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills])=>({
     type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills,angle:0,damage:0,timer:0,mastery:mastery[type],weekly:chapter===4
   }));
@@ -187,7 +188,7 @@ async function restoreInput(name,code,file){
   if(!message.isConnected||!dlg.open)return;
   const found=Object.keys(db.players).find(k=>k.toLowerCase()==='@'+name.toLowerCase());
   const p=bundle.player;
-  show('Adventure found','<h3>'+bundle.name+'</h3><p>'+size(p.waves)+' waves cleared · '+size(p.kills)+' defeated</p><p>'+realms[p.map]+' · '+new Date(bundle.when).toLocaleString('en-GB')+'</p><p>'+(found?'Loading this game replaces this nickname’s save here. A copy of your last local game will be kept on this device. ':'')+(bundle.group?'This also restores access to your friends group.':'')+'</p><div class="flex">'+btn('home','Cancel')+'<button id="acceptRestore" class="green">Load this save</button></div>');
+  show('Adventure found','<h3>'+bundle.name+'</h3><p>'+size(p.waves)+' waves cleared · '+size(p.kills)+' defeated</p><p>'+(p.mode==='story'?(journeys[p.trial||0]||'Adventure')+' · ':'')+realms[p.map]+' · '+new Date(bundle.when).toLocaleString('en-GB')+'</p><p>'+(found?'Loading this game replaces this nickname’s save here. A copy of your last local game will be kept on this device. ':'')+(bundle.group?'This also restores access to your friends group.':'')+'</p><div class="flex">'+btn('home','Cancel')+'<button id="acceptRestore" class="green">Load this save</button></div>');
   $('acceptRestore').onclick=()=>{
    if(transient())resetPractice();
    save();

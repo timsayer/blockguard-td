@@ -362,6 +362,111 @@
     'The lanterns are shining all across the marsh!',
     'Hear that ticking? The great clock is running again!'
   ]
+  // Map indices always follow the atlas. Milestone indices are wave numbers.
+  const titles=['The Eight Kingdoms','The King’s Return','The Final Darkness','One Last Spark']
+  const quests=[
+    'Recover eight crystals and defeat the Shadow King.',
+    'Free the eight guardians from the Shadow King’s mirrors.',
+    'Relight eight beacons and bring back the sun.',
+    'Guard the last spark in a dream where one slip wakes you.'
+  ]
+  const king=names[8]
+  const prologues=[null,[
+    ['mirror','Ember','Frost, your reflection just winked at me.'],
+    ['mirror','Frost','Ember… that’s not my reflection.'],
+    ['mirrorKing',king,'Surprise! You cracked my crown. I made mirrors from the pieces!'],
+    ['mirrorKing',king,'One for every guardian. The real ones are stuck inside.'],
+    ['mirrorFoe',names[0],'Help! My reflection has stolen my boots! And my army!'],
+    ['march','Frost','Those copies are stronger. They’re heading straight for us!'],
+    ['mirror','Ember','See the cracks? Beat each copy and its mirror will break.'],
+    ['team','Frost','We’ve got our old team back, captain. Let’s rescue Brambleback!']
+  ],[
+    ['eclipse','Frost','It’s nearly noon. Why are the stars still out?'],
+    ['eclipse','Ember','The sun! Something’s taking a bite out of it!'],
+    ['eclipseKing',king,'I lost my crown. I lost my mirrors. But I kept my shadow.'],
+    ['eclipseKing',king,'Look how big it’s grown! It can swallow the whole sun!'],
+    ['beacon','Frost','My gran told me about these towers. Each one holds a tiny sunrise.'],
+    ['beacon','Ember','The crystals! One in each tower should wake them up.'],
+    ['march','Frost','The king’s sent shadow copies of our friends to stop us.'],
+    ['team','Ember','We’ll light all eight beacons. Then we’ll take the dawn to his door!']
+  ],[
+    ['spark','Frost','I fell asleep in my bed. Why am I standing on a cloud?'],
+    ['dreamKing','Dream King','Welcome to my nightmare! In here, you have just ONE life.'],
+    ['spark','Ember','See that little spark? It’s the last light in our dream.'],
+    ['march','Frost','Let one enemy through and we wake up. Even a tiny one!'],
+    ['spark','Ember','The dream changes each time we try. Think we can outsmart it?']
+  ]]
+  const finales=[null,[
+    ['shatter',king,'No! That’s my very last mirror!'],
+    ['parade','Frost','Eight guardians, all free. And Brambleback’s got his boots back!'],
+    ['parade','Ember','Everyone smile! The castle painter wants a picture.'],
+    ['eclipse','Frost','Hang on… why does the king’s shadow have no king?']
+  ],[
+    ['break',king,'Eight beams of light? Where’s a shadow supposed to hide?'],
+    ['dawn','Frost','Look! The first ray of sunshine!'],
+    ['parade','Ember','The guardians brought breakfast for the whole kingdom!'],
+    ['team','Frost','We did it, captain. From the very first crystal to the last shadow.'],
+    ['team','Ember','Now, who wants pancakes?']
+  ],[
+    ['break','Dream King','You got all the way here with ONE life? I must be dreaming!'],
+    ['spark','Frost','The spark is still here. Let’s make a wish.'],
+    ['dawn','Ember','I wished for a lie-in. Is that the sun?!'],
+    ['team','Frost','Wake up, captain! You beat the nightmare!']
+  ]]
+  // A new rival speaks on arrival. A freed guardian or a friend answers on victory.
+  const encounters=[null,[
+    ['I’ve got his boots now. Try keeping up!', 'My boots! Both of them! Quick, Frostbite’s trapped in the ice.'],
+    ['This mirror is ten layers of solid ice!', 'You melted it! Follow those smoky footprints to Lava Reach.'],
+    ['My reflection breathes fire. So do I. Which is which?', 'Thanks, captain. The next mirror’s buried under the sand.'],
+    ['I hid a whole army in this little mirror. Want a peek?', 'Follow that trail of pink petals. Petalwing needs you!'],
+    ['Look at all those pretty petals. Every single one is a shield.', 'I can fly again! I’ll race you to the temple!'],
+    ['Every time I stomp, my mirror stomps back. Hear that?', 'I heard a cry from the marsh. It sounded like Moonblink!'],
+    ['Blink once and I’ll be behind you!', 'I saw a clock running backwards. Better hurry!'],
+    ['Tick, tock. I can do this all day. Over and over.', 'All eight of us are free! We’ll show you the way to the king.'],
+    ['The last mirror shows your greatest fear. Me, of course!']
+  ],[
+    ['I can grow a forest tall enough to hide that beacon!', 'The boats are following our light through the fog!'],
+    ['Even the flame in that tower will freeze.', 'The second light is bouncing off every icicle!'],
+    ['Try lighting a beacon under a mountain of ash!', 'Can you see it? A golden path across the lava!'],
+    ['My Dashers can bury that tower before you can blink!', 'Four lights! Halfway there. Look, a whole river of gold in the sand.'],
+    ['A million petals will block out your little light.', 'The flowers have turned to face the beacon!'],
+    ['My stone guards have stood here for a thousand nights.', 'The temple bells are ringing. Even the stone guards are awake!'],
+    ['You can’t light a tower you can’t see!', 'The moon is shining in the water. Just one tower left!'],
+    ['One turn of my key and it’s midnight again!', 'Eight lights! All their beams are pointing to the fortress!'],
+    ['Come closer, captain. My shadow has room for you too!']
+  ],[
+    ['In this dream, even my vines can run!', 'The spark is safe. Why is the sea floating up into the sky?'],
+    ['One tiny snowflake could put that spark out.', 'A snowman just offered me a cup of tea!'],
+    ['A single spark? I sneeze bigger flames than that!', 'Phew! I thought I was going to wake up there.'],
+    ['Ever tried to race a sandstorm in your sleep?', 'Did that cactus just yawn?'],
+    ['One petal, one puff, and your light goes out!', 'I dreamt I was a butterfly. Or was it the other way round?'],
+    ['The drums get louder when you close your eyes.', 'That wasn’t a drum. That was someone snoring!'],
+    ['Why keep a spark when you could sleep under the moon?', 'I can hear an alarm clock. We’re getting close!'],
+    ['When my alarm goes off, this dream is over!', 'We beat the alarm! Only the Dream King stands in our way.'],
+    ['I’ve been expecting you. Did you remember your pyjamas?']
+  ]]
+  function sequel(kind,i,tier){
+    const rival=tier===1?'mirrorFoe':tier===2?'eclipseFoe':'dreamFoe'
+    const label=i===8?(tier===3?'Dream King':king):names[i]
+    function shots(){
+      if(kind==='intro')return prologues[tier]
+      if(kind==='ending')return finales[tier]
+      if(kind==='arrival')return [
+        [rival,label,encounters[tier][i][0]],
+        [rival,'Ember',tips[i]]
+      ]
+      if(kind==='crystal'&&i<8)return [
+        [tier===1?'shatter':tier===2?'kindle':'spark','Ember',
+          [null,names[i]+' is free!','The '+crystals[i]+' Beacon is shining!','One life, one spark. We did it!'][tier]],
+        [tier===1?'rescue':tier===2?'kindle':'spark',tier===1?names[i]:'Frost',encounters[tier][i][1]]
+      ]
+      if(kind==='milestone')return [['star',i===10?'Ember':'Frost',i===10?
+        [null,'Wave 10! I can see a crack in the glass.','Wave 10! The beacon is warming up.','Wave 10! Still dreaming!'][tier]:
+        [null,'Wave 25! Hold on, we’re coming to get you!','Wave 25! Just 15 more waves till sunrise.','Wave 25! Keep your eyes on that spark!'][tier]]]
+      return [['team','Ember',[null,'Another mirror smashed!','Let the light shine!','We kept the spark safe!'][tier]]]
+    }
+    return shots().map(([action,speaker,line])=>[action,speaker,line,Math.max(4.2,2+line.length/13),Number(speaker!=='Ember')])
+  }
   function script(kind,index){
     if(kind==='intro')return intro
     if(kind==='arrival')return [
@@ -382,14 +487,40 @@
     ]
     return [['team','Ember','The castle is safe. Three cheers for the captain!',4,0]]
   }
-  function paint(c,kind,index,shot,p,t){
+  function paint(c,kind,index,shot,p,t,tier){
     const [action,,,,side]=shot
     const {poly,rect,oval,glint,halo}=brush(c)
     const foe=action==='face'?index:8
-    const world=action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
+    const world=tier&&(kind==='crystal'||kind==='arrival')?index:action==='face'||action==='win'?index:['rift','steal','scatter','break'].includes(action)?8:0
     const [sky,land,ground]=scenery(world)
     const motion=sin(t*.52)
     c.drawImage(sky,-60+2*motion,0)
+    if(tier){
+      const dawn=action==='dawn'?ease(p*1.5):0
+      const sunny=kind==='ending'&&['parade','team'].includes(action)
+      // Tint the sky behind the castle. The dark disc moves away at sunrise.
+      if(!sunny){
+        c.save()
+        c.globalAlpha=1-dawn
+        rect(0,0,960,460,[null,'#1e115b88','#070728de','#200631df'][tier])
+        for(let j=0;j<95;j++)glint(j*137%960,j*93%305,1.7+sin(t*2+j),'#e1f8ff')
+        if(tier===2||action==='eclipse'){
+          const x=675,y=124
+          halo(x,y,170,'#ff851c')
+          oval(x,y,70,70,'#ffdf69')
+          const offset=action==='eclipse'?(1-ease(p))*85:dawn*190
+          oval(x+offset,y-3,67,67,'#160e35')
+        }
+        if(tier===3){
+          for(let j=0;j<13;j++){
+            const x=(j*187+t*14)%1210-130,y=138+j*41%210
+            for(let k=-2;k<=2;k++)rect(x+32*k,y+16*Math.abs(k),32,60-16*Math.abs(k),'#d69cff4f')
+          }
+        }
+        c.restore()
+        if(dawn)halo(675,124,dawn*300,'#fff394')
+      }
+    }
     c.drawImage(land,-60+7*motion,0)
     c.drawImage(ground,-60+13*motion,0)
     for(let j=0;j<50;j++){
@@ -427,6 +558,99 @@
       c.restore();halo(x,y,170,col)
     }
     const hop=k=>Math.abs(sin(t*5+k))*4+(side===k?9:0)*Math.max(0,sin(t*4))
+    if(tier){
+      const final=kind==='ending'
+      const cast=(i,side=1)=>hero(boss(i),692,379,284,true,hop(side)+5*sin(t*2))
+      // A cut-glass octagon opens into a pair of hinged panes and bursts into shards.
+      function mirror(x,y,r,id){
+        const split=action==='shatter'?ease((p-.15)*1.6):0
+        halo(x,y,235,'#ab77ff')
+        c.save();c.translate(x,y)
+        function frame(size,colour){
+          const points=[]
+          for(let j=0;j<8;j++){
+            const a=tau*(j+.5)/8
+            points.push(cos(a)*size,sin(a)*size*1.18)
+          }
+          poly(points,colour)
+        }
+        c.globalAlpha=1-split
+        frame(r+13,'#211943');frame(r+9,'#ffca66');frame(r+1,'#522c74')
+        frame(r-4,'#92e7ff');frame(r-10,'#423a93')
+        if(id!==null){
+          const w=1.7*r
+          c.drawImage(boss(id),-w/2,-w/2+4*sin(3*t),w,w)
+        }
+        poly([-r*.87,1,-r*.87,r*.37,r*.42,-r*.97,r*.08,-r*.97],'#d3ffff54')
+        poly([-r*.61,r*.58,-r*.55,r*.65,r*.8,-r*.48,r*.7,-r*.6],'#d3ffff42')
+        c.restore()
+        for(let j=0;j<12;j++){
+          const a=tau*j/12
+          c.save();c.translate(x,y);c.rotate(a)
+          if(split){
+            c.translate(0,-(r+split*(j%3===0?120:265)));c.rotate(split*j)
+            c.globalAlpha=1-split
+            poly([-30,0,16,73,22,-12],j%2?'#98e6ff':'#b296ff',3)
+          }
+          glint(0,-r,7+4*sin(j+t*3))
+          c.restore()
+        }
+      }
+      function spark(x,y,size){
+        halo(x,y,size*1.7,'#ff6845');halo(x,y,size,'#ffdd54')
+        glint(x,y,size*(.85+.1*sin(t*5)),'#ffad38')
+        glint(x,y,size*.6)
+        for(let j=0;j<14;j++)glint(x+25*sin(j+t*2),y-(j*17+t*39)%110,2+j%3,'#ffdf8f')
+      }
+      if(['mirror','mirrorFoe','mirrorKing','shatter'].includes(action)){
+        const echo=action==='mirror',id=echo?null:action==='mirrorKing'||final?8:index
+        hero(0,231,390,216,false,hop(0))
+        if(echo)hero(1,741,390,216,true,hop(1))
+        if(action==='shatter'&&id!==8&&p>.16){
+          c.save();c.globalAlpha=ease((p-.16)*3);cast(id);c.restore()
+        }
+        mirror(echo?480:687,211,echo?123:154,id)
+        if(!echo&&id<8)jewel(id,441,203+7*sin(3*t),92)
+      }
+      if(action==='rescue'){
+        hero(0,242,393,224,false,hop(0))
+        burst(690,211,light[index]);cast(index)
+        jewel(index,466,192+7*sin(3*t),119)
+      }
+      if(['eclipse','beacon','kindle','spark','dawn'].includes(action)){
+        if(action==='beacon'||action==='kindle'){
+          const on=action==='kindle',glow=on?light[index]:'#9aadcf'
+          if(on){
+            halo(480,140,148,glow)
+            poly([458,200,365,0,595,0,502,200],glow+'76')
+            rect(468,0,24,194,'#fffbea98')
+          }
+          for(let j=0;j<7;j++){
+            const w=88-j*6,y=356-j*24
+            rect(480-w/2,y,w,25,j%2?'#624771':'#977a9e')
+            rect(484,y,w/2-4,25,'#160f3766')
+            rect(480-w/2,y,w,5,j===6||j===0?brass:'#ffdea399')
+          }
+          rect(424,207,112,17,brass)
+          for(let j=0;j<6;j++)rect(431+j*18,212,8,8,glow)
+          if(on)jewel(index,480,138+8*sin(3*t),107)
+        }
+        if(action==='spark')spark(480,199+14*sin(2*t),87)
+        hero(0,235,390,216,false,hop(0));hero(1,748,390,216,true,hop(1))
+      }
+      if(['dreamKing','dreamFoe','eclipseFoe','eclipseKing'].includes(action)){
+        const id=action.endsWith('King')?8:index
+        portal(692,210,168)
+        cast(id)
+        hero(0,231,390,213,false,hop(0))
+        if(tier===3)spark(434,203+14*sin(2*t),57)
+        else if(id<8)jewel(id,443,207+6*sin(3*t),110)
+      }
+      if(action==='parade'){
+        for(let j=0;j<8;j++)hero(boss(j),82+113*j,299,127,j>=4,Math.abs(sin(t*4+j))*19)
+        hero(0,338,398,187,false,hop(0));hero(1,622,398,187,true,hop(1))
+      }
+    }
     if(action==='guard'||action==='rift'||action==='steal'||action==='quest'||action==='scatter'||action==='break'){
       const a=action==='steal'?ease((p-.1)*1.45):action==='scatter'?1-ease(p*1.85):0
       const vanish=action==='break'?ease((p-.25)*1.7):0
@@ -488,7 +712,7 @@
       hero(0,253,390,199,false,hop(0)+Math.abs(sin(t*4))*22)
       hero(1,703,390,199,true,hop(1)+Math.abs(sin(t*4))*22)
     }
-    if(['star','win','team','break'].includes(action)){
+    if(['star','win','team','break','rescue','parade','dawn'].includes(action)){
       for(let j=0;j<71;j++){
         const x=(j*131+sin(j+t*2)*32+960)%960,y=(j*93+t*(60+j%5*12))%480-20
         rect(x,y,9*cos(t*6+j),10,light[j%8])
@@ -503,13 +727,17 @@
       rect(0,0,960,460,'#22154a');c.globalAlpha=1
     }
   }
-  function play(kind='intro',index=0,done=()=>{}){
+  function play(kind='intro',index=0,done=()=>{},tier=0){
     if(globalThis.inCinema)return
     globalThis.inCinema=true
-    const shots=script(kind,index)
-    const title=kind==='intro'?'The Eight Kingdoms':kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'
+    const shots=tier?sequel(kind,index,tier):script(kind,index)
+    const title=kind==='intro'?titles[tier]:
+      tier&&kind==='ending'?[null,'The last mirror','Sunrise','Wide awake'][tier]:
+      tier&&kind==='crystal'?[null,names[index]+' rescued',crystals[index]+' Beacon','Spark protected'][tier]:
+      kind==='arrival'?realms[index]||'Shadow King’s Fortress':kind==='crystal'?crystals[index]+' Crystal':kind==='ending'?'The return of the light':kind==='milestone'?'Wave '+index+' clear':'Victory!'
     const el=document.createElement('dialog')
     el.id='bg-cinema'
+    el.dataset.tier=tier
     el.setAttribute('aria-label',title)
     el.innerHTML='<section class="cine-screen"><canvas width="1440" height="690" aria-hidden="true"></canvas><div class="cine-controls"><b></b><div><button class="cine-pause" aria-label="Pause"></button><button class="cine-skip">Skip ››</button></div></div></section><div class="cine-caption"><div class="cine-bubble" aria-live="polite" aria-atomic="true"><b></b><span></span></div><button class="green cine-next" autofocus>Next ›</button></div><div class="cine-line"></div>'
     const find=q=>el.querySelector(q)
@@ -536,21 +764,21 @@
     function draw(){
       const shot=shots[n],p=clamp(elapsed/shot[3])
       line.children[n].style.setProperty('--pct',(p*100).toFixed(1)+'%')
-      if(!reduced||elapsed===0)paint(c,kind,index,shot,reduced ? .5 : p,reduced?2.1:clock)
+      if(!reduced||elapsed===0)paint(c,kind,index,shot,reduced ? .5 : p,reduced?2.1:clock,tier)
     }
     function start(){
       if(n>=shots.length)return finish()
       const [action,speaker,text,,side]=shots[n]
       elapsed=0;chime=0
       el.classList.toggle('cine-right',!!side)
-      const tint=speaker==='Ember'?'#ff8539':speaker==='Frost'?'#5ddfff':light[action==='face'?index:8]
+      const tint=speaker==='Ember'?'#ff8539':speaker==='Frost'?'#5ddfff':light[kind==='arrival'||speaker===names[index]&&index<8?index:8]
       el.style.setProperty('--voice',tint)
       find('.cine-bubble b').textContent=speaker
       find('.cine-bubble span').textContent=text
       next.textContent=n===shots.length-1?'Continue ›':'Next ›'
       if(n>0)line.children[n-1].style.setProperty('--pct','100%')
       draw()
-      ding(['rift','steal','scatter','face','break'].includes(action)?165:523)
+      ding(['rift','steal','scatter','face','break','mirrorKing','eclipseKing','dreamKing','mirrorFoe','dreamFoe','eclipseFoe'].includes(action)?165:523)
     }
     function advance(){
       n++;start()
@@ -566,7 +794,7 @@
       last=now
       if(playing&&!document.hidden){
         clock+=dt;elapsed+=dt
-        if(['win','team','star','guard'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
+        if(['win','team','star','guard','parade','dawn','kindle','rescue'].includes(shots[n][0])&&chime<3&&elapsed>.21*(chime+1)){
           ding([659,784,1047][chime++],.33)
         }
         if(elapsed>=shots[n][3])advance()
@@ -585,5 +813,5 @@
     start()
     last=performance.now();raf=requestAnimationFrame(frame)
   }
-  globalThis.Cinema={play,boss,gem,names,crystals}
+  globalThis.Cinema={play,boss,gem,names,crystals,titles,quests}
 })()

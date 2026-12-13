@@ -227,14 +227,14 @@ function loop(now){
     save();hud();if(!transient())scheduleCloud(20);
     if(s.phase==='build'){
      const star=permanent&&[10,25].includes(s.wave)&&previous<s.wave;
-     toast(unlock.length?unlock[0]+' unlocked!':(star?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold');sound(680,.28);if(auto)autoTime=3;
-     if(star&&mode==='story')Cinema.play('milestone',s.wave);
-     if(mode==='story'&&map===0&&s.wave===20&&previous<20)toast('Frostfall unlocked! Visit the world map.')
+     toast(unlock.length?unlock[0]+' unlocked!':(trial===3?'Next · '+TD.modifier(s,s.wave+1):trial?'Wave '+s.wave+' clear!  '+xpRates[trial]+'× XP':(star?'Star earned!  ':'')+'Wave '+s.wave+' clear!  +'+(45+2*s.wave)+' gold'));sound(680,.28);if(auto)autoTime=3;
+     if(star&&mode==='story')Cinema.play('milestone',s.wave,undefined,trial);
+     if(mode==='story'&&!trial&&map===0&&s.wave===20&&previous<20)toast('Frostfall unlocked! Visit the world map.')
     }else{
      clearSelection();shop();endPanel();
      if(!transient()&&s.phase==='won'){
       const savedKingdom=chapter===0&&level===0;
-      Cinema.play(savedKingdom?(map===8?'ending':'crystal'):'victory',map);
+      Cinema.play(savedKingdom?(map===8?'ending':'crystal'):'victory',map,undefined,trial);
      }
     }
    }else if(autoTime){autoTime=Math.max(0,autoTime-dt);if(autoTime===0)go()}

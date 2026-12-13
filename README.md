@@ -14,12 +14,16 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 
 ## Play your way
 
-- **Campaign** uses Classic Easy saves. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
-- **Free Play** offers Classic, Rush, Siege and Eclipse on each of the eight main maps at Easy, Normal and Hard. Earn stars on waves 10, 25 and 40. All 96 challenges together have 288 stars. Existing games are preserved. The simulator measured about 49.8 hours of winning runs at 1× across these challenges, excluding building time, retries, the extra fortress and endless waves. The main story covers a subset of these challenges.
+- **Campaign** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Campaigns** on the world map to see the cups and replay a story. Replays and Endless cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
+- **Adventure** uses the original Classic Easy saves. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
+- **Epic · The King’s Return** unlocks after Adventure. Free the eight guardians from enchanted mirrors. You have 18 lives, earn 1.5× XP and face escorted groups. Clear each map in order.
+- **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes the campaign.
+- **Nightmare · One Last Spark** is optional after Legendary. Beat nine maps with one life per map for the Midnight cup. Special waves start on wave six. Their effects change on a new attempt. Restoring a save keeps the same effects.
+- **Free Play** offers Classic, Rush, Siege and Eclipse on each of the eight main maps at Easy, Normal and Hard. Earn stars on waves 10, 25 and 40. All 96 challenges together have 288 stars. Existing games are preserved. The simulator measured about 49.8 hours of winning runs at 1× across these challenges, excluding building time, retries, the extra fortress and endless waves. Adventure covers a subset of these challenges.
 - **Sandbox** has unlimited spending and a wave selector from 1 to 100. All maps are open. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
 - **Endless** continues with your team after wave 40. Restarting a challenge replaces that run. Your best score, levels and stars survive.
 - **Weekly** gives everyone the same map, starting resources and 20 waves without mastery bonuses. The challenge changes on Mondays at 00:00 UTC.
-- **My Kingdom** shows armour, equipment, 12 achievements and six hero levels. Each hero rank up to 30 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
+- **My Kingdom** shows armour, equipment, 17 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
 
 ## Moving to a new device
 
@@ -41,10 +45,10 @@ See the [service notes](server/README.md) for limits and deployment.
 
 1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. If you belong to a friends group you can include the team on its leaderboard.
 2. Send the eight-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
-3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. Unlock ten shared awards and defeat the Shadow King. Gold, heroes and upgrades stay with the current map. A new kingdom starts with a fresh army.
+3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. After each fortress victory the host can open the next story. Each saved team has its own hero XP, weapon mastery and 13 shared awards. A new kingdom starts with a fresh army and gold. Older saves keep current battle XP and receive five XP per hero per wave on earlier completed maps because those maps did not record individual XP.
 4. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
 5. For a new tablet or browser, use **Cloud save** and check for **Cloud saved** after joining. Restore your own profile with your nickname and private recovery code. A device-only player needs to enable backup before clearing browser data. The public team code cannot reclaim an occupied seat.
-6. Open **Leaderboard → Team leaderboard**. Only teams linked to your friends group appear. They are ordered by furthest wave reached across the full 360-wave campaign and then by awards. Repeat wins add no duplicate points. Tap any team for details. The top 100 teams show only a team name, team size, progress and awards.
+6. Open **Leaderboard → Team leaderboard**. Only teams linked to your friends group appear. They are ordered by furthest wave reached across the full 1,080-wave campaign and then by awards. Repeat wins add no duplicate points. Tap any team for details. The top 100 teams show only a team name, team size, progress and awards.
 
 ### Quick matches and one-screen play
 
@@ -64,6 +68,7 @@ Run these checks with Node.js.
 node tests/engine.cjs
 node tests/expansion.cjs
 node tests/quest.cjs
+node tests/trial-engine.cjs
 node tests/squad.cjs
 node tests/expedition.cjs
 node --test tests/scores.cjs
@@ -75,6 +80,7 @@ For the browser checks install Python Playwright with Chromium. Set CHROME to th
 python tests/transfer.py
 python tests/training.py
 python tests/modes.py
+python tests/campaign.py
 python tests/team.py
 python tests/placement.py
 ```

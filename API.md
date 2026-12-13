@@ -33,3 +33,9 @@ TD.step(s, 1 / 60)
 The first eight maps and four chapters retain their existing numbers. Map 8 is the finale and has the unique local slot `fortress`. It is excluded from the original 96 challenge rows. Weekly runs use `weekly`, chapter 4, normal difficulty and an integer `s.week` set before previewing or starting. They finish on wave 20. `TD.sandboxWave(s, n)` selects a practice wave between 1 and 100 on a Classic run. Training, weekly and sandbox are excluded from permanent mastery.
 
 At wave 40 of Classic, check `e.sovereign != null` to draw a kingdom boss with `Cinema.boss(e.sovereign)`. Index zero is valid. The trainer, world map, cinematics, collection and leaderboard have separate scripts and styles. For future expansions allocate fresh slots rather than changing the eight-map stride of shared results.
+
+## Campaign tiers
+
+Call `TD.applyTrial(s,tier,seed)` once on a fresh Classic Easy board before placing heroes. The tiers are 0 for Adventure, 1 for Epic, 2 for Legendary and 3 for Nightmare. Preserve `trial`, `trialSeed` and `trialChange` across saves. The latter retains fractional gold. `TD.modifier(s,wave)` returns the Nightmare forecast. Use `Cinema.play(kind,index,callback,tier)` to show the corresponding story.
+
+Each solo map keeps a separate run. Adventure still uses the original keys. Later campaigns use `journey{tier}-{map}`. The normalised campaign score sums the first 40 cleared waves per map over tiers 0 to 2, with Nightmare kept separately. Only Adventure shares challenge scores with Classic Easy. Saved teams keep an independent tier, XP and weapon training per team.

@@ -77,13 +77,42 @@
     const lives = [25,18,10][difficulty];
     return {
       path, lengths, difficulty, map, chapter,
-      mastery:types.map((_,i)=>Math.min(30,Math.max(0,mastery[i]||0))),
+      mastery:types.map((_,i)=>Math.min(100,Math.max(0,mastery[i]||0))),
       coins:[240,220,195][difficulty], lives, maxLives:lives,
       wave:0,phase:'build',score:0,kills:0,time:0,cooldown:0,
       towers:[],enemies:[],effects:[],xp:types.map(()=>0),
       serial:0,queue:[],spawnIn:0,spawnGap:0
     };
   }
+  // The story tiers are independent of the old map/chapter difficulty.
+  // Apply only to a fresh board. All subsequent rules derive from its tier.
+  const healthScale=[1,1.5,2.25,2.75], pace=[1,1.1,1.25,1.3], income=[100,95,90,85];
+  function applyTrial(s,tier,seed=0){
+    if(![1,2,3].includes(tier)||s.trial||s.chapter||s.difficulty||s.wave||s.towers.length)return s;
+    s.trial=tier;s.trialSeed=seed>>>0;s.trialChange=0;
+    s.coins=240*income[tier]/100;
+    s.lives=s.maxLives=[25,18,10,1][tier];
+    return s;
+  }
+  // Keep hundredths of a coin across kills. Rounding small bounties one by
+  // one would erase the distinction between the three advanced campaigns.
+  function earn(s,gold){
+    if(!s.trial){s.coins+=gold;return}
+    const value=gold*income[s.trial]+s.trialChange;
+    s.coins+=Math.floor(value/100);s.trialChange=value%100;
+  }
+  // A pure, stateless draw. Previews, saves and co-op cannot reroll a wave.
+  function omen(s,w){
+    if(s?.trial!==3||w<6)return -1;
+    let x=s.trialSeed^Math.imul(s.map+1,0x9e3779b9)^Math.imul(w,0x85ebca6b);
+    x=Math.imul(x^(x>>>16),0x7feb352d);
+    x=Math.imul(x^(x>>>15),0x846ca68b);
+    return ((x^(x>>>16))>>>0)%5;
+  }
+  const signs=['Gale · Faster enemies','Iron march · Shield wall','Bloom · Healer packs',
+    'Eclipse · Longer blinks','Ambush · Dasher packs'];
+  const raids=[null,['shield','tank'],['healer','tank'],['wisp','swift'],['dasher','swift']];
+  const modifier=(s,w)=>s?.trial===3&&w<6?'Calm · Chaos starts on wave 6':signs[omen(s,w)]||'';
   function stats(t) {
     const u = types[t.type],c=t.c||0,d=t.d||0;
     const extra=[c>=2?25:d>=2?18:0,c>=2?20:0,c>=2?22:d>=2?20:0,c>=4?26:0,
@@ -177,9 +206,13 @@
   // Maps shift the order of the packs so each crossing meets a different mix.
   function formation(w,s={}){
     const mode=s.chapter||0,map=s.map||0;
+    const tier=s.trial||0,sign=omen(s,w);
     const reinforcements=mode||map>=3?Math.floor(w*1.34):0;
     const seed=mode===4?Math.abs(s.week|0):0;
-    const count=Math.min(160,9+reinforcements+Math.floor(w*1.4)+[0,Math.ceil(w*.48)+2,0,Math.ceil(w*.26),seed%4+Math.floor(w/4)][mode]);
+    // Earn the extra gold for the short roads and the fortress by holding
+    // off a longer wave. The first few groups on short roads spread out.
+    const extra=tier>=2&&(map<3||map===8)?Math.floor(w*.55):0;
+    const count=Math.min(160,9+extra+reinforcements+Math.floor(w*1.4)+[0,Math.ceil(w*.48)+2,0,Math.ceil(w*.26),seed%4+Math.floor(w/4)][mode]);
     const list=[];
     for(let i=0;i<count;i++){
       let k='grunt';
@@ -226,9 +259,20 @@
         if(map===7&&pack<5)k=['shield','ward','tank','healer','dasher'][pack];
         if(map===8&&pack<5)k=['wisp','tank','dasher','ward','swift'][pack];
       }
+      if(tier&&w>=9){
+        // A vanguard shields an escort behind it. Legendary adds flanking
+        // Wisps to draw fire past the guards and challenge the rear defence.
+        const position=(i+map+w)%12;
+        if(position<3)k=(w%2?['shield','healer','tank']:['ward','swift','dasher'])[position];
+        if(tier>=2&&position===6)k='wisp';
+      }
+      if(sign>=1&&i%8<2)k=raids[sign][i%8];
       if(w%5===0){
         const titan=(w>=30&&w%10===0)||(mode===3&&w>=15)||(mode===4&&w===20);
         if(i===Math.floor(count*.35))k=titan?'titan':'boss';
+        // Only the lead Titan inherits a map's unique spell on wave 40.
+        if(tier&&w>=15&&(tier>=2||w%10===0)&&i===Math.floor(count*.70))k='boss';
+        if(tier===3&&w>=25&&i===Math.floor(count*.12))k='boss';
         if(((mode===2||mode===3)&&w>=10||mode===4&&w>=15)&&i===Math.floor(count*.70))k=mode===3&&w>=30?'titan':'boss';
       }
       list.push(k);
@@ -245,6 +289,7 @@
     s.queue=formation(++s.wave,s);
     s.spawnIn=0;
     s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98,.90][s.chapter||0];
+    if(s.trial>=2&&s.map<3)s.spawnGap*=1+Math.max(0,17-s.wave)*.06;
     return true;
   }
   // Relative HP, movement in pixels per second, leak cost, coin bounty
@@ -264,14 +309,18 @@
     const chapter=[m<=2?-.10:m===8?1.25:0,.32,.39,.72,1.25][h];
     const challenge=1+world*(.05+.18*progress)+chapter*progress+
       (world&&s.difficulty===2?(.20+world*.075+h*.13)*progress**2:0);
-    const base=(s.teamScale||1)*(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge;
+    const tier=s.trial||0;
+    const base=(s.teamScale||1)*(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge*healthScale[tier];
     const endless=1.085**Math.max(0,s.wave-40);
     const crown=kind==='titan'?sovereign(s,s.wave):null;
-    const hp=Math.round(base*endless*(crown===8?3.75:1)*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
+    // The king's total HP rises each tier. Temper his separate crown
+    // bonus as he gains extra escorts, faster spells and a fourth phase.
+    const crownBonus=crown===8?[3.75,3.45,2.65,2.5][tier]:1;
+    const hp=Math.round(base*endless*crownBonus*(hpFactor+(kind==='boss'?0.38:kind==='titan'?0.42:0)*s.wave));
     const [x,y]=s.path[0];
     const e={
       id:++s.serial,kind,x,y,dist:0,angle:0,segment:1,hp,maxHp:hp,leak,bounty,
-      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty]*[1,1.06,1,1.08,1.04][h],
+      speed:move*(1+Math.min(0.5,n*0.007))*[1,1.04,1.09][s.difficulty]*[1,1.06,1,1.08,1.04][h]*pace[tier]*(omen(s,s.wave)===0?1.12:1),
       slow:0,poison:0,stun:0,resist:0,healIn:2,venom:[],chill:0,age:0,ward:0
     };
     if(crown!==null)Object.assign(e,{sovereign:crown,spell:2,stage:0,leak:crown===8?s.maxLives:leak});
@@ -283,7 +332,7 @@
     const sample={...s,wave,enemies:[]};
     spawn(sample,kind);
     const {maxHp,speed,leak,bounty}=sample.enemies[0];
-    return {maxHp,speed,leak,bounty};
+    return {maxHp,speed,leak,bounty:bounty*income[s.trial||0]/100};
   }
   function effect(s,kind,from,to=from,type=-1,r=0,life=0.28){
     s.effects.push({kind,x:from.x,y:from.y,tx:to.x,ty:to.y,type,age:0,life,r});
@@ -301,7 +350,7 @@
     e.hp-=amount;
     if(e.hp>0)return;
     e.hp=0;
-    s.coins+=e.bounty;
+    earn(s,e.bounty);
     s.kills++;
     s.score+=e.bounty*(5+s.wave);
     if(t){
@@ -336,7 +385,7 @@
     const blink=()=>{pulse(55,3);e.dist+=115};
     const summon=kind=>{pulse(48,5);spawn(s,kind,e)};
     const health=e.hp/e.maxHp;
-    e.spell-=dt;
+    e.spell-=dt*(1+.15*(s.trial||0));
     switch(e.sovereign){
       case 0:
         if(e.spell<=0){
@@ -381,10 +430,13 @@
       case 8:
         if(!e.stage&&health<.7){e.stage=1;blink();summon('ward')}
         if(e.stage===1&&health<.3){e.stage=2;pulse(130,3);e.speed*=1.25}
+        if(s.trial>=2&&e.stage===2&&health<.2){
+          e.stage=3;pulse(155,1);e.ward=3;summon('wisp');summon('wisp');
+        }
         if(e.spell<=0){
           e.spell=5;
-          summon(['shield','wisp','dasher'][e.stage]);
-          if(e.stage===2)summon('swift');
+          summon(['shield','wisp','dasher','ward'][e.stage]);
+          if(e.stage>=2)summon('swift');
         }
         break;
     }
@@ -417,7 +469,7 @@
     if(e.kind==='wisp'&&e.hp<e.maxHp&&!e.blinked&&e.stun<=0){
       e.blinked=true;
       effect(s,'blast',e,e,3,24,.32);
-      e.dist+=92;
+      e.dist+=omen(s,s.wave)===3?148:92;
     }
     if(e.kind==='ward'&&e.stun<=0&&(e.healIn-=dt)<=0){
       e.healIn=1.4;
@@ -602,7 +654,7 @@
     }
     removeDead(s);
     if(!s.queue.length&&!s.enemies.length){
-      s.coins+=45+s.wave*2;
+      earn(s,45+s.wave*2);
       s.score+=100*s.wave+s.lives*5;
       if(s.chapter!==4&&!s.sandbox)for(const type of new Set(s.towers.map(t=>t.type)))s.xp[type]+=5;
       for(const t of s.towers)t.timer=0;
@@ -623,5 +675,5 @@
     }
     return true;
   }
-  globalThis.TD={create,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
+  globalThis.TD={create,applyTrial,modifier,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
 })();

@@ -197,8 +197,10 @@ function clue(i,n){
  const need=gates[i]-n;
  return 'Collect '+need+' more crystal'+(need===1?'':'s')+' to open '+(i===8?'the fortress':realms[i])+'.'
 }
-globalThis.worldMap=function worldMap(index){
- const states=stops.map((_,i)=>storyWave(i)>=40?2:storyOpen(i)?1:0);
+globalThis.worldMap=function worldMap(index,t=0){
+ if(!journeyOpen(t))t=0;
+ viewTrial=t;
+ const states=stops.map((_,i)=>storyWave(i,t)>=40?2:storyOpen(i,t)?1:0);
  const count=states.slice(0,8).filter(n=>n===2).length;
  const focus=states.indexOf(1);
  if(!Number.isInteger(index)||index<0||index>8)index=focus<0?8:focus;
@@ -208,14 +210,15 @@ globalThis.worldMap=function worldMap(index){
   let state=states[i];
   return '<button class="wmIsland wmState'+state+'" style="left:'+x/10+'%;top:'+y/6.9+'%" aria-label="'+(i+1)+'. '+realms[i]+(state===2?', cleared':state?', open':', locked')+'" data-realm="'+i+'"><span><b>'+(state===2?'✓':state?i+1:lock)+'</b>'+(i===8?'Fortress':realms[i])+'</span></button>'
  }).join('');
- show('The Eight Kingdoms','<div class="wmGems">'+gems+'<b>'+count+' / 8</b></div><div class="wmJourney"><div class="wmSea"><canvas id="wmWater" width="2000" height="1380" aria-hidden="true"></canvas>'+glints+markers+'<canvas width="180" height="180" id="wmGuard" aria-hidden="true"></canvas></div><section id="wmCard" aria-live="polite"></section></div>','wide world');
+ show(journeys[t],'<div class="wmGems">'+gems+'<b>'+count+' / 8</b></div><div class="wmJourney stage'+t+'"><div class="wmSea"><canvas id="wmWater" width="2000" height="1380" aria-hidden="true"></canvas>'+glints+markers+'<canvas width="180" height="180" id="wmGuard" aria-hidden="true"></canvas></div><section id="wmCard" aria-live="polite"></section></div>','wide world');
  const panel=document.querySelector('#dialog #panel');
  const find=sel=>panel.querySelector(sel);
  const paint=(canvas,picture)=>canvas.getContext('2d').drawImage(picture,0,0,canvas.width,canvas.height);
  find('.modalhead').insertBefore(find('.wmGems'),find('.close'));
+ find('.modalhead h2').insertAdjacentHTML('afterend',btn('journeys','Campaigns ▾','blue bookSwitch'));
  find('.close').setAttribute('aria-label','Close map');
  find('.wmGems').setAttribute('role','img');
- find('.wmGems').setAttribute('aria-label',count+' of 8 crystals collected');
+ find('.wmGems').setAttribute('aria-label',count+' of 8 '+relics[t]+'s');
  panel.querySelectorAll('.wmGems canvas').forEach((el,i)=>paint(el,Cinema.gem(i)));
  illustrate(find('#wmWater'),states);
  const avatar=Number.isInteger(player.avatar)&&player.avatar>=0&&player.avatar<6?player.avatar:0;
@@ -224,15 +227,15 @@ globalThis.worldMap=function worldMap(index){
  const buttons=panel.querySelectorAll('.wmIsland');
  function select(i){
   const done=states[i]===2,open=!!states[i],fort=i===8;
-  const best=Math.min(40,storyWave(i));
-  const run=player.runs[slot(i,0,0)];
+  const best=Math.min(40,storyWave(i,t));
+  const run=player.runs[storySlot(i,t)];
   const ongoing=run&&['build','wave'].includes(run.phase)&&(run.wave||run.towers?.length);
   const next=states.indexOf(0);
-  const unlock=next===1?'Wave 20 opens Frostfall.':next===2?'Clear Emerald Bay to open Lava Reach.':next===3?'Clear Frostfall to open Cactus Canyon.':next>3?gates[next]+' crystals open '+(next===8?'the fortress':realms[next])+'.':'All eight crystals found!';
+  const unlock=t?'Win wave 40 to open '+(next===8?'the fortress':realms[next])+'.':next===1?'Wave 20 opens Frostfall.':next===2?'Clear Emerald Bay to open Lava Reach.':next===3?'Clear Frostfall to open Cactus Canyon.':next>3?gates[next]+' crystals open '+(next===8?'the fortress':realms[next])+'.':'All eight crystals found!';
   const goal=fort?'Defeat the Shadow King and save all eight kingdoms.':'Defeat '+Cinema.names[i]+' on wave 40 to claim the '+Cinema.crystals[i]+' Crystal.';
-  const message=!open?clue(i,count):done?(fort?'Peace has returned to the Eight Kingdoms!':Cinema.crystals[i]+' Crystal found! '+(focus>=0?'Travel to '+realms[focus]+'.':'All kingdoms are safe.')):goal;
-  const hint=!open?'Locked':fort?'Final battle':'Kingdom '+(i+1);
-  const back=i<3?0:i===3?1:focus<0?8:focus;
+  const message=t?(!open?'Finish '+realms[i-1]+' first.':done?(fort?trophies[t]+' cup earned!':(focus>=0?'Next stop · '+realms[focus]:'All nine battles won!')):Cinema.quests[t]):!open?clue(i,count):done?(fort?'Peace has returned to the Eight Kingdoms!':Cinema.crystals[i]+' Crystal found! '+(focus>=0?'Travel to '+realms[focus]+'.':'All kingdoms are safe.')):goal;
+  const hint=t&&open?(t===3?'1 life':t===2?'10 lives':'18 lives')+' · '+xpRates[t]+'× XP':!open?'Locked':fort?'Final battle':'Kingdom '+(i+1);
+  const back=t?focus:i<3?0:i===3?1:focus<0?8:focus;
   const label=!open?'Go to '+(back===8?'fortress':realms[back]):ongoing?'Continue':done?'Revisit':run?.phase==='lost'?'Try again':'Play';
   guard.style.left=(stops[i][0]-75)/10+'%';guard.style.top=(stops[i][1]-12)/6.9+'%';guard.hidden=!open;
   buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
@@ -246,7 +249,7 @@ globalThis.worldMap=function worldMap(index){
    '<div class="wmActions"><button class="blue" id="wmHome">Home</button><button class="green" id="wmPlay">'+label+(open?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1l12 7L2 15z" fill="white"/></svg>':'')+'</button></div>';
   const art=card.querySelectorAll('canvas');
   paint(art[0],hero);paint(art[1],Cinema.boss(i));
-  find('#wmPlay').onclick=()=>open?storyPlay(i):select(back);
+  find('#wmPlay').onclick=()=>open?storyPlay(i,false,t):select(back);
   find('#wmHome').onclick=()=>home()
  }
  buttons.forEach((b,i)=>b.onclick=()=>select(i));

@@ -18,7 +18,7 @@ const terrainTips=[
 ];
 const chapterId=(m,h)=>m+8*h;
 const slot=(m,d,h)=>h===4?'weekly':m===8?'fortress':chapterId(m,h)+':'+d;
-const slotNow=()=>slot(map,level,chapter);
+const slotNow=()=>mode==='story'?storySlot(map,trial):slot(map,level,chapter);
 const earned=w=>Number(w>=10)+Number(w>=25)+Number(w>=40);
 // Keep stars across replays, even if a shorter run scores more points.
 function bestWave(key){return Math.max(player.clears?.[key]||0,player.bests[key]?.wave||0)}
@@ -91,7 +91,7 @@ function weaponBook(i,previewOnly=false){
  const t=previewOnly?null:selected;
  if(!previewOnly&&(!t||t.type!==i))return;
  const content=['c','d'].map((k,n)=>{
-  const tier=t?.[k]||0,locked=!!t?.[n?'c':'d'],info=gearInfo(i,k);
+  const tier=t?.[k]||0,locked=!!t?.[n?'c':'d'],info=mode==='team'?Team.gearInfo(i,k):gearInfo(i,k);
   let list='',next;
   for(let l=0;l<5;l++){
    const item=TD.next({type:i,a:0,b:0,c:0,d:0,[k]:l},k);
@@ -103,7 +103,7 @@ function weaponBook(i,previewOnly=false){
   '<button class="green" data-do="gear'+k+'" '+(s.coins<cost?'disabled':'')+'>'+(tier?'Upgrade to '+(tier+1):'Equip')+' '+cash(cost)+'</button>';
   return '<article class="branch '+(locked?'other':'')+'"><div class="weaponTitle"><img src="'+portrait(i,k,5)+'" alt=""><div>'+TD.weapons[i][n]+'<small>Mastery '+info.rank+'/5</small></div></div>'+list+action+'</article>'
  }).join('');
- show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(transient()||chapter===4?'Practice and Weekly battles do not count towards mastery. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
+ show(heroes[i]+' · Weapons','<div class="armoury"><div class="row"><span>'+(previewOnly?'Compare both paths.':'Pick one path per hero. Place a second hero for both.')+'</span>'+(previewOnly?btn('mastery','Back','text'):cash(s.coins))+'</div><div class="branches">'+content+'</div><p class="small">'+(mode==='team'?Team.savedCampaign()?'Ranks belong to this team. ':'Quick matches do not train weapons. ':transient()||chapter===4?'Practice and Weekly battles do not count towards mastery. ':'')+'Each path earns a permanent rank after 10, 35, 80, 150 and 250 waves. Each rank gives 2% extra damage when equipped. Duplicate heroes count once per wave.</p></div>','wide')
 }
 function equip(k){
  if(!selected||!TD.upgrade(s,selected,k))return;
@@ -114,10 +114,10 @@ function equip(k){
 function mastery(){
  show('Hero mastery','<div class="roster">'+heroes.map((h,i)=>{
   const xp=player.xp[i],n=rank(xp);
-  return '<article class="block"><div class="flex"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+'/30</div><div class="small">'+size(xp)+(n<30?' / '+size(threshold(n+1)):'')+' XP</div>'+bar(n===30?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'+
+  return '<article class="block"><div class="flex"><img class="mini" src="'+portraits[i]+'" alt=""><div><div class="row"><h3>'+h+'</h3>Rank '+n+'/100</div><div class="small">'+size(xp)+(n<100?' / '+size(threshold(n+1)):'')+' XP</div>'+bar(n===100?1:(xp-threshold(n))/(threshold(n+1)-threshold(n)))+'</div></div>'+
   ['c','d'].map((k,j)=>{const a=gearInfo(i,k);return '<div class="row training"><span>'+TD.weapons[i][j]+' · '+a.rank+'/5</span><span>'+(a.goal?a.waves+'/'+a.goal+' waves':'Max')+'</span></div>'}).join('')+
   btn('inspect'+i,'View weapons ›','text')+'</article>'
- }).join('')+'</div><p class="small">Each hero type earns 5 XP per wave defended, 1 per enemy defeated and 10 per boss. Each rank adds 1% damage to new games. Equipped weapons level up separately.</p>','wide')
+ }).join('')+'</div><p class="small">Each hero type earns 5 XP per wave defended, 1 per enemy defeated and 10 per boss. Epic gives 1.5× XP and Legendary and Nightmare give 2.25× XP. Each rank adds 1% damage to new games. Equipped weapons level up separately.</p>','wide')
 }
 function guide(){
  const info={

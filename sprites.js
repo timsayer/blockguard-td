@@ -4,14 +4,17 @@ powers=['Rapid fire','Slows enemies','Area blast','Chain lightning','Piercing sh
 tones=['#ff7036','#49ddff','#ffb32f','#b882ff','#84e450','#ff60b3'];
 const spriteCache=new Map();
 const armourNames=['Starter','Bronze','Silver','Gold','Crystal','Legendary','Mythic'];
+armourNames.push('Sunfire','Tempest','Eclipse','Aurora');
+const armourLevels=[0,5,10,15,20,25,30,40,55,75,100];
+const armourAt=level=>armourLevels.filter(n=>level>=n).length-1;
 function figure(id,rank=0,weapon='',tier=0,mastery=0){
  const enemy=typeof id==='string';
- const suit=enemy?0:Math.min(6,Math.max(0,Math.floor((mastery|0)/5)));
+ const badge=enemy?0:armourAt(Math.max(0,mastery|0)),suit=Math.min(6,badge);
  // Only distinct outfits occupy a sprite slot, even for very high ranks.
  rank=enemy?0:Math.min(2,Math.max(0,rank|0));
  if(enemy||!['c','d'].includes(weapon)||!tier){weapon='';tier=0}
  tier=Math.min(5,Math.max(0,tier|0));
- const key=[id,rank,weapon,tier,suit].join('-');
+ const key=[id,rank,weapon,tier,badge].join('-');
  if(spriteCache.has(key))return spriteCache.get(key);
  let img=document.createElement('canvas');img.width=img.height=256;
  let c=img.getContext('2d'); c.scale(2.56,2.56); c.translate(48,95);
@@ -50,12 +53,12 @@ function figure(id,rank=0,weapon='',tier=0,mastery=0){
  const trim=primary?'#613040':'#42389f';
  // Armour follows career mastery. Keep the face and signature colours
  // visible even under a complete suit, so each hero is easy to recognise.
- const plate=['', '#d47c40','#b7cbe7','#ffc229','#34dffd','#9b64f7','#fff2ae'][suit];
- const inlay=['','#64383b','#304879','#a74712','#2055ac','#461795','#962fb6'][suit];
- const light=suit===6?'#63ffff':suit===5?'#ffed75':suit===4?'#c2faff':white;
+ const plate=['', '#d47c40','#b7cbe7','#ffc229','#34dffd','#9b64f7','#fff2ae','#ff8c3c','#55b4ff','#c99bff','#65ffce'][badge];
+ const inlay=['','#64383b','#304879','#a74712','#2055ac','#461795','#962fb6','#a52036','#173d9f','#452379','#006567'][badge];
+ const light=suit===6?['#63ffff','#ffeb69','#bfffff','#ff75c8','#fff1ab'][badge-6]:suit===5?'#ffed75':suit===4?'#c2faff':white;
  if(suit>=4){
    glow(-18,-48,light,32);
-   const base=suit===6?'#ef62ef':plate;
+   const base=badge>6?light:suit===6?'#ef62ef':plate;
    // A fan of crystal vanes turns into a gilded mantle at Mythic rank.
    for(let side of [-1,1]){
      for(let k=0;k<suit-2;k++){

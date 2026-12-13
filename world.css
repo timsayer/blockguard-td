@@ -98,3 +98,29 @@
  .wmActions button{font-size:max(12px,1.16em)}
 }
 @media(max-height:330px) and (orientation:landscape){.world .modalhead{margin-bottom:.45em}}
+
+/* The four books share a map, but each has its own sky and awards. */
+.world .bookSwitch{font-size:.83em;padding:.48em .84em;min-height:2.3em;white-space:nowrap}
+.world .stage1 #wmWater{filter:hue-rotate(42deg) saturate(1.16)}
+.world .stage2 #wmWater{filter:sepia(.42) hue-rotate(-28deg) saturate(1.5)}
+.world .stage3 #wmWater{filter:hue-rotate(90deg) brightness(.71)}
+.world .stage3 .wmGlint{box-shadow:0 0 .9em #ff6297}
+#dialog.saga{width:min(96vw,920px)}
+.sagaScore,.sagaScore span{display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.sagaScore{padding:.6em .8em;background:#0d1d40;color:#ffdc62;border-radius:.65em}
+.sagaScore svg{width:1.4em;height:1.4em}
+.sagaScore .bar{flex:1}
+.sagaGrid{display:grid;grid-template-columns:1fr 1fr;gap:1em;margin:1em 0}
+.sagaGrid .sagaCard{--sky:#328176;--rim:#7af2bb;background:linear-gradient(130deg,var(--sky),#121f43 85%);padding:.8em;gap:.5em;display:flex;align-items:center;justify-content:start;text-align:left;border:.14em solid var(--rim);border-radius:1em;box-shadow:0 .23em #07122b,inset 0 .12em #ffffff40;color:white}
+.sagaGrid .stage1{--sky:#5949c5;--rim:#c8acff}
+.sagaGrid .stage2{--sky:#a14c23;--rim:#ffcf55}
+.sagaGrid .stage3{--sky:#732053;--rim:#ff75af}
+.sagaGrid .sagaCard:disabled{opacity:1;filter:saturate(.5);cursor:default}
+.sagaCard:disabled img{opacity:.55}
+.sagaCard img{width:28%;filter:drop-shadow(0 .25em .3em #090d24aa)}
+.sagaCard span{display:grid;gap:.25em;flex:1}
+.sagaCard strong{font:1.4em var(--type);color:var(--rim)}
+.sagaCard small{font-size:.82em;color:#e1eeff}
+.sagaCard .bar{width:100%;margin:.22em 0}
+.sagaCard em{font-style:normal;font-size:.9em;color:var(--rim)}
+@media(max-width:660px){.sagaGrid{grid-template-columns:1fr;gap:.75em}.sagaCard img{max-width:5em}.sagaGrid .sagaCard{font-size:.93em}.world .modalhead h2{font-size:1.2em}.world .bookSwitch{font-size:.76em}}

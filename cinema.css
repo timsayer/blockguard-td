@@ -40,3 +40,9 @@
   #bg-cinema .cine-controls button{min-height:2.3em;min-width:2.3em}
   .cine-controls b{max-width:57%;text-wrap:balance}
 }
+#bg-cinema[data-tier="1"]{--curtain:#422769;--trim:#e3acff}
+#bg-cinema[data-tier="2"]{--curtain:#57334b;--trim:#ffdc69}
+#bg-cinema[data-tier="3"]{--curtain:#4f2146;--trim:#ff8da3}
+#bg-cinema:not([data-tier="0"]) .cine-caption{background:linear-gradient(135deg,var(--curtain),#14203f)}
+#bg-cinema:not([data-tier="0"]) .cine-controls b{color:var(--trim);text-shadow:0 2px 3px #080622}
+#bg-cinema:not([data-tier="0"]) .cine-line i{background:linear-gradient(to right,var(--trim) var(--pct,0%),#071632 var(--pct,0%))}

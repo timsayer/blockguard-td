@@ -11,13 +11,16 @@
  }
  function start(r){
   const n=r.players.length;
-  const s=r.s=TD.create(paths[r.map],0,[],r.map,r.kind==='weekly'?4:0);
+  const tier=r.team?.tier||0;
+  const levels=r.team?.xp?.map(Expedition.rank)||[];
+  const s=r.s=TD.create(paths[r.map],0,levels,r.map,r.kind==='weekly'?4:0);
+  if(tier)TD.applyTrial(s,tier,Math.floor(Math.random()*0x7fffffff)+1);
   r.paused=false;r.speed=1;r.round++;r.pool=0;
   s.teamScale=1+.38*(n-1);
   if(r.kind==='weekly')s.week=r.week;
   if(r.kind==='boss')s.wave=4;
   for(const p of r.players){
-   p.gold=r.kind==='sandbox'?999999:r.kind==='boss'?550:200;
+   p.gold=r.kind==='sandbox'?999999:r.kind==='boss'?550:[200,190,180,170][tier];
    p.ready=false
   }
   s.coins=0;
@@ -31,7 +34,20 @@
    if(r.players.length<2||r.players.length>4||!r.players.every(x=>x.online&&(x.id===id||x.ready)))return 'Wait for everyone to get ready';
    return start(r);
   }
+  if(r.team&&m.op==='advance'&&host){
+   const error=Expedition.gate(r,m.op);
+   if(error)return error;
+   Expedition.train(r);
+   r.team.tier=Math.min(3,r.team.tier+1);
+   r.map=0;
+   return start(r)
+  }
   if(m.op==='again'&&host&&['won','lost'].includes(s.phase)){
+   if(r.team){
+    const error=Expedition.gate(r,m.op);
+    if(error)return error;
+    Expedition.train(r)
+   }
    if(r.kind==='campaign'&&s.phase==='won'&&r.map<8)r.map++;
    return start(r)
   }

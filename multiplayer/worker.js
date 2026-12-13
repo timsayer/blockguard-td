@@ -20,7 +20,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = /^\/match\/([A-HJ-NP-Z2-9]{8})$/.exec(url.pathname);
-    const lookup = ['/standings','/teams'].includes(url.pathname);
+    const lookup = ['/standings','/teams','/campaign'].includes(url.pathname);
     if ((!path && !lookup) || url.search) return new Response('Match code needed', {status:404});
     if (!lookup && (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'))
       return new Response('WebSocket needed', {status:426});
@@ -30,11 +30,21 @@ export default {
     const key = request.headers.get('CF-Connecting-IP') || 'local';
     if (!(await env.CONNECTIONS.limit({key})).success) return new Response('Try later', {status:429});
     if (lookup) {
-      // Read-only outside the service. Only room code can call the score-writing RPC.
+      // Team standings are read-only here. Solo cards are claimed by a separate per-player proof.
       const headers={'Access-Control-Allow-Origin':origin,'Cache-Control':'no-store','Vary':'Origin'};
       if(request.method!=='POST'||!request.body || !(Number(request.headers.get('content-length'))>0 &&
          Number(request.headers.get('content-length'))<=2048)) return new Response('Invalid request',{status:400,headers});
       const input=await request.json().catch(()=>null);
+      if(url.pathname==='/campaign' && boardKey(input?.group)){
+        const p=input.card;
+        const valid=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max;
+        if(p===undefined || (boardKey(p?.id)&&boardKey(p.proof)&&valid(p.campaign,1080)&&
+          valid(p.nightmare,360)&&(!p.nightmare||p.campaign===1080)&&
+          Array.isArray(p.levels)&&p.levels.length===6&&p.levels.every(v=>valid(v,100)))){
+          const rows=await env.MATCHES.getByName('campaign:'+input.group).campaign(p);
+          return Response.json(rows,{headers,status:rows?200:403});
+        }
+      }
       if(url.pathname==='/standings' && boardKey(input?.group)){
         const rows=await env.MATCHES.getByName('league:'+input.group).standings();
         return Response.json(rows,{headers});
@@ -72,6 +82,7 @@ export class Match extends DurableObject {
     const d=this.data;
     if(!d?.room.team)return;
     const r=d.room,active=new Set(this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.socket).filter(Boolean));
+    Expedition.train(r);
     for(const p of r.players){
       if(p.online&&!active.has(d.seats[p.id].socket)){
         p.online=p.ready=false;
@@ -86,6 +97,25 @@ export class Match extends DurableObject {
     if(!r?.team||!seatKey(key)||!r.players.some(p=>this.data.seats[p.id].key===key))return null;
     return {team:r.team,map:r.map,phase:r.s?.phase||'lobby',wave:r.s?.wave||0,
       names:r.players.map(p=>p.name),online:Expedition.online(r)};
+  }
+  campaign(card){
+    // Store only pseudonymous progress. Do not return the write proof.
+    const rows=this.ctx.storage.kv.get('progress')||[];
+    if(card){
+      const {id,proof,campaign,nightmare,levels}=card;
+      let old=rows.find(r=>r.id===id);
+      if(!old){
+        if(rows.length>=20)return null;
+        rows.push({id,proof,campaign,nightmare,levels});
+      }else{
+        if(old.proof!==proof)return null;
+        old.campaign=Math.max(old.campaign,campaign);
+        old.nightmare=Math.max(old.nightmare,nightmare);
+        old.levels=old.levels.map((v,i)=>Math.max(v,levels[i]));
+      }
+      this.ctx.storage.kv.put('progress',rows);
+    }
+    return rows.map(({id,campaign,nightmare,levels})=>({id,campaign,nightmare,levels}));
   }
   standings(){return this.ctx.storage.kv.get('rows')||[]}
   rankTeam(row){

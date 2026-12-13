@@ -6,9 +6,9 @@ function collection(profile=null){
    const series=(v,count,max)=>Array.from({length:count},(_,i)=>n(Array.isArray(v)?v[i]:0,max));
    return {
     name:typeof data?.name==='string'&&/^[a-zA-Z0-9]{1,10}$/.test(data.name)?data.name:visitor?'Player':'You',
-    levels:series(data?.levels,6,30),kills:series(data?.kills,6),gear:series(data?.gear,12,5),
+    levels:series(data?.levels,6,100),kills:series(data?.kills,6),gear:series(data?.gear,12,5),
     avatar:n(data?.avatar,5),stars:n(data?.stars,288),classicStars:n(data?.classicStars,72),
-    crystals:n(data?.crystals,8),won:data?.won===true||data?.won===1,
+    campaign:Math.max(n(data?.campaign,1080),data?.won===1?360:n(data?.crystals,8)*40),nightmare:n(data?.nightmare,360),crystals:n(data?.crystals,8),won:data?.won===true||data?.won===1,
     defeated:n(data?.defeated),waves:n(data?.waves),endless:n(data?.endless,9999)
    }
  }
@@ -30,8 +30,13 @@ function collection(profile=null){
   ['Campaign champion','Defeat the Shadow King',Number(p.won),1,crest],
   ['Master defender','Earn every Classic star',p.classicStars,72,icon('star')],
   ['Star collector','Find all 288 stars',p.stars,288,icon('cup')],
-  ['Legendary defender','Beat the King, earn 288 stars and master all heroes and weapons',
-   Number(p.won)+Number(p.stars===288)+p.levels.filter(x=>x===30).length+p.gear.filter(x=>x===5).length,20,crest]
+  ['Legendary defender','Beat the King, earn 288 stars and reach level 30 with all heroes and master all weapons',
+   Number(p.won)+Number(p.stars===288)+p.levels.filter(x=>x>=30).length+p.gear.filter(x=>x===5).length,20,crest],
+  ['Bronze cup','Finish Adventure',p.won?360:Math.min(360,p.campaign),360,icon('cup')],
+  ['Silver cup','Finish Epic',Math.min(360,Math.max(0,p.campaign-360)),360,icon('cup')],
+  ['Gold cup','Finish Legendary',Math.max(0,p.campaign-720),360,icon('cup')],
+  ['Midnight cup','Win every Nightmare map',p.nightmare,360,icon('cup')],
+  ['Aurora','Reach level 100 with a hero',Math.max(...p.levels),100,crest]
  ];
  const num=badges.filter(([, ,v,n])=>v>=n).length;
  let view='heroes',hero=p.avatar;
@@ -50,9 +55,9 @@ function collection(profile=null){
     'kcTile','aria-pressed="'+(i===hero)+'" style="--hero:'+tones[i]+'"')).join('')+'</div>'
  }
  function podium(who,label){
-  const level=who.levels[hero],suit=Math.floor(level/5);
-  return '<div class="kcPedestal '+(suit===6?'kcMythic':'')+'"><span class="kcWho">'+label+'</span>'+
-   '<div class="kcStand">'+stamp(hero,level)+(suit===6?'<i>✦</i><i>✦</i><i>✦</i>':'')+'</div>'+
+  const level=who.levels[hero],suit=armourAt(level);
+  return '<div class="kcPedestal '+(suit>=6?'kcMythic':'')+'"><span class="kcWho">'+label+'</span>'+
+   '<div class="kcStand">'+stamp(hero,level)+(suit>=6?'<i>✦</i><i>✦</i><i>✦</i>':'')+'</div>'+
    '<small>'+armourNames[suit]+' armour</small></div>'
  }
  function header(){
@@ -67,6 +72,7 @@ function collection(profile=null){
     return '<div class="kcMeasure"><span>'+title+'</span><b>'+theirs+'</b><b>'+mine+'</b></div>'
    }
    return '<div class="kcComparison">'+row('Hero stats',p.name,'You')+
+    row('Campaign',campaignPct(p.campaign),campaignPct(yours.campaign))+
     row('Level',p.levels[hero],yours.levels[hero])+
     row('Defeated',fmt(p.kills[hero]),fmt(yours.kills[hero]))+
     TD.weapons[hero].map((weapon,j)=>{
@@ -75,10 +81,10 @@ function collection(profile=null){
     }).join('')+'</div>'
  }
  function training(){
-   const level=p.levels[hero],suit=Math.floor(level/5),xp=Math.max(0,Number(player.xp[hero])||0),goal=threshold(level+1);
-   const detail=level===30?'Top level reached!':fmt(xp)+' / '+fmt(goal)+' XP · '+armourNames[suit+1]+' at level '+(suit+1)*5;
-   return '<div class="kcXp"><span>Level '+level+' / 30</span><span>'+fmt(p.kills[hero])+' defeated</span></div>'+
-   bar(level===30?1:(xp-threshold(level))/(goal-threshold(level)))+
+   const level=p.levels[hero],suit=armourAt(level),xp=Math.max(0,Number(player.xp[hero])||0),goal=threshold(level+1);
+   const detail=level===100?'Top level reached!':fmt(xp)+' / '+fmt(goal)+' XP · '+armourNames[suit+1]+' at level '+armourLevels[suit+1];
+   return '<div class="kcXp"><span>Level '+level+' / 100</span><span>'+fmt(p.kills[hero])+' defeated</span></div>'+
+   bar(level===100?1:(xp-threshold(level))/(goal-threshold(level)))+
    '<div class="kcNote">'+detail+'</div>'+
    '<div class="kcGear">'+TD.weapons[hero].map((weapon,j)=>{
     const value=p.gear[hero*2+j];
@@ -94,10 +100,10 @@ function collection(profile=null){
  }
  function outfits(){
   return '<div class="kcWardrobe">'+armourNames.map((a,i)=>{
-   const unlocked=p.levels[hero]>=5*i;
+   const unlocked=p.levels[hero]>=armourLevels[i];
    return '<article class="'+(unlocked?'earned':'')+'" style="--hero:'+tones[hero]+'">'+
-    stamp(hero,5*i)+'<h3>'+a+'</h3><span>'+(unlocked?'✓ Level ':'Level ')+i*5+'</span></article>'
-  }).join('')+'</div><div class="kcTip">Use '+heroes[hero]+' in battle to earn XP. New armour appears every five levels.</div>'
+    stamp(hero,armourLevels[i])+'<h3>'+a+'</h3><span>'+(unlocked?'✓ Level ':'Level ')+armourLevels[i]+'</span></article>'
+  }).join('')+'</div><div class="kcTip">Use '+heroes[hero]+' in battle to earn XP. New armour unlocks all the way to level 100.</div>'
  }
  function render(focus=''){
    const body=document.querySelector('#kcRoot');

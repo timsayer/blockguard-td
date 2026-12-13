@@ -1,6 +1,6 @@
 // Group members can compare public hero stats. Snapshot links only carry scores.
 const leagueViews={
- campaign:['Campaign','Each crystal is worth 40 waves. Defeat the Shadow King for 100%.',['Crystals','Story']],
+ campaign:['Campaign','Win all 1,080 waves across Adventure, Epic and Legendary. Nightmare is a bonus.',['Waves','Story']],
  stars:['Stars','Collect stars at waves 10, 25 and 40 in all 96 challenges.',['Stars','Progress']],
  enemies:['Enemies','Count every enemy defeated across your adventures.',['Waves','Defeated']],
  mastery:['Mastery','Add up six hero levels and 12 weapon ranks.',['Best hero','Mastery']],
@@ -38,19 +38,19 @@ function leagueTable(rows,profiles,category){
  const pct=(v,goal)=>v===goal?'100%':Math.floor(1000*v/goal)/10+'%';
  for(const e of players.values()){
   const p=e.profile;
-  const levels=Array.from({length:6},(_,i)=>val(p?.levels?.[i],30));
+  const levels=Array.from({length:6},(_,i)=>val(p?.levels?.[i],100));
   const gear=Array.from({length:12},(_,i)=>val(p?.gear?.[i],5));
   const stars=Math.max(val(p?.stars,288),e.stars);
   const crystals=Math.max(val(p?.crystals,8),e.crystals);
   const final=p?.won===1||p?.won===true;
   // Some shared profiles pre-date the group. Preserve their crystals even
   // when a best score for one of the original eight maps was never posted.
-  const story=final?360:Math.min(320,e.story+40*(crystals-e.crystals));
+  const story=Math.max(val(p?.campaign,1080),final?360:Math.min(320,e.story+40*(crystals-e.crystals)));
   const top=Math.max(e.endless,val(p?.endless,9999));
   let score,tie=0,cols;
   switch(category){
    case 'campaign':
-    score=story;tie=stars;cols=[crystals+' / 8',pct(story,360)];break;
+    score=story;tie=stars;cols=[story+' / 1,080',pct(story,1080)];break;
    case 'stars':
     score=stars;tie=story;cols=[stars+' / 288',pct(stars,288)];break;
    case 'enemies':
@@ -59,7 +59,7 @@ function leagueTable(rows,profiles,category){
    case 'mastery':
     if(!p)continue;
     score=levels.concat(gear).reduce((sum,n)=>sum+n,0);
-    tie=Math.max(...levels);cols=['Lv '+tie,score+' / 240'];break;
+    tie=Math.max(...levels);cols=['Lv '+tie,score+' / 660'];break;
    case 'endless':
     if(top<=40)continue;
     score=top;cols=[size(score)];break;
@@ -147,4 +147,28 @@ function board(live=!!Scores.room()){
  $('realm').onchange=e=>{filterMap=+e.target.value;updateBoard()};
  $('difficulty').onchange=e=>{filterMode=+e.target.value;updateBoard()};
  if(live)syncBoard();else updateBoard()
+}
+
+// Only merge cards already present on the friends board. The second service
+// sees neither the room link, the nickname nor the original write secret.
+async function syncJourneys(profiles,card){
+ const room=Scores.room();
+ if(!room||!profiles.length)return profiles;
+ const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  new TextEncoder().encode('Blockguard journey v1|'+room+'|'+text))),b=>b.toString(16).padStart(2,'0')).join('');
+ const group=await hash('group');
+ const ids=await Promise.all(profiles.map(p=>hash('name|'+p.name.toLowerCase())));
+ const input={group};
+ if(card&&db.active===card.name&&room===Scores.room()){
+  const i=profiles.findIndex(p=>p.name.toLowerCase()===card.name.toLowerCase());
+  if(i>=0)input.card={id:ids[i],proof:await hash('writer|'+Scores.identity(card.name).secret),
+   campaign:card.campaign,nightmare:card.nightmare,levels:card.levels}
+ }
+ const extra=await TeamShelf.query('campaign',input);
+ if(!Array.isArray(extra)||room!==Scores.room())throw Error();
+ return profiles.map((p,i)=>{
+  const stats=extra.find(v=>v.id===ids[i]);
+  if(!stats)return p;
+  return {...p,campaign:stats.campaign,nightmare:stats.nightmare,levels:p.levels.map((n,j)=>Math.max(n,stats.levels[j]))}
+ })
 }

@@ -2,9 +2,10 @@
 let mode='story',atHome=false,liveHeroes=[],nextAfterCard=null;
 const transient=()=>mode==='sandbox'||mode==='training'||mode==='team';
 const currentWeek=()=>Math.floor((Date.now()+259200000)/604800000);
-const storyWave=i=>bestWave(slot(i,0,0));
-const crystalCount=()=>realms.slice(0,8).filter((_,i)=>storyWave(i)>=40).length;
-function storyOpen(i){
+const crystalCount=(t=0)=>realms.slice(0,8).filter((_,i)=>storyWave(i,t)>=40).length;
+function storyOpen(i,t=0){
+ if(!journeyOpen(t)||!Number.isInteger(i)||i<0||i>8)return false;
+ if(t)return i===0||storyWave(i-1,t)>=40;
  const count=crystalCount();
  if(i===8)return count===8;
  const previous=player.runs[slot(i,0,0)];
@@ -19,9 +20,9 @@ function publicProfile(){
  const week=currentWeek(),run=player.challenge?.week===week?player.challenge:null;
  let classicStars=0;
  for(let i=0;i<8;i++)for(let d=0;d<3;d++)classicStars+=earned(bestWave(slot(i,d,0)));
- return {name:db.active||'You',avatar:player.avatar||0,levels:player.xp.map(rank),gear:heroes.flatMap((_,i)=>['c','d'].map(k=>gearInfo(i,k).rank)),
+ return {name:db.active||'You',avatar:player.avatar||0,levels:player.xp.map(rank),campaign:campaignWaves(),nightmare:journeyWaves(3),gear:heroes.flatMap((_,i)=>['c','d'].map(k=>gearInfo(i,k).rank)),
    kills:player.heroKills||Array(6).fill(0),stars:progress().stars,classicStars,crystals:crystalCount(),won:Number(storyWave(8)>=40),
-   endless:Math.max(0,...Object.keys(player.bests).map(bestWave).filter(w=>w>40)),
+   endless:Math.max(0,...Object.keys({...player.bests,...player.clears}).map(bestWave).filter(w=>w>40)),
    defeated:player.kills,waves:player.waves,week,weekWave:run?.wave||0,weekScore:run?.score||0}
 }
 function resumeProfile(){
@@ -35,7 +36,7 @@ function resumeProfile(){
   mode='story';load(0,0,false,0);return
  }
  if(player.chapter||player.difficulty)mode=player.chapter===4?'weekly':'free';
- load(player.map,player.difficulty,false,player.chapter||0);
+ load(player.map,player.difficulty,false,player.chapter||0,player.trial||0);
 }
 function home(){
  if(transient())resetPractice();
@@ -47,7 +48,7 @@ function home(){
  const intro='<div class="poster"><canvas id="cover"></canvas><div class="gameTitle">BLOCK<b>GUARD</b><i>TD</i><small>The Eight Kingdoms</small></div><button data-do="intro" class="trailer">'+icon('play')+' Story</button></div>';
  const user= db.active?'<div class="homeProfile"><button data-do="player">'+img(figure(p.avatar,0,'',0,p.levels[p.avatar]))+db.active+' ▾</button><button class="saveLink" data-do="saves"><span data-save-status></span> · Save & restore</button></div>':
  '<div class="homeProfile">'+btn('player','New player','text')+btn('restore','Restore game','text')+'</div>';
- const story=btn('story',img(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+p.crystals+' / 8 crystals</small></span>','green campaignBtn');
+ const story=btn('story',img(Cinema.gem(Math.min(7,p.crystals)))+'<span>Campaign<small>'+campaignPct(p.campaign)+' · '+(p.campaign===1080?'Complete':journeys[frontier()])+'</small></span>','green campaignBtn');
  const cont=hasRun?btn('continue',icon('play')+'<span>Continue<small>'+realms[map]+' · Wave '+(s.wave+(s.phase==='build'?1:0))+'</small></span>','blue campaignBtn'):btn('train',img(figure(1,1))+'<span>Learn to play<small>Train with Frost</small></span>','blue campaignBtn');
  show('Blockguard TD',intro+'<div class="homeBody">'+user+'<div class="homeMain">'+story+cont+'</div><div class="homeTiles">'+
    tile('team',img(figure(3,2)),'Team Play','2–4 players')+
@@ -68,21 +69,23 @@ function requirePlayer(callback){
 }
 function startStory(){
  requirePlayer(()=>{
-  if(player.intro)return worldMap();
-  player.intro=true;save();scheduleCloud();
-  Cinema.play('intro',0,()=>worldMap())
+  const t=frontier();
+  if(t&&journeyWaves(t)===0&&!player['intro'+t]){viewTrial=t-1;return journeysMenu()}
+  openJourney(t)
  })
 }
 function enterGame(){atHome=false;closePanel()}
-function storyPlay(i,restart=false){
- if(!storyOpen(i))return worldMap(i);
- const run=player.runs[slot(i,0,0)];
+function storyPlay(i,restart=false,t=viewTrial){
+ if(vaultFor()?.conflict)return saveCard();
+ if(!storyOpen(i,t))return journeysMenu();
+ viewTrial=t;
+ const run=player.runs[storySlot(i,t)];
  if(!restart&&run?.phase==='won'){
-  show('Kingdom saved','<h3>'+realms[i]+'</h3><p>Keep going from wave 41, or start this kingdom again. You keep your awards and crystals.</p><div class="flex">'+btn('resumeEnd'+i,'Endless','green')+btn('revisit'+i,'Replay')+btn('story','Map')+'</div>');return
+  show(journeys[t]+' · Cleared','<h3>'+realms[i]+'</h3><p>Keep going from wave 41, or start this kingdom again. You keep your awards and mastery.</p><div class="flex">'+btn('resumeEnd'+i,'Endless','green')+btn('revisit'+i,'Replay')+btn('returnMap','Map')+'</div>');return
  }
  const fresh=restart||!run||run.phase==='lost'||(!run.wave&&!run.towers.length);
- save();mode='story';enterGame();load(i,0,fresh,0);scheduleCloud();
- if(fresh)Cinema.play('arrival',i,()=>toast(Cinema.names[i]+' awaits on wave 40'))
+ save();mode='story';enterGame();load(i,0,fresh,0,t);scheduleCloud();
+ if(fresh)Cinema.play('arrival',i,()=>toast(t===3?TD.modifier(s,1):Cinema.names[i]+' awaits on wave 40'),t)
 }
 function beginPractice(type,i){
  if(!transient())save();
@@ -103,12 +106,12 @@ function weekly(){
 function survival(){
  const eligible=Object.keys(player.runs).filter(k=>k!=='weekly'&&bestWave(k)>=40&&player.runs[k].phase!=='lost'&&player.runs[k].wave>=40);
  show('Endless','<p>Beat wave 40 to unlock endless waves with the same team. Each wave gets tougher. How long can you hold out?</p>'+
- eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+chapters[r.chapter||0]+' · '+modes[r.difficulty]+' · '+r.wave,'blue survivalBtn')}).join('')+
+ eligible.map(key=>{let r=player.runs[key];return btn('long'+key,realms[r.map||0]+' · '+(r.trial?journeys[r.trial]:chapters[r.chapter||0]+' · '+modes[r.difficulty])+' · '+r.wave,'blue survivalBtn')}).join('')+
  '<div class="flex">'+btn('home','Home')+btn('free','Free Play','green')+'</div>')
 }
 function playLong(key){
  const r=player.runs[key];if(!r)return;
- save();mode=r.map===8?'story':'free';enterGame();load(r.map||0,r.difficulty,false,r.chapter||0);
+ save();mode=r.map===8||r.trial?'story':'free';enterGame();load(r.map||0,r.difficulty,false,r.chapter||0,r.trial||0);
  if(s.phase==='won')go()
 }
 function weeklyScore(){
@@ -122,12 +125,13 @@ function shareProfile(){
  syncBoard(Object.values(player.bests)[0]||{name:db.active,map:0,difficulty:0,score:0,kills:0,wave:0})
 }
 function finalPanel(){
- const won=s.phase==='won',week=mode==='weekly',story=mode==='story',fun=mode==='sandbox';
+ if(mode==='story')return journeyResult();
+ const won=s.phase==='won',week=mode==='weekly',fun=mode==='sandbox';
  const title=week?'Weekly challenge':fun?'Sandbox':realms[map];
- const label=won?(story?(map===8?'Shadow King defeated!':Cinema.crystals[map]+' Crystal won!'):week?'Challenge complete!':fun?'Wave 40 clear!':progress().cleared===96?'All 96 cleared!':'Castle defended!'):'The castle fell';
- const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn(story?'story':'nextMap',story?'World map':'Next challenge','green')+btn('endless','Play endless')+btn('kingdom','Awards'):btn('again','Try again','green')+btn(story?'story':'free',story?'World map':'Free Play');
+ const label=won?(week?'Challenge complete!':fun?'Wave 40 clear!':progress().cleared===96?'All 96 cleared!':'Castle defended!'):'The castle fell';
+ const buttons=fun?btn('sandbox','Choose wave','green'):week?btn('retryWeek','Try again','green')+btn('board','Scores'):won?btn('nextMap','Next challenge','green')+btn('endless','Play endless')+btn('kingdom','Awards'):btn('again','Try again','green')+btn('free','Free Play');
  show(label,'<h3>'+title+'</h3><div class="block row"><span>'+result().wave+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
- (fun||week?'':milestoneStrip())+'<p>'+(fun?'Your real adventure is unchanged.':week?'Your best score this week is '+size(player.challenge?.score||0)+'.':won&&story?(map===8?'You saved the Eight Kingdoms! Earn all 288 stars in Free Play.':crystalCount()+' of 8 crystals recovered. Visit the world map to see what opened.') :won?'Three stars earned. Take your team into endless waves!':'Try Frost near a bend and upgrade Ember to hit a crowd.')+'</p><div class="flex">'+buttons+btn('home','Home','blue')+'</div>')
+ (fun||week?'':milestoneStrip())+'<p>'+(fun?'Your real adventure is unchanged.':week?'Your best score this week is '+size(player.challenge?.score||0)+'.':won?'Three stars earned. Take your team into endless waves!':'Try Frost near a bend and upgrade Ember to hit a crowd.')+'</p><div class="flex">'+buttons+btn('home','Home','blue')+'</div>')
 }
 function runWeek(retry){
  save();mode='weekly';enterGame();
@@ -135,13 +139,19 @@ function runWeek(retry){
  s.week=currentWeek();save();scheduleCloud()
 }
 function newAction(a){
- if(/^resumeEnd[0-8]$/.test(a)){playLong(slot(+a.at(-1),0,0));return true}
+ if(/^journey[0-3]$/.test(a)){requirePlayer(()=>openJourney(+a.at(-1)));return true}
+ if(/^resumeEnd[0-8]$/.test(a)){playLong(storySlot(+a.at(-1),viewTrial));return true}
  if(/^revisit[0-8]$/.test(a)){storyPlay(+a.at(-1),true);return true}
  if(a.startsWith('long')){playLong(a.slice(4));return true}
  switch(a){
  case 'home':home();break;
  case 'intro':Cinema.play('intro',0,home);break;
  case 'story':startStory();break;
+ case 'journeys':journeysMenu();break;
+ case 'restartBattle':storyPlay(map,true,trial);break;
+ case 'returnMap':worldMap(undefined,viewTrial);break;
+ case 'watchStory':Cinema.play('intro',0,journeysMenu,viewTrial);break;
+ case 'currentMap':worldMap(undefined,trial);break;
  case 'continue':requirePlayer(()=>{enterGame();if(s.phase==='won'||s.phase==='lost')finalPanel()});break;
  case 'train':startTraining();break;
  case 'weekly':requirePlayer(weekly);break;

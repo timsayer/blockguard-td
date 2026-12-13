@@ -205,3 +205,19 @@ test('saved campaign, private seats, shared credit and group-only team rankings'
  await also.next();
  returned.send('go');await also.state(r=>!r.paused);
 });
+
+test('solo campaign totals are scoped, monotone and private to the group',async()=>{
+ const group=newKey()+newKey(),id=newKey()+newKey(),proof=newKey()+newKey();
+ const card={id,proof,campaign:1080,nightmare:12,levels:[100,75,55,40,3,20]};
+ const post=body=>fetch('http://127.0.0.1:8787/campaign',{method:'POST',headers:{Origin:local},body:JSON.stringify(body)});
+ assert.equal((await post({group,card:{...card,campaign:700}})).status,400);
+ assert.equal((await post({group,card:{...card,levels:[101,0,0,0,0,0]}})).status,400);
+ const rows=await (await post({group,card})).json();
+ assert.equal(rows[0].campaign,1080);
+ assert.equal(rows[0].levels[0],100);
+ assert(!JSON.stringify(rows).includes(proof));
+ assert.deepEqual(await (await post({group:newKey()+newKey()})).json(),[]);
+ assert.equal((await post({group,card:{...card,proof:newKey()+newKey()}})).status,403);
+ assert.deepEqual(await (await post({group,card:{...card,campaign:9,nightmare:0}})).json(),rows);
+ assert.deepEqual(await (await post({group})).json(),rows);
+});

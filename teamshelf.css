@@ -36,3 +36,15 @@
  .teamEntry .text{padding:.25em}
  .clubResult summary{gap:.34em}
 }
+.teamTale{padding:.75em 1em;margin:.6em 0;border-radius:12px;background:linear-gradient(115deg,#105667,#153d66);border-left:5px solid #64e1d0;color:#f0fff9}
+.teamTale b,.teamHeroes b{font:1.08em var(--type)}
+.teamTale small,.teamHeroes small{display:block;font: .85em/1.24 Nunito,sans-serif;margin-top:.25em}
+.teamTale.tale1{background:linear-gradient(115deg,#422781,#253667);border-color:#ce9ffd}
+.teamTale.tale2{background:linear-gradient(115deg,#783a22,#3e2648);border-color:#ffcf5c}
+.teamTale.tale3{background:linear-gradient(115deg,#611736,#241b42);border-color:#ff5e93}
+.teamHeroes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.42em;margin:.6em 0 1em}
+.teamHeroes>div{text-align:center;background:#192f52;padding:.6em;border-radius:12px;color:#d6edff}
+.teamHeroes img{width:4.5em;max-width:90%;display:block;margin:auto}
+.teamHeroes b{color:#ffdf79}
+.teamHeroes .bar{height:.4em;background:#385387;margin-top:.4em}
+@media(max-width:540px){.teamHeroes{grid-template-columns:repeat(2,minmax(0,1fr));font-size:.9em}}

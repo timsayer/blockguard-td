@@ -72,6 +72,11 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
     c.screenshot(path='/tmp/saved-list.png')
     tap(c,'clubInfo0')
     assert c.locator('.earned').count()>=2
+    assert c.locator('.teamHeroes>div').count()==6
+    assert 'Adventure' in c.inner_text('.teamRibbon')
+    tap(c,'clubStory0')
+    c.locator('#bg-cinema .cine-skip').tap()
+    wait(c,'!globalThis.inCinema')
     tap(c,'clubList','clubBoard')
     c.locator('details.mine').wait_for()
     c.locator('details.mine summary').tap()
@@ -89,6 +94,12 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
     tap(c,'menu','tmQuit','tmLeave','clubBoard')
     c.locator('details.mine').wait_for()
     assert '1 / 360 waves' in c.locator('details.mine').inner_text()
+    c.locator('details.mine summary').tap()
+    assert '1 / 1,080' in c.locator('details.mine').inner_text()
+    tap(c,'clubList')
+    wait(c,'document.querySelector("#teamList").innerText.includes("Emerald Bay")')
+    tap(c,'clubInfo0')
+    assert c.locator('.teamHeroes>div').first.locator('small').first.inner_text().split()[0] != '0'
     assert c.evaluate('mode!=="team"&&player.waves===0&&s.wave===0')
     assert not errors,errors
     print('Two devices saved and exited mid-wave. Restored on a third via encrypted profile, rejoined, completed the wave and checked the group board.')
