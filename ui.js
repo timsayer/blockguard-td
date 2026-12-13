@@ -255,6 +255,7 @@ function go(){
  if(TD.start(s)){paused=false;clearSelection();shop();sound(290,.2);if(s.bossRush)toast((s.elite?'Elite · ':'')+'T'+TD.rushTier(s.wave)+' · Fight '+s.wave/5+' of 8');else if(s.wave%5===0)toast(s.wave===40&&chapter===0?Cinema.names[map]+' incoming!':s.queue.includes('titan')?'Titan incoming!':'Boss wave!');save();if(!transient())scheduleCloud(800)}
 }
 function act(a){
+ if(UserName.locked())return;
  if(Team.handle(a))return;
  if(shortGame()&&a==='home'&&!['lost','won'].includes(s.phase))return Shorts.pause();
  if(globalThis.inCinema)return;
@@ -334,6 +335,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='b')act('nova')
 });
 function onLink(){
+ if(UserName.locked())return;
  if(Team.link()||Team.active())return;
  if(Scores.preview().length)preview(location.hash);
  else if(Scores.live&&location.hash.startsWith('#room=')&&Scores.room())invitePrompt()

@@ -262,4 +262,4 @@ function loop(now){
  if(!globalThis.inCinema&&!dlg.open)draw(now);requestAnimationFrame(loop)
 }
 if(!db.active&&db.guest)player=db.guest;
-resumeProfile();draw(performance.now());home();onLink();checkCloud();requestAnimationFrame(loop);
+resumeProfile();draw(performance.now());home();if(db.rename)UserName.resume();else{onLink();checkCloud()}requestAnimationFrame(loop);

@@ -154,7 +154,7 @@ async function syncJourneys(profiles,card){
  const hash=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode('Blockguard journey v1|'+room+'|'+text))),b=>b.toString(16).padStart(2,'0')).join('');
  const group=await hash('group');
- const ids=await Promise.all(profiles.map(p=>hash('name|'+p.name.toLowerCase())));
+ const ids=await Promise.all(profiles.map(p=>/^[0-9a-f]{64}$/.test(p.journeyId)?p.journeyId:hash('name|'+p.name.toLowerCase())));
  const input={group};
  if(card&&db.active===card.name&&room===Scores.room()){
   const i=profiles.findIndex(p=>p.name.toLowerCase()===card.name.toLowerCase());

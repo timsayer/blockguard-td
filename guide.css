@@ -1,0 +1,78 @@
+#dialog.hub .school .library{grid-column:auto;font-size:1.27em;min-height:4.25em}
+#dialog.gameGuide{width:min(96vw,820px);background:linear-gradient(145deg,#355591,#152b50)}
+.gameGuide #panel{padding:.9em 1.1em}
+.gameGuide .modalhead{margin-bottom:.55em}
+.ggChoices{display:flex;gap:.25em;background:#102446;padding:.29em;border-radius:.85em}
+.ggChoices button{flex:1;min-width:0;color:#cae0ff;font-size:1.03em;min-height:2.35em;padding:.22em;line-height:1.12}
+.ggChoices button[aria-pressed=true]{background:linear-gradient(#579fe8,#275ecd);box-shadow:inset 0 .14em #87dcff,0 .14em #011c50;color:white}
+.ggBody>.ggChoices{margin:.65em 0}
+.ggBody>.ggChoices button[aria-pressed=true]{background:linear-gradient(#288b99,#165a79);box-shadow:inset 0 .12em #63dbe4,0 .12em #082040}
+.ggBanner,.ggNext,.ggBlock,.ggCups article,.ggHeroes article,.gameGuide details{background:#102647;border:1px solid #466799;border-radius:.8em}
+.ggBanner,.ggHeroes article,.ggNext,.ggTitle{display:flex;align-items:center;gap:.6em}
+.ggBanner{margin:.65em 0;padding:.6em .95em .65em .4em;background:radial-gradient(ellipse at top left,#305ea2,transparent 65%),#122847}
+.ggBanner img{width:4.5em;object-fit:contain;height:4.5em;filter:drop-shadow(0 3px 2px #101b38)}
+.ggBanner>div,.ggNext>div{flex:1;min-width:0}
+.ggTitle,.ggNext{justify-content:space-between}
+.ggTitle strong{color:#b7ff6b;font:1.5em var(--type);white-space:nowrap}
+.ggBody .bar{height:.6em;background:#071a33;box-shadow:0 1px #4c648e}
+.ggBody .bar i{background:linear-gradient(#c2ff78,#68c02e)}
+.ggBody small,.ggCups span{display:block;color:#cfdeff;line-height:1.2;font-size:.88em;margin-top:.34em}
+.ggNext{background:linear-gradient(120deg,#154658,#124365);border-color:#409097;padding:.55em .7em}
+.ggNext small{color:#80eed8;font-weight:900;margin:0 0 .2em}
+.ggBody b,.ggCups b{font:1em/1.14 var(--type)}
+.ggBody p{margin:.65em 0;font-size:.95em;line-height:1.32}
+.ggBody>button,.ggBlock>button{width:100%;margin:.75em auto .15em}
+.ggBody button.green,.ggBlock button,.ggFoot button{font-size:1.04em;padding:.65em}
+.ggCups,.ggHeroes{display:grid;grid-template-columns:repeat(3,1fr);gap:.4em}
+.ggCups:has(article:nth-child(4)){grid-template-columns:repeat(4,1fr)}
+.ggCups article{padding:.62em;color:#fbb47d}
+.ggCups article:nth-child(2){color:#daedff}.ggCups article:nth-child(3){color:#ffdd65}.ggCups article:nth-child(4){color:#ffa2f2}
+.ggGrid{margin-top:.45em;table-layout:fixed}
+.ggGrid :is(td,th){text-align:center;padding:.32em .12em;line-height:1.1}
+.ggGrid th:first-child{width:36%;text-align:left}
+.ggGrid th div{display:flex;align-items:center;gap:.55em;color:#fff}
+.ggGrid th img{width:3.7em;border-radius:.42em;box-shadow:0 2px #152443}
+.ggGrid tr:nth-child(even){background:#09193a30}
+.ggGrid th{font-weight:850;color:#cfe5ff}
+.ggLock{color:#bed6fa}.ggDone{display:inline!important;color:#acff75!important;font-weight:900}
+.ggStars{color:#ffdb56;letter-spacing:.07em;font-size:1.1em}.ggStars i{color:#7890bc}
+.ggTip{line-height:1.25;font-size:.95em;color:#ddedff}.ggTip b{color:#ffe081}
+.ggHeroes article{padding:.5em .35em;gap:.25em}.ggHeroes img{width:3.5em}
+.ggHeroes small{font-size:.82em}
+.ggBlock,.gameGuide details{padding:.75em .9em;margin-top:.62em;overflow-wrap:anywhere}
+.gameGuide summary{cursor:pointer;font:1.05em var(--type);color:#ffde79}
+.ggAward{padding:.6em .08em;border-bottom:1px solid #3f5c89}
+.ggFoot{margin-top:.65em}.ggFoot .blue{min-width:6em}
+#changeUser #userNote{color:#ffdc80}
+@media(max-width:660px){
+ #dialog.hub .school .library{font-size:1.2em;min-height:3.75em}
+ .gameGuide #panel{padding:.68em}
+ .ggChoices button{font-size:.91em;min-height:2.8em;padding:.1em}
+ .ggChoices button:nth-child(2){flex:1.42}
+ .ggTitle strong{font-size:1.25em}
+ .ggBanner img{width:3.8em;height:3.8em}
+ .ggGrid{font-size:.88em}
+ .ggGrid th:first-child{width:32%}
+ .ggGrid th div{gap:.35em}
+ .ggGrid th img{width:2.75em}
+ .ggCups:has(article:nth-child(4)){grid-template-columns:repeat(2,1fr)}
+ .ggCups article{padding:.45em}.ggCups span{font-size:.82em}
+ .ggHeroes{grid-template-columns:repeat(2,1fr)}
+ .ggHeroes img{width:2.5em}.ggHeroes b{font-size:.9em}
+ .ggNext .green{font-size:.96em}
+ .ggGrid:has(th:nth-child(5)) thead th{font-size:.87em}
+}
+@media(max-width:480px){
+ .ggGrid th div{min-height:2.15em}.ggGrid th img{display:none}
+ .ggGrid thead th{font-size:.92em}
+ .ggGrid th:first-child{width:29%}
+ .ggGrid:has(th:nth-child(5)) thead th{font-size:.82em}
+}
+@media(max-width:365px){
+ .ggGrid,.ggChoices,.ggCups{font-size:.8em}
+ .ggGrid:has(th:nth-child(5)) thead th{font-size:.77em}
+ .ggHeroes{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #dialog.hub .school .library{min-height:3.08em;font-size:1.05em}
+}

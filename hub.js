@@ -22,7 +22,7 @@ const Hub=(()=>{
    '<div class="homeMain">'+lead+campaign+'</div><div class="homeTiles">'+
     tile('challenges',rival(4)+art(figure('titan')),'More Ways to Play','Battles, bosses & challenges','sunset')+
     tile('team',hero(3)+hero(0),'Team Play','2–4 players','violet')+
-    tile('trainingHub',hero(1,'d'),'Training Ground','Lessons & sandbox','lagoon')+
+    tile('trainingHub',hero(1,'d'),'Training Ground','Lessons, guide & sandbox','lagoon')+
     tile('kingdom',art(figure(p.avatar,2,'c',5,p.levels[p.avatar])),'My Kingdom','Heroes & awards','pine')+
    '</div><div class="homeFoot">'+foot('groupHelp',icon('star'),Scores.room()?'Friends group':'Friends')+foot('board',icon('cup'),'Leaderboard')+foot('settings',settingsIcon,'Settings')+'</div></div>','mainMenu');
   coverArt($('cover'));refreshSaveStatus()
@@ -43,12 +43,14 @@ const Hub=(()=>{
  function training(){
   show('Training Ground','<div class="portals school">'+
    tile('train',hero(1)+hero(0),'Learn to play','Follow Frost through two waves','library')+
+   tile('guide',art(Cinema.gem(5))+icon('cup'),'Game guide','Your road to 100%','sunset')+
    tile('sandbox',hero(2),'Sandbox','Any map · Unlimited gold','pine')+
    tile('fieldGuide',rival(3)+art(figure('ward')),'Field guide','Meet the heroes and enemies','violet')+
    '</div><p class="small hubNote">Try an idea here. Training keeps your scores and saved games safe.</p><div class="row">'+btn('home','‹ Home')+btn('how','How to play','text')+'</div>','wide hub')
  }
  function settings(){
   show('Settings','<div class="settingsGrid">'+btn('audio',icon(db.sound?'sound':'mute')+' Sound · '+(db.sound?'On':'Off'))+
+   (db.active?btn('renameUser','Change username')+btn('pickAvatar','Profile picture'):'')+
    btn('player',db.active?'Switch player':'New player')+(db.active?btn('saves','Save & restore'):'')+btn('restore','Restore game')+
    btn('how','How to play')+btn('theatre','Story theatre')+'</div><div class="flex">'+btn('home','‹ Home','green')+'</div>','settings')
  }
@@ -57,6 +59,7 @@ const Hub=(()=>{
   show('Story theatre','<p>Watch your adventures again. Each new story opens as you play.</p><div class="theatre">'+choices+'</div><div class="flex">'+btn('settings','‹ Settings')+btn('home','Home','green')+'</div>')
  }
  function handle(a){
+  if(/^guideMaps[0-3]$/.test(a)){requirePlayer(()=>maps(map%8,level,+a.at(-1)));return true}
   if(/^watch(Book|End)[0-3]$/.test(a)){
    const t=+a.at(-1),ending=a.startsWith('watchEnd');
    if(journeyOpen(t)&&(!ending||journeyWaves(t)===360))Cinema.play(ending?'ending':'intro',ending?8:0,theatre,t);
@@ -65,6 +68,9 @@ const Hub=(()=>{
   switch(a){
    case 'playJourney':requirePlayer(()=>player.intro&&mode==='story'&&storyOpen(map,trial)?storyPlay(map,false,trial):startStory());break;
    case 'challenges':challenges();break;
+   case 'guide':GameGuide.open();break;
+   case 'pickAvatar':collection();break;
+   case 'renameUser':UserName.open();break;
    case 'settings':settings();break;
    case 'theatre':theatre();break;
    case 'trainingHub':training();break;

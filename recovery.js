@@ -50,12 +50,12 @@ const Vault=(()=>{
   }));
   return Object.assign(run,{wave,phase,coins,lives,score,kills,cooldown,serial,week,towers,xp,credited,counted,time})
  }
- function packageSave(name,p){
+ function packageSave(name,p,group=Scores.identity(name)){
    const runs=Object.fromEntries(Object.entries(p.runs).map(([key,r])=>[key,packRun(r)]));
-   return JSON.stringify({version:1,name,when:Date.now(),group:Scores.identity(name),player:{...p,runs}},(k,v)=>['path','lengths','effects'].includes(k)?undefined:v)
+   return JSON.stringify({version:1,name,when:Date.now(),group,player:{...p,runs}},(k,v)=>['path','lengths','effects'].includes(k)?undefined:v)
  }
- async function seal(name,p,code){
-   const raw=packageSave(name,p),{key,cipher}=await keys(name,code);
+ async function seal(name,p,code,group){
+   const raw=packageSave(name,p,group),{key,cipher}=await keys(name,code);
    const zipped=await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
    if(zipped.byteLength>18872)throw Error('Large save. Download a backup to carry it to another device.');
    const iv=bytes(12),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},cipher,zipped);
@@ -100,7 +100,7 @@ function refreshSaveStatus(){
 }
 function scheduleCloud(delay=1100,profileOnly=false){
  const v=vaultFor();
- if(!v||!db.active||v.conflict||(transient()&&!profileOnly))return;
+ if(db.rename||!v||!db.active||v.conflict||(transient()&&!profileOnly))return;
  const state=stateOf(v),name=db.active,p=player;
  v.dirty=true;
  if(state.busy){state.queued=true;return}
@@ -110,7 +110,7 @@ function scheduleCloud(delay=1100,profileOnly=false){
  state.timer=setTimeout(()=>pushCloud(v,p,name),delay)
 }
 async function pushCloud(v=vaultFor(),p=player,name=db.active){
- if(!v||v.conflict)return;
+ if(db.rename||!v||v.conflict)return;
  const state=stateOf(v);
  if(state.busy){state.queued=true;return}
  clearTimeout(state.timer);state.busy=true;state.msg='Saving to cloud…';refreshSaveStatus();
@@ -138,17 +138,23 @@ async function pushCloud(v=vaultFor(),p=player,name=db.active){
 }
 async function checkCloud(){
  const v=vaultFor(),name=db.active;
- if(!v||stateOf(v).busy||v.conflict)return;
+ if(db.rename||!v||stateOf(v).busy||v.conflict)return;
  if(!v.rev){if(v.dirty)scheduleCloud();return}
  const state=stateOf(v),checkedRev=v.rev;state.msg='Checking cloud…';refreshSaveStatus();
  try{
    const {key}=await Vault.keys(name,v.code);
    const {rev}=await Vault.post({key,action:'read'});
-   if(v!==vaultFor()||state.busy||checkedRev!==v.rev)return;
+   if(db.rename||v!==vaultFor()||state.busy||checkedRev!==v.rev)return;
    if(rev===v.pending){v.rev=rev;v.pending=''}
    if(rev!==v.rev){v.conflict=true;state.msg='Newer cloud save · Load it first';persist()}
    else if(v.dirty)scheduleCloud();else state.msg='Cloud saved'
- }catch{state.msg='Offline · Check your save before switching'}
+ }catch(e){
+   if(db.rename||v!==vaultFor()||state.busy||v.rev!==checkedRev)return;
+   if(e.message.startsWith('No save')){
+     state.msg='Save moved or missing · Restore with your latest username';
+     v.conflict=true;persist()
+   }else state.msg='Offline · Check your save before switching'
+ }
  refreshSaveStatus()
 }
 addEventListener('online',()=>{if(vaultFor()?.dirty)scheduleCloud(50)});
@@ -186,9 +192,10 @@ async function restoreInput(name,code,file){
  try{
   const bundle=file?await openBackup(name,code,file):await Vault.read(name,code);
   if(!message.isConnected||!dlg.open)return;
-  const found=Object.keys(db.players).find(k=>k.toLowerCase()==='@'+name.toLowerCase());
+  const profiles=Object.keys(db.players);
+  const found=profiles.find(k=>k.toLowerCase()==='@'+name.toLowerCase())||(!file&&profiles.find(k=>db.vaults?.[k]?.code===code));
   const p=bundle.player;
-  show('Adventure found','<h3>'+bundle.name+'</h3><p>'+size(p.waves)+' waves cleared · '+size(p.kills)+' defeated</p><p>'+(p.mode==='story'?(journeys[p.trial||0]||'Adventure')+' · ':'')+realms[p.map]+' · '+new Date(bundle.when).toLocaleString('en-GB')+'</p><p>'+(found?'Loading this game replaces this nickname’s save here. A copy of your last local game will be kept on this device. ':'')+(bundle.group?'This also restores access to your friends group.':'')+'</p><div class="flex">'+btn('home','Cancel')+'<button id="acceptRestore" class="green">Load this save</button></div>');
+  show('Adventure found','<h3>'+bundle.name+'</h3><p>'+size(p.waves)+' waves cleared · '+size(p.kills)+' defeated</p><p>'+(p.mode==='story'?(journeys[p.trial||0]||'Adventure')+' · ':'')+realms[p.map]+' · '+new Date(bundle.when).toLocaleString('en-GB')+'</p><p>'+(found?'Loading this game replaces the local save for <b>'+found.slice(1)+'</b>. A copy of your last local game will be kept on this device. ':'')+(bundle.group?'This also restores access to your friends group.':'')+'</p><div class="flex">'+btn('home','Cancel')+'<button id="acceptRestore" class="green">Load this save</button></div>');
   $('acceptRestore').onclick=()=>{
    if(transient())resetPractice();
    save();
@@ -201,7 +208,8 @@ async function restoreInput(name,code,file){
    }
    db.active=bundle.name;player=db.players['@'+db.active]=p;
    db.vaults['@'+db.active]=bundle.v;
-   Scores.recover(db.active,bundle.group);
+   if(found&&!file&&db.previous.v?.code===code)Scores.renamed(found.slice(1),db.active,bundle.group);
+   else Scores.recover(db.active,bundle.group);
    Object.values(p.bests).forEach(r=>Scores.record(r));
    resumeProfile();home();if(file)checkCloud()
   }

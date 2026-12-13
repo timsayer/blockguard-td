@@ -12,6 +12,12 @@ Lead six original voxel heroes through eight kingdoms, recover their crystals an
 4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
 5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse character profiles under **Training Ground → Field guide**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
+## Game guide and profile
+
+Open **Training Ground → Game guide** for a personal checklist. Story shows the next wave to aim for and all 27 battles required for 100%. Challenges shows which of the 96 Map Challenges you have won and which stars you still need. Battles, Heroes and Teams track optional goals separately. Your story percentage stays the same when you replay a finished map.
+
+Choose **Settings → Change username** on the device with the latest save. Close other copies of the game first. Your heroes, saved teams, scores and current friends group stay with you. Keep your private code. On another device use **Restore game** with your new username and the same code. Older downloaded backups still use the name from when they were made. Your separate team nicknames stay the same. To choose a picture, open **Settings → Profile picture**, pick a hero and tap **Set as avatar**.
+
 ## Play your way
 
 - **Story Mode** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Stories** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
@@ -46,7 +52,7 @@ Story Mode and Map Challenges save separately. Both train the same solo heroes a
 ### Practice and collection
 
 - **Training Ground** includes the two-wave lesson, field guide and **Sandbox**. Practise any wave from 1 to 100 on any map with unlimited gold. Training and sandbox battles are temporary and never contribute to ranks, achievements or scores.
-- **My Kingdom** shows armour, equipment, 17 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
+- **My Kingdom** shows armour, equipment, 16 achievements and six heroes. Each hero rank up to 100 gives 1% damage in new games. Each weapon earns ranks after 10, 35, 80, 150 and 250 waves and gives 2% extra damage per rank. Duplicates count once per wave. Pick a favourite hero for your avatar.
 
 ## Moving to a new device
 
@@ -69,7 +75,7 @@ See the [service notes](server/README.md) for limits and deployment.
 1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. Use their suggested name or type a made-up team name of up to 18 letters, numbers and spaces. If you belong to a friends group you can include the team on its leaderboard.
 2. Send the six-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
 3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. After each fortress victory the host can open the next story. Each saved team has its own hero XP, weapon mastery and 13 shared awards. A new kingdom starts with a fresh army and gold. Older saves keep current battle XP and receive five XP per hero per wave on earlier completed maps because those maps did not record individual XP.
-4. Tap your player number at the top to open the team menu. **Change my nickname** changes what this team calls you. Keep using your original profile name for solo scores and recovery. **Switch player** opens another profile. The host can use **Rename team** to change the shared name on the team and any linked friends board. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
+4. Tap your player number at the top to open the team menu. **Change my nickname** changes what this team calls you. Keep using your current profile name for solo scores and recovery. **Switch player** opens another profile. The host can use **Rename team** to change the shared name on the team and any linked friends board. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
 5. For a new tablet or browser, use **Cloud save** and check for **Cloud saved** after joining. Restore your own profile with your nickname and private recovery code. A device-only player needs to enable backup before clearing browser data. The public team code cannot reclaim an occupied seat.
 6. Open **Leaderboard → Team leaderboard**. Only teams linked to your friends group appear. They are ordered by furthest wave reached across the full 1,080-wave campaign and then by awards. Repeat wins add no duplicate points. Tap any team for details. The top 100 teams show only a team name, team size, progress and awards.
 

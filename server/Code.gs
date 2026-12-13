@@ -31,6 +31,7 @@ function doPost(e) {
     if (!e || !e.postData || typeof e.postData.contents !== 'string' ||
         e.postData.contents.length > 26500) return send_({error: 'invalid'});
     const req = JSON.parse(e.postData.contents);
+    if (req && req.action==='rename') return rename_(req);
     if (req && req.vault === 1) return vault_(req);
     if (e.postData.contents.length > 1500 || !req || !token_(req.room)) return send_({error: 'invalid'});
     const r = req.row;
@@ -48,7 +49,9 @@ function doPost(e) {
       const result = {rows: rows_(expanded)};
       if (req.version === 3) result.heroes = players.map(function(p,i){
         const value = db.getProperty(id + '.h' + i);
-        return value ? profile_(JSON.parse(value),p.n) : null;
+        const card=value?profile_(JSON.parse(value),p.n):null;
+        if(card&&p.j)card.journeyId=p.j;
+        return card;
       }).filter(Boolean);
       return send_(result);
     }
@@ -66,8 +69,13 @@ function doPost(e) {
     const owner = digest_(req.room + ':' + nick + ':' + req.secret);
     let player = players.find(function(p) { return p.n.toLowerCase() === nick; });
     if (!player) {
+      if(ownsOther_(players,req.room,req.secret))return send_({error:'moved'});
       if (players.length >= 20) return send_({error: 'full'});
       player = {n: r.name, h: owner, r: []};
+      if(players.some(function(x){return x.j;})){
+        const legacy=journeyId_(req.room,nick);
+        if(players.some(function(x){return x.j===legacy;}))player.j=journeyId_(req.room,'new|'+owner);
+      }
       players.push(player);
     } else if (player.h !== owner) return send_({error: 'taken'});
 
@@ -131,6 +139,7 @@ function vault_(q) {
   try {
     const db=PropertiesService.getScriptProperties();
     const head=JSON.parse(db.getProperty(key)||'null');
+    if(head&&head.moved)return send_({error:'conflict'});
     if(q.action==='read'){
       if(!head)return send_({error:'missing'});
       let data='';
@@ -154,4 +163,79 @@ function vault_(q) {
     return send_({rev:q.rev});
   } catch(e){return send_({error:'storage'});}
   finally {lock.releaseLock();}
+}
+
+// Keep a player's original opaque journey ID when their public name changes.
+// Old rows use the same hash as friends.js. Reusing a name gets a separate ID.
+function journeyId_(room,nick) {
+  const bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    'Blockguard journey v1|'+room+'|name|'+nick,Utilities.Charset.UTF_8);
+  return Array.from(bytes,function(b){return ('0'+(b&255).toString(16)).slice(-2);}).join('');
+}
+function ownsOther_(players,room,secret) {
+  return players.some(function(p){return p.h===digest_(room+':'+p.n.toLowerCase()+':'+secret);});
+}
+
+// One operation for the active friends board and the optional cloud save.
+// Verify ownership and conflicts under the same lock as normal writes.
+// A lost response can be retried with the exact same operation ID.
+function rename_(q) {
+  const valid=function(n){return typeof n==='string'&&/^[A-Za-z0-9]{1,10}$/.test(n);};
+  const addr=function(k){return typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);};
+  const bad=function(error){return send_({error:error});};
+  const cloud=q.from!==undefined,group=q.room!==undefined;
+  if(!valid(q.before)||!valid(q.after)||!token_(q.rev)||q.before===q.after||(!cloud&&!group)||
+     (group&&(!token_(q.room)||!token_(q.secret)))||
+     (cloud&&(!addr(q.from)||!addr(q.to)||!token_(q.base)||typeof q.data!=='string'||
+       q.data.length<60||q.data.length>25200||!/^[A-Za-z0-9+/]+={0,2}$/.test(q.data))))return bad('invalid');
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(5000))return bad('busy');
+  try {
+    const db=PropertiesService.getScriptProperties(),changes={};
+    const ok=function(){return send_({renamed:true,rev:q.rev});};
+    const old=q.before.toLowerCase(),next=q.after.toLowerCase();
+    let src,dst,head,count;
+    if(cloud){
+      src='save.'+digest_(q.from);dst='save.'+digest_(q.to);
+      const dest=JSON.parse(db.getProperty(dst)||'null');
+      if(dest&&dest.rev===q.rev&&dest.hash===digest_(q.data))return ok();
+      head=JSON.parse(db.getProperty(src)||'null');
+      if(!head||head.rev!==q.base)return bad('conflict');
+      if(src!==dst&&dest)return bad('taken');
+      if((src===dst)!==(old===next))return bad('invalid');
+    }
+    if(group){
+      const id='room.'+digest_(q.room);
+      const players=JSON.parse(db.getProperty(id)||'[]');
+      const owner=function(name){return digest_(q.room+':'+name+':'+q.secret);};
+      const p=players.find(function(x){return x.n.toLowerCase()===old;});
+      const other=players.find(function(x){return x.n.toLowerCase()===next;});
+      if(other&&other.h===owner(next)&&other.move===q.rev&&!cloud)return ok();
+      if(other&&other!==p)return bad('taken');
+      if(p&&p.h!==owner(old)||!p&&ownsOther_(players,q.room,q.secret))return bad('owner');
+      if(p){
+        p.j=p.j||journeyId_(q.room,old);
+        p.n=q.after;p.h=owner(next);p.move=q.rev;
+        changes[id]=JSON.stringify(players);
+        if(changes[id].length>8800)return bad('full');
+      }
+    }
+    if(cloud){
+      count=Math.ceil(q.data.length/8400);
+      for(let i=0;i<count;i++)changes[dst+'.'+i]=q.data.slice(i*8400,(i+1)*8400);
+      changes[dst]=JSON.stringify({rev:q.rev,hash:digest_(q.data),count:count});
+      // Invalidate the old address together with publication of the new head.
+      if(src!==dst)changes[src]=JSON.stringify({moved:true});
+    }
+    if(Object.keys(changes).length)db.setProperties(changes,false);
+    if(cloud){
+      // Only remove obsolete chunks after the encrypted replacement is stored.
+      try{
+        for(let i=src===dst?count:0;i<head.count;i++)db.deleteProperty(src+'.'+i);
+        if(src!==dst)db.deleteProperty(src);
+      }catch(ignored){}
+    }
+    return ok();
+  }catch(e){return bad('storage');}
+  finally{lock.releaseLock();}
 }

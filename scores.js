@@ -66,6 +66,16 @@
     if (count) write('board', JSON.stringify(Array.from(table.values())));
     return count;
   }
+  function renamed(before,after,proof) {
+    const old=before.toLowerCase();
+    const rows=list().map(r=>r.name.toLowerCase()===old?{...r,name:after}:r);
+    write('board',JSON.stringify(rows));
+    if(proof){
+      recover(after,proof);
+      if(old!==after.toLowerCase())write('player.'+proof.key+'.'+old,'');
+    }
+    cards=[];
+  }
   function record(row) {
     const r = clean(row);
     return !!r && update([r]) > 0;
@@ -185,7 +195,7 @@
     return reply.rows.map(clean).sort(order);
   }
   globalThis.Scores = Object.freeze({
-    identity, recover, get cards(){return cards}, validName, list, record, share, preview, merge: text => update(preview(text)),
+    identity, recover, renamed, get cards(){return cards}, validName, list, record, share, preview, merge: text => update(preview(text)),
     clearHash, live, room, invite, leave, sync, get saved() { return saved; }
   });
 })();

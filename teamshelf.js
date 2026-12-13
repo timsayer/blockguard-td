@@ -248,5 +248,5 @@ const TeamShelf=(()=>{
   }
   return true
  }
- return {newCode,codeField,bindCode,rename,list,handle,ribbon,register,groupId,query,join,awards,name,mastery,tale}
+ return {tickets,newCode,codeField,bindCode,rename,list,handle,ribbon,register,groupId,query,join,awards,name,mastery,tale}
 })();
