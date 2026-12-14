@@ -116,7 +116,7 @@ function collection(profile=null){
    '<div class="cxLinks">'+action('studio',Captain.picture(p)+' Wardrobe','blue')+action('forge','Relic forge','blue')+action('archive','Chronicles','green')+'</div>')+header()+
    '<div class="choices kcTabs">'+[['heroes','Heroes'],['armour','Armour'],['awards','Awards '+num+'/'+badges.length]].map(([key,text])=>action(key,text,'tab '+(view===key?'current':''),'aria-pressed="'+(key===view)+'"')).join('')+'</div>'+
    (view==='awards'?awards():squad()+(view==='heroes'?stats():outfits()))+
-   '<div class="kcFooter">'+(visitor?action('board','‹ Friends','blue')+action('mine','My Kingdom','green'):action('home','‹ Home','blue')+action('characters','Characters','green')+action('mastery','Hero mastery','blue'))+'</div>';
+   '<div class="kcFooter">'+(visitor?action('board','‹ Friends','blue')+action('visit','Visit village','green')+action('mine','My Kingdom','blue'):action('village','‹ Village','blue')+action('characters','Characters','green')+action('mastery','Hero mastery','blue'))+'</div>';
    // Copy cached artwork so that no live field sprite changes ownership.
    for(const thumbnail of body.querySelectorAll('canvas[data-face]')){
     const [id,level]=thumbnail.dataset.face.split('-').map(Number);
@@ -140,7 +140,8 @@ function collection(profile=null){
      save();scheduleCloud();if(Scores.room())shareProfile();
    }else if(key==='home')return home();
    else if(key==='board')return board(true);
-   else if(key==='mine')return collection();
+   else if(key==='visit'&&visitor)return Village.open(p);
+   else if(key==='mine'||key==='village')return Village.open();
    else if(key==='characters'&&!visitor)return showBestiary();
    else if(key==='mastery'&&!visitor)return mastery();
    else if(key==='weapons'&&!visitor)return weaponBook(hero,true);

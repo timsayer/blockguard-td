@@ -23,7 +23,7 @@ with sync_playwright() as p, subprocess.Popen(["node","tests/fixture.cjs"], text
         t.set_default_timeout(5000)
         t.on("pageerror",lambda e: errors.append(str(e)))
         # Redirect requests to the fixture, including when the machine is offline.
-        t.add_init_script("const originalFetch=window.fetch;window.fetch=(url,opts)=>url.endsWith('/campaign')?Promise.resolve(new Response('[]')):originalFetch('/fixture',opts)")
+        t.add_init_script("const originalFetch=window.fetch;window.fetch=(url,opts)=>url.startsWith('audio/')?originalFetch(url,opts):url.endsWith('/campaign')?Promise.resolve(new Response('[]')):originalFetch('/fixture',opts)")
         t.route("**/fixture",endpoint)
         t.route(root+"**",lambda r:r.fulfill(path=r.request.url.split(root)[1].split("?")[0] or "index.html"))
         t.goto(url)

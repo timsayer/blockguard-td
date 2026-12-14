@@ -1,0 +1,37 @@
+#firstFilm{width:min(99vw,calc((100dvh - 59px)*2.22));max-width:100vw;max-height:100dvh;padding:0;overflow:hidden;background:#030617;color:white;border:1px solid #a3ccf84d;border-radius:18px;font-size:clamp(14px,2.15vmin,24px)}
+#firstFilm::backdrop{background:#040516fa}
+.ffScene{position:relative;aspect-ratio:20/9;width:100%;background:#020514}
+.ffScene video{width:100%;height:100%;object-fit:contain;display:block}
+.ffStart{position:absolute;top:42%;left:50%;transform:translateX(-50%);z-index:3}
+.ffSubs{position:absolute;bottom:3.4%;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;background:#040619db;color:white;border-radius:.5em;font:bold clamp(14px,2.25vmin,25px)/1.22 system-ui;text-wrap:balance;text-align:center;padding:.38em .8em;pointer-events:none}
+.ffSubs b{color:#ffe882;padding-right:.52em}
+.ffTitle{position:absolute;top:7%;width:100%;text-align:center;color:#ffe9a8;letter-spacing:.1em;font-size:1.5em;text-shadow:0 2px 6px #090331;pointer-events:none}
+.ffBar{display:flex;gap:.32em;align-items:center;padding:.34em .4em;background:#121a33}
+#firstFilm button{font-size:1em;min-height:2.56em;padding:.35em .66em}
+#firstFilm button:not(.green){background:#263254;border-color:#3e5063;white-space:nowrap}
+#firstFilm button.ffSkip{background:#146196}
+#firstFilm [hidden]{display:none!important}
+#firstFilm .ffSeek{min-width:0;width:20%;flex:1;height:1.95em;padding:0;accent-color:#ffce45;border:none}
+@media(max-width:530px){#firstFilm button{padding:.4em .5em}.ffSubs{font-size:12px;max-width:96%}.ffTitle{font-size:1em}}
+
+.vScene{position:relative;isolation:isolate;margin:0 auto;border:3px solid #192743;border-radius:16px;overflow:hidden;box-shadow:0 2px #7893b6;width:min(100%,144dvh);container-type:inline-size}
+#vTown{width:100%;display:block;cursor:pointer;touch-action:manipulation}
+.village .vSign{position:absolute;translate:-50% 0;color:#fff6db;font-size:clamp(11px,2.1cqw,20px);font-weight:900;border:.13em solid #ffcf6c;border-radius:1em;min-height:1.85em;padding:.25em .7em;box-shadow:0 .17em #3d283e,0 5px 9px #1d10147a;text-shadow:0 2px #241220;background:linear-gradient(#704436,#402336);white-space:nowrap}
+.village .vSign:after{content:'';position:absolute;inset:-2.8em -4% -.25em}
+.village .vInfo{text-align:center;margin:.6em 0 .3em}.vInfo b,#vStatus{color:#ffe079}.vInfo b{margin-right:.6em}
+.vPanel p{text-align:center;margin:.45em}.vFast{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em;margin:.55em auto .8em}.vFast .blue{flex:1 0 auto;padding:.64em .8em;font-size:.94em}
+.alGrid{display:grid;gap:.65em;grid-template-columns:repeat(3,1fr);margin:1em auto}
+.alGrid article,.al #alBook>section{background:linear-gradient(#2b4976,#142746);border:2px solid #608ab5;border-radius:1em;padding:.7em;text-align:center;display:flex;align-items:center;flex-direction:column}
+.alGrid article:nth-child(2){background:linear-gradient(#593979,#221941);border-color:#9e74dd}.alGrid article:nth-child(3){background:linear-gradient(#226b62,#133041);border-color:#78baa0}
+.alPair{display:flex;margin:0 auto}.alPair img{width:4.3em;object-fit:contain}.alPair img+img{margin-left:-.65em}
+.alGrid h3{margin:.3em 0}.alGrid article>p{font-size:.94em;line-height:1.32;margin:.5em 0 1em;flex:1}
+.al #alBook section{background-color:#07172e99;width:100%;border-radius:.8em;margin:.42em auto;padding:.7em .44em;color:#fff5c2;text-align:center;position:relative}
+.alGrid section+section:before{content:'↓';position:absolute;top:-.95em;left:49%;color:#fff}
+.al #alBook section.alDone{background:#105446;border:1px solid #5ef9c2}.al #alBook section.alBusy{border:1px solid #ffd851}
+.al small{display:block;margin:.4em auto;color:#d3eaff;line-height:1.2;font-size:.87em}
+.al small.gold{color:#ffde7f}.al summary{cursor:pointer}.al details{font-size:.9em;color:#a8fadd}
+.al section button{margin:.4em auto 0;font-size:.93em}.alHead strong{display:flex;gap:.5em;align-items:center}
+#alBook>section{margin-bottom:1em!important}#alClock .bar{width:100%}
+@media(max-width:640px){.alGrid{grid-template-columns:1fr}.alGrid article{padding:.6em}.alPair img{width:3em}.vFast .blue{flex:1 0 28%;min-height:40px;padding:.44em}.village .vInfo b{margin-right:.2em}.village .vSign{font-size:clamp(10px,3cqw,14px);padding:.3em .45em}.al .alHead{flex-wrap:wrap}.vPanel p{line-height:1.25}}
+@media(max-height:450px) and (orientation:landscape){.vScene{width:min(100%,133dvh)}.village .vInfo{font-size:12px}.vPanel .small{font-size:12px}}
+

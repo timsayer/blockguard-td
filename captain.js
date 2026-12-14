@@ -20,7 +20,7 @@ const Captain=(()=>{
   return Number.isInteger(j)&&ready(i,j)?j:0
  }
  function fit(t){
-  t.relic=(t.c||t.d)&&mode!=='team'&&chapter!==4&&(!transient()||shortGame())?armed(t.type):0
+  t.relic=s.drill==null&&(t.c||t.d)&&mode!=='team'&&chapter!==4&&(!transient()||shortGame())?armed(t.type):0
  }
  const valid=(n,end,f=0)=>Number.isInteger(n)&&n>=0&&n<=end?n:f;
  function look(){

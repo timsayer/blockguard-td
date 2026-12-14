@@ -48,8 +48,9 @@ const Shorts=(()=>{
  }
  const selectedDifficulty=()=>s.elite?3:level;
  const label=d=>Number(d)===3?'Elite':modes[d];
- function restart(){if(s.winter!=null)return Winter.start(s.winter);start(mode,map,selectedDifficulty())}
+ function restart(){if(s.drill!=null)return Lab.start(s.drill);if(s.winter!=null)return Winter.start(s.winter);start(mode,map,selectedDifficulty())}
  function afterWave(run){
+  if(run.drill!=null)return Lab.complete();
   if(run.winter!=null)return Winter.complete();
   if(run.phase==='build')return advance(run,mode);
   const old=record(mode,map,selectedDifficulty()),best={rounds:played(),points:run.score,won:run.phase==='won'};
@@ -58,6 +59,7 @@ const Shorts=(()=>{
   persist();scheduleCloud(50,true)
  }
  function result(){
+  if(s.drill!=null)return Lab.result();
   if(s.winter!=null)return Winter.result();
   const r=record(mode,map,selectedDifficulty()),win=s.phase==='won';
   show(win?name(mode)+' won!':'Try another defence','<h3>'+realms[map]+' · '+label(selectedDifficulty())+'</h3><div class="block row"><span>'+played()+' / '+rounds(mode)+' waves</span><span>'+size(s.kills)+' defeated</span><span class="gold">'+size(s.score)+' pts</span></div>'+
@@ -66,6 +68,7 @@ const Shorts=(()=>{
    '<div class="flex">'+btn('redoShort','Play again','green')+btn('otherShort','Choose map')+btn('challenges','More Ways to Play')+btn('home','Home')+'</div>')
  }
  function pause(){
+  if(s.drill!=null)return Lab.pause();
   show(name(mode),'<h3>'+realms[map]+' · '+label(selectedDifficulty())+'</h3><p>Leaving this battle ends the attempt. Your story will be right where you left it.</p><div class="flex">'+btn('close','Back to battle','green')+btn('redoShort','Restart')+btn(s.winter!=null?'winter':'challenges','Leave battle','red')+'</div>')
  }
  function records(){

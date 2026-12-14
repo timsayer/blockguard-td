@@ -91,7 +91,7 @@ with sync_playwright() as p,subprocess.Popen(['node','tests/fixture.cjs'],text=T
     assert c.locator('.teamHeroes>div').count()==6
     assert 'Adventure' in c.inner_text('.teamRibbon')
     tap(c,'clubStory0')
-    c.locator('#bg-cinema .cine-skip').tap()
+    c.locator('#firstFilm .ffSkip').tap()
     wait(c,'!globalThis.inCinema')
     tap(c,'clubList','clubBoard')
     c.locator('details.mine').wait_for()

@@ -35,15 +35,16 @@ const Vault=(()=>{
   if(r.phase==='wave')return r;
   const units=r.towers.map(t=>[t.type,t.x,t.y,t.a,t.b,t.c||0,t.d||0,t.target,t.cost,t.kills,t.hits,t.id,t.knownKills??t.kills]);
   return [r.map||0,r.difficulty,r.chapter||0,r.mastery,r.wave,r.phase,r.coins,r.lives,r.score,r.kills,r.cooldown,
-    r.serial,r.week||0,units,r.xp,r.credited||r.xp,r.counted??r.kills,Math.round(r.time),...(r.trial?[r.trial,r.trialSeed,r.trialChange]:[])]
+    r.serial,r.week||0,units,r.xp,r.credited||r.xp,r.counted??r.kills,Math.round(r.time),...(r.trial||r.journey21?[r.trial||0,r.trialSeed||0,r.trialChange||0,Number(!!r.journey21)]:[])]
  }
  function unpackRun(r){
   if(!Array.isArray(r)){
     const terrain=TD.create(paths[r.map||0]);
     return Object.assign(r,{path:terrain.path,lengths:terrain.lengths,effects:[]})
   }
-  const [map,difficulty,chapter,mastery,wave,phase,coins,lives,score,kills,cooldown,serial,week,units,xp,credited,counted,time,t,seed,change]=r;
+  const [map,difficulty,chapter,mastery,wave,phase,coins,lives,score,kills,cooldown,serial,week,units,xp,credited,counted,time,t,seed,change,journey21]=r;
   const run=TD.create(paths[map],difficulty,mastery,map,chapter);
+  if(journey21)run.journey21=true;
   if(t){TD.applyTrial(run,t,seed);run.trialChange=change??0}
   const towers=units.map(([type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills])=>({
     type,x,y,a,b,c,d,target,cost,kills,hits,id,knownKills,angle:0,damage:0,timer:0,mastery:mastery[type],weekly:chapter===4

@@ -115,13 +115,14 @@
   const modifier=(s,w)=>s?.trial===3&&w<6?'Calm · Chaos starts on wave 6':signs[omen(s,w)]||'';
   function stats(t) {
     const u = types[t.type],c=t.c||0,d=t.d||0;
+    const lab=t.studies||0;
     const extra=[c>=2?25:d>=2?18:0,c>=2?20:0,c>=2?22:d>=2?20:0,c>=4?26:0,
       c>=5?1200:c>=3?84:c?42:0,c>=2?25:0][t.type];
     const haste=[c>=4?1.2:d>=4?1.15:1,d>=4?1.25:1,c>=4?1.2:1,c>=2?1.15:1,d>=2?1.2:1,1][t.type];
     return {
       damage: Math.round(u.damage*power[t.a]*(1+(t.mastery||0)/100)*(1+(t.weekly?0:t.gearBonus||0)*.02)*100)/100,
-      range: Math.round(u.range*reach[t.b])+extra,
-      rate: Math.round(u.rate*speed[t.b]*haste*100)/100
+      range: Math.round(u.range*reach[t.b])+extra+(t.type===2&&(lab&8)||t.type===4&&(lab&64)?12:0),
+      rate: Math.round(u.rate*speed[t.b]*haste*((t.type===0&&(lab&1)||t.type===3&&(lab&16))?1.05:1)*100)/100
     };
   }
   function next(t,track) {
@@ -155,13 +156,19 @@
     }
     return true;
   }
+  // Prices and patrols are fixed when a solo story run starts. Older
+  // checkpoints and other modes retain their original economy.
+  const fares=[60,95,135,170,220,120];
+  const price=(s,i)=>s?.journey21?fares[i]:types[i]?.cost;
+  const ambush=(s,w)=>!!(s.journey21&&[9,14,19,24,29,34,39].includes(w));
   function place(s,type,x,y) {
     const u=types[type];
-    if(s.phase==='lost'||!Number.isInteger(type)||!u||s.coins<u.cost||!canPlace(s,x,y))return null;
-    const tower={id:++s.serial,type,x,y,a:0,b:0,c:0,d:0,angle:0,cost:u.cost,kills:0,damage:0,
+    if(s.phase==='lost'||!Number.isInteger(type)||!u||s.coins<price(s,type)||!canPlace(s,x,y))return null;
+    const tower={id:++s.serial,type,x,y,a:0,b:0,c:0,d:0,angle:0,cost:price(s,type),kills:0,damage:0,
       target:'first',timer:0,hits:0,mastery:s.mastery[type]};
     if(s.chapter===4)tower.weekly=true;
-    s.coins-=u.cost;
+    s.coins-=price(s,type);
+    if(s.studies)tower.studies=s.studies;
     s.towers.push(tower);
     return tower;
   }
@@ -226,6 +233,12 @@
   // Eight fights, five tiers. Keep the map's own guardian and spells at T5.
   const rushTier=w=>[1,1,2,2,3,3,4,5][Math.ceil(w/5)-1];
   function formation(w,s={},raid=fortress(s,w)){
+    if(s.drill!=null){
+      const packs=[['grunt','swift','tank'],['tank','grunt','shield'],['tank','shield','grunt']][s.drill];
+      const band=Array.from({length:7+2*w},(_,j)=>packs[(j+2*w)%3]);
+      if(w===3)band.push('boss');
+      return band
+    }
     const mode=s.chapter||0,map=s.map||0;
     const tier=s.trial||0,sign=omen(s,w);
     const reinforcements=mode||map>=3?Math.floor(w*1.34):0;
@@ -287,6 +300,8 @@
         if(position<3)k=(w%2?['shield','healer','tank']:['ward','swift','dasher'])[position];
         if(tier>=2&&position===6)k='wisp';
       }
+      if(ambush(s,w)&&i%13<4)k=(w<19?['tank','swift','swift','dasher']:['ward','tank','healer','dasher'])[i%13];
+      if(ambush(s,w)&&!tier&&w>=24&&map!==8&&i===count-8)k='boss';
       if(sign>=1&&i%8<2)k=raids[sign][i%8];
       if(w%5===0){
         const titan=(s.skirmish&&w===10)||(w>=30&&w%10===0)||(mode===3&&w>=15)||(mode===4&&w===20);
@@ -315,13 +330,14 @@
     return {count:list.length,sovereign:sovereign(s,wave),boss:list.includes('boss')||list.includes('titan'),kinds:[...new Set(list)]};
   }
   function start(s) {
-    if(s.phase!=='build'&&s.phase!=='won'||s.chapter===4&&s.wave>=20||s.skirmish&&s.wave>=10)return false;
+    if(s.phase!=='build'&&s.phase!=='won'||s.chapter===4&&s.wave>=20||s.skirmish&&s.wave>=(s.drill!=null?3:10))return false;
     s.phase='wave';
     s.wave++;
     s.raid=fortress(s,s.wave);
     s.queue=formation(s.wave,s,s.raid);
-    s.spawnIn=0;
+    s.spawnIn=0;if(s.journey21)s.assists=0;
     s.spawnGap=Math.max(.32,.93-.013*s.wave)*[1,.81,1.14,.98,.90][s.chapter||0];
+    if(ambush(s,s.wave))s.spawnGap*=.81;
     if(s.trial>=2&&s.map<3)s.spawnGap*=1+Math.max(0,17-s.wave)*.06;
     return true;
   }
@@ -343,7 +359,13 @@
     const challenge=1+world*(.05+.18*progress)+chapter*progress+
       (world&&s.difficulty===2?(.20+world*.075+h*.13)*progress**2:0);
     const tier=s.trial||0;
-    const base=(s.teamScale||1)*(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge*healthScale[tier];
+    // Long roads give a late defence time for more shots. A second surge in
+    // the last twenty waves keeps these fights tense as the crew fills out.
+    const late=Math.min(1,Math.max(0,(s.wave-19)/20));
+    const rally=tier>=2?0:m===8?.13:m>=5?1.45:m>=3?1.02:1.0;
+    const pressure=s.journey21?1+Math.min(1,Math.max(0,(s.wave-7)/20))*(tier>=2?.035:m===8?.07:.14)
+      +late*rally*(tier?.42:1)+(ambush(s,s.wave)?.08+late*rally*.5:0):s.drill!=null?2:1;
+    const base=pressure*(s.teamScale||1)*(21+4*n+0.36*n*n+0.009*n**3)*scale*challenge*healthScale[tier];
     const endless=1.085**Math.max(0,s.wave-40);
     const crown=kind==='titan'?sovereign(s,s.wave):null;
     // The king's total HP rises each tier. Temper his separate crown
@@ -392,6 +414,11 @@
       if(e.brittle>0&&t.type!==1)amount*=1.15;
       if(e.thorns>0)amount*=1.25;
     }
+    if(t&&s.journey21){
+      // At most one assist per supporting hero type per wave.
+      const help=(n,active)=>{if(active&&n!==t.type&&!(s.assists&(1<<n))){s.assists|=1<<n;s.xp[n]+=3}};
+      help(1,e.slow>0);help(5,e.poison>0);help(3,t.beacon);
+    }
     if(t)t.damage+=Math.min(amount,e.hp);
     e.hp-=amount;
     if(e.hp>0)return;
@@ -417,7 +444,7 @@
   }
   function ability(s) {
     if(s.phase!=='wave'||s.cooldown>0||!s.enemies.length)return false;
-    s.cooldown=cooldown;
+    s.cooldown=cooldown-((s.studies&512)?5:0);
     if(s.raid?.kind==='storm')s.raid.calm=8;
     for(const e of s.enemies) {
       if(e.shell>0)e.shell=0;
@@ -573,7 +600,7 @@
     }
   }
   function fire(s,t){
-    const {damage,range,rate}=stats(t);
+    let {damage,range,rate}=stats(t);
     const targets=s.enemies.filter(e=>e.hp>0&&dist2(t,e)<=range**2);
     if(!targets.length)return;
     targets.sort((a,b)=>{
@@ -591,6 +618,9 @@
         aura=Math.max(aura,ally.d===5?.3:ally.d>=3?.15:.08);
       }
     }
+    if(s.journey21)t.beacon=aura>0;
+    if((t.studies&32)&&t.type===2&&aura>0)damage*=1.12;
+    if(t.type===2&&aura>0&&s.drill===1)s.practised=true;
     t.timer+=1/(rate*(1+aura));
     t.hits++;
     const p=targets[0],a=t.a,b=t.b,c=t.c||0,d=t.d||0;
@@ -605,7 +635,10 @@
         for(const e of targets.slice(0,count)){
           shot(e);
           let focus=e===p?(c===5?2:c>=3?1.65:c?1.3:1):1;
-          hit(s,e,damage*(critical?2:1)*focus,t);
+          if(e.slow>0&&s.drill===0)s.practised=true;
+          const steam=e.slow>0&&(t.studies&4);
+          if(steam&&t.hits%4===0)blast(33,e);
+          hit(s,e,damage*(critical?2:1)*focus*(steam?1.15:1),t);
           if(d===5){
             blast(54,e);
             for(const f of nearby(54,e))if(f!==e)hit(s,f,damage*.3,t);
@@ -619,7 +652,7 @@
         if(r)blast(r);
         for(const e of nearby(r)){
           const frozen=e.stun>0,chilled=e.slow>0;
-          e.slow=d?2.5:1.65;
+          e.slow=(d?2.5:1.65)+((t.studies&2)?.3:0);
           e.chill=boss(e)?(d>=2?.30:.22):(d>=2?.60:.46);
           if(c>=3)e.brittle=1.65;
           if(a>=3&&t.hits%3===0)stun(e,a>=5?1.2:.6);
@@ -682,7 +715,8 @@
         }
         for(const e of colliders) {
           const bonus=(c>=2&&e.hp>e.maxHp*.5?1.3:1)*(c>=4&&heavy(e)?1.5:1);
-          hit(s,e,damage*bonus*(heavy(e)&&a>=3?(a>=5?2:1.5):1),t);
+          if(s.drill===2&&e.poison>0)s.practised=true;
+          hit(s,e,damage*bonus*(e.poison>0&&(t.studies&256)?1.15:1)*(heavy(e)&&a>=3?(a>=5?2:1.5):1),t);
         }
         break;
       }
@@ -694,7 +728,7 @@
         for(const e of nearby(r)){
           hit(s,e,damage,t);
           const multiplier=(c>=3?1.7:c?1.3:1)*(c===5&&heavy(e)?2:1);
-          e.venom.push({id:t.id,dps:damage*.55*multiplier,remaining});
+          e.venom.push({id:t.id,dps:damage*.55*multiplier*((t.studies&128)?1.1:1),remaining});
           e.poison=Math.max(e.poison,remaining);
           if(d)e.silence=remaining;
           if(d>=3)e.snare=remaining;
@@ -751,7 +785,7 @@
       s.score+=100*s.wave+s.lives*5;
       if(s.chapter!==4&&!s.sandbox)for(const type of new Set(s.towers.map(t=>t.type)))s.xp[type]+=5;
       for(const t of s.towers)t.timer=0;
-      s.phase=s.wave===(s.skirmish?10:s.chapter===4?20:40)?'won':'build';
+      s.phase=s.wave===(s.drill!=null?3:s.skirmish?10:s.chapter===4?20:40)?'won':'build';
       s.raid=null;
     }
   }
@@ -769,5 +803,5 @@
     }
     return true;
   }
-  globalThis.TD={rushTier,create,applyTrial,modifier,fortress,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
+  globalThis.TD={price,ambush,rushTier,create,applyTrial,modifier,fortress,types,bossTips,sandboxWave,weapons,beaconReach,stats,next,upgrade,sell,refund,canPlace,place,start,step,ability,preview,enemyStats,cooldown};
 })();

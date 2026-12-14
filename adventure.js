@@ -137,7 +137,7 @@ function newAction(a){
  case 'weekly':requirePlayer(weekly);break;
  case 'playWeek':runWeek(false);break;
  case 'retryWeek':runWeek(true);break;
- case 'kingdom':requirePlayer(()=>collection());break;
+ case 'kingdom':requirePlayer(()=>Village.open());break;
  case 'free':requirePlayer(()=>maps(map%8,level,chapter%4));break;
  case 'survival':requirePlayer(survival);break;
  case 'sandbox':sandboxMenu();break;

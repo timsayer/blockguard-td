@@ -55,7 +55,7 @@ const GameGuide=(()=>{
    section('Survival','Keep a winning defence after wave 40 in Story Mode or Map Challenges. There’s no last wave. Win portraits at 50, 75 and 100. Earn a hat at 60.',
     '<b>'+(p.endless?'Best wave · '+size(p.endless):'No Survival record yet')+'</b>'+btn('survival','Survival ›','blue'))+
    section('Christmas trail','Win five 10-wave battles from 1 December to 6 January. Earn a bonus weapon and keep your looks.',btn('winter','Christmas trail ›','green'))+
-   section('Training Ground','Try two guided waves with Frost, meet the enemies in Field guide or practise waves 1–100 in Sandbox. Unlimited gold in Sandbox. No XP, stars or scores here.',btn('trainingHub','Training Ground ›','blue')):
+   section('Training Ground','Learn with Frost, meet the enemies in Field guide or practise waves 1–100 in Sandbox. Win all three arena team moves to open every branch of Research. Your Story score stays the same.',btn('trainingHub','Training Ground ›','blue')):
    banner(j===2?Cinema.boss(8):figure(j===1?'titan':0,2),label[j],count+' / '+max,'Optional wins · Personal records only',count/max)+
    '<p>'+['Defend any map for 40 waves.','Stop ten waves, including a Titan on the last one.','Stop 8 bosses across 5 tiers. Let one through and the battle ends. Elite adds a fourth difficulty.'][j]+' The table shows your best '+(j===2?'boss count':'wave')+'. These battles use your hero levels and give no XP or story credit.</p>'+
    grid(levels,realms,(i,d)=>{const r=record(i,d);return r?.won?check+' Won':(r?.rounds||0)+' / '+goal})+
@@ -68,6 +68,7 @@ const GameGuide=(()=>{
    '<div class="ggHeroes">'+heroes.map((hero,i)=>'<article>'+picture(figure(i,0,'',0,p.levels[i]))+'<div><b>'+hero+' · Lv '+p.levels[i]+'/100 '+Captain.ribbon(player.xp[i])+'</b>'+
     TD.weapons[i].map((title,d)=>'<small>'+title+' · '+p.gear[2*i+d]+'/5</small>').join('')+'</div></article>').join('')+'</div>'+
    '<details><summary>See all '+awards.length+' awards</summary>'+awards.map(([name,task,n,max])=>'<div class="ggAward"><b>'+(n>=max?check+' ':'')+name+'</b><small>'+task+' · '+Math.min(max,n)+' / '+max+'</small></div>').join('')+'</details>'+
+   section('Training arena & research','Each first win earns 50 research gold. Learn skills from three branches, then finish Adventure to study Second bell. These skills are optional for 100% Story.', '<b>'+[1,2,4].filter(bit=>player.drills&bit).length+' / 3 moves · '+Lab.status()+'</b>'+btn('lab','Research ›','blue'))+
    btn('kingdom','My Kingdom ›','green')
  }
  function teams(){

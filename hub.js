@@ -22,8 +22,8 @@ const Hub=(()=>{
    '<div class="homeMain">'+lead+campaign+'</div><div class="homeTiles">'+
     tile('challenges',rival(4)+art(figure('titan')),'More Ways to Play','Battles, bosses & challenges','sunset')+
     tile('team',hero(3)+hero(0),'Team Play','2–4 players','violet')+
-    tile('trainingHub',hero(1,'d'),'Training Ground','Lessons, guide & sandbox','lagoon')+
-    tile('kingdom',Captain.picture(p),'My Kingdom','Heroes, stories & looks','pine')+
+    tile('trainingHub',hero(1,'d'),'Training Ground','Arena, research & practice','lagoon')+
+    tile('kingdom',Captain.picture(p),'My Kingdom','Explore your village','pine')+
    '</div><div class="homeFoot">'+foot('groupHelp',icon('star'),Scores.room()?'Friends group':'Friends')+foot('board',icon('cup'),'Leaderboard')+foot('settings',settingsIcon,'Settings')+'</div></div>','mainMenu');
   coverArt($('cover'));refreshSaveStatus()
  }
@@ -44,6 +44,8 @@ const Hub=(()=>{
  function training(){
   show('Training Ground','<div class="portals school">'+
    tile('train',hero(1)+hero(0),'Learn to play','Follow Frost through two waves','library')+
+   tile('arenaLab',hero(2)+hero(3),'Training arena','Learn three team moves','violet')+
+   tile('lab',art(Cinema.gem(2))+icon('nova'),'Research','Discover new skills','pine')+
    tile('guide',art(Cinema.gem(5))+icon('cup'),'Game guide','Your road to 100%','sunset')+
    tile('sandbox',hero(2),'Sandbox','Any map · Unlimited gold','pine')+
    tile('fieldGuide',rival(3)+art(figure('ward')),'Field guide','Meet the heroes and enemies','violet')+
@@ -81,6 +83,8 @@ const Hub=(()=>{
    case 'renameUser':UserName.open();break;
    case 'settings':settings();break;
    case 'theatre':theatre();break;
+   case 'lab':requirePlayer(()=>Lab.open());break;
+   case 'arenaLab':requirePlayer(()=>Lab.arena());break;
    case 'trainingHub':training();break;
    case 'fieldGuide':showBestiary('training');break;
    default:return false

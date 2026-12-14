@@ -10,7 +10,7 @@ As Captain, lead six original voxel heroes through eight kingdoms, recover their
 2. Choose **Cloud save** for a private recovery code. Ask a grown-up to keep the nickname and code together somewhere safe. The game remembers them on this browser. Anyone using that browser can open the profile. **Device only** skips cloud backups.
 3. Choose **Adventure**, then Emerald Bay. Pick a hero to see glowing buildable ground. Tap to place, or hold and slide to preview the range before lifting your finger. Try Ember near a bend and add Frost to slow the crowd.
 4. Tap a hero to upgrade Power, Skill or one of two five-tier weapons. Place two copies to try both weapons. Change aim to prioritise the first, strongest, last or nearest foe. Selling returns 75% of the cost.
-5. Use Burst to stun enemies. It recharges over 45 seconds of combat. Tap the wave portrait for large enemy previews, stats and rival replies. Browse character profiles under **Training Ground → Field guide**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
+5. Use Burst to stun enemies. It recharges over 45 seconds of combat, or 40 with Second bell. Tap the wave portrait for large enemy previews, stats and rival replies. Browse character profiles under **Training Ground → Field guide**. Auto starts new waves after a break. Choose 1×, 2× or 3× speed. On a keyboard use 1–6 for heroes, space to start or pause, B for Burst and Escape to deselect.
 
 ## Game guide and profile
 
@@ -20,17 +20,33 @@ Choose **Settings → Change username** on the device with the latest save. Clos
 
 ## Your crew
 
-- **Watch intro** to join the six heroes at the council table. The opening and all eight Adventure crystal scenes pause for a choice. Either answer leads to a different moment in the film and the same rewards. You can go back, pause or skip at any time. See **Settings → Story theatre** to revisit your victories.
+- **Watch intro** to see [The Last Bell](film/bell.mp4), a 99-second 3D film about the eight crystals and the bargain that turned Orin into the Shadow King. Tap **Save the ferry** for a red sail at home, or **Guard the road** for roadside lights. The opening and all eight Adventure crystal scenes pause for a choice. Either answer leads to a different moment in the film and the same rewards. You can go back, pause or skip at any time. See **Settings → Story theatre** to revisit your victories.
 - **My Kingdom → Chronicles** holds 36 chapters. Tap a title to read it, or choose **Watch**. Each hero's four episodes open at levels 0, 20, 40 and 50. At level 50 you can play the whole film. Collect crystals to learn how the crew met in *The First Watch*. The Shadow King's eight chapters open at the start, at 1, 3, 5 and 8 crystals, then at the end of each main story.
-- Scenes use original animation, music and captions. **Settings → Voices** controls narration independently of the music. The game uses local English speech synthesis where available. If the browser has no compatible voice, the subtitles remain.
+- Scenes use original animation, music and captions. **Settings → Voices** controls narration independently of the music. The opening includes a mixed soundtrack. Later animated scenes use bundled synthetic English performances, with a local English browser voice or captions as fallback. Audio uses “Captain” for personal lines. See the [film notes](film/README.md).
 - **Wardrobe** offers nine starting portraits, another 21 to earn, 12 frame choices, six hat choices and 11 hero armour styles. Auto shows the best armour that hero has earned. Tap a friend's portrait on the group leaderboard to compare levels, Prestige, weapon ranks and equipped relics.
-- **My Kingdom → Relic forge** lets each hero equip one extra weapon. Reach level 10 for a bonus bolt. Reach level 25 and win the Flame Crystal at Lava Reach for a shockwave. Buy either normal weapon during battle to activate the effect. Relics work in solo Story, Map Challenges, Survival, Free Play, Quick Battle, Boss Rush and the Christmas trail. Weekly Challenge, training, Sandbox and Team Play keep their existing rules.
+- **My Kingdom → Forge** lets each hero equip one extra weapon. Reach level 10 for a bonus bolt. Reach level 25 and win the Flame Crystal at Lava Reach for a shockwave. Buy either normal weapon during battle to activate the effect. Relics work in solo Story, Map Challenges, Survival, Free Play, Quick Battle, Boss Rush and the Christmas trail. Weekly Challenge, training, Sandbox and Team Play keep their existing rules.
 - **Prestige** counts lifetime XP for each hero. Level 100 takes 54,000 XP. P1 through P5 take 64,000, 79,000, 99,000, 124,000 and 154,000 total XP. Each milestone unlocks a Captain's frame. Nothing resets, and damage from levels stops increasing at 100.
 - **More Ways to Play → Christmas trail** has five 10-wave battles. They open in order on 1, 4, 7, 10 and 13 December and run until the end of 6 January UTC each winter. Earn the Snow cub, Holly hat, Holly owl and Frosted pine frame, Snowball sling, then Star drake and Star crown. They stay yours year-round. Each battle takes one sitting and leaves Story checkpoints alone.
+
+## Home and training
+
+Open **My Kingdom**. Tap the ground to move, or tap a building to walk in. Keyboard players can use the arrow keys and Enter on the village or use the shortcut buttons. The village has the Hero Hall, theatre, wardrobe, forge, arena and research desk. Crystals light the plaza. At three the wizard moves in, at five the castle grows, and at eight the harbour lights up. Adventure victory flies a gold banner. Friends can see a version of your village based on your public hero card. They cannot see your research timer.
+
+**Training Ground → Training arena** has three optional lessons. Win three waves and land the team move to earn each seal. Try placing your pair on the dotted circles, then spending gold on the second hero. Everyone starts training at level zero. The seal and first-win reward are permanent. Training does not change your saved battle, XP or Story score.
+
+- **Fire & ice** — Frost slows a target, then Ember hits it.
+- **Thunder drums** — equip Volt with Storm beacon and have Boom fire within range.
+- **Green arrow** — poison an enemy with Venom before Ranger hits it.
+
+**Research** has three branches of three skills. A seal opens its branch. Later skills need the previous skill, crystals and levels in specific heroes. Finish the three branches and Adventure to study **Second bell**. Each first arena win is worth 50 research gold. Each cleared Story, Survival or Map Challenge wave is worth five, including waves already on your profile. Battle gold stays separate.
+
+One project can run at a time, from one minute up to four hours. Time passes while you are away. The game checks the device clock at the start of a wave. Solo Story, Map Challenges and Survival use completed skills. Team games, Weekly, training and short modes stay independent. Finishing a study automatically opens a field note. Use the same clock settings across devices and wait for **Cloud saved** before switching.
 
 ## Play your way
 
 - **Story Mode** has three stories, each with nine maps and 40 waves per map. Each map counts once, using its best cleared wave. Choose **Stories** on the world map to see the cups and replay a story. Replays and Survival cannot inflate the 1,080-wave total. Each new battle starts with fresh gold and an empty field. Hero levels and weapon mastery carry forward.
+New solo Story battles cost 60 for Ember, 95 for Frost, 120 for Venom, 135 for Boom, 170 for Volt and 220 for Ranger. All six are available from the beginning. Older checkpoints retain their original prices and waves. Restart the map to use new rules. Watch for Shadow rush on waves 9, 14, 19, 24, 29, 34 and 39. In Adventure outside the fortress, the last four rushes include a boss near the back. A supporting Frost, Venom or Volt can earn assist XP once per hero type each wave.
+
 - **Adventure** opens with Emerald Bay. Frostfall opens at wave 20 of Emerald Bay. Finish Emerald Bay to unlock Lava Reach and Frostfall to open Cactus Canyon. The next kingdoms open at three, four, six and seven crystals. Collect all eight to reach the ninth map. Beat the Shadow King on wave 40 for the ending. Use the world map to switch between open kingdoms.
 - **Epic · The King’s Return** unlocks after Adventure. Free the eight guardians from enchanted mirrors. You have 18 lives, earn 1.5× XP and face escorted groups. Clear each map in order.
 - **Legendary · The Final Darkness** follows Epic. Light eight beacons and return the sun to the sky. With 10 lives and 2.25× XP, face an extra phase of the final boss. The Gold cup completes Story Mode.
@@ -99,13 +115,18 @@ Quick Battle plays ten waves with 15 shared lives and a final Titan. Team Story 
 
 For [online play](multiplayer/README.md), **Create match** gives a six-character code and a copyable link. Other players choose **Join match** or open the link, pick a nickname and tap **Ready**. Check the players before starting. Only the online host controls waves, speed (1×, 2× or 3×) and Auto. Switch on Auto and start a wave. The team has three seconds between waves at every speed. Tap Stop during the countdown or switch Auto off to build for longer. Auto switches off when a player disconnects. Four preset signals let players coordinate without free text. A match code is only for that lobby. Never use a group link or a save recovery code as a match code.
 
+## Future regions · design only
+
+Keep one Captain, one home and one recovery code. Possible first journeys would sail from the harbour to the Lost Kingdom or follow the ridge towards the Dragon Wars. Returning players would keep their crew, equipment and discoveries. Each region would have separate checkpoints, enemies, local objectives and a completion badge. Finishing the original story would still mean 100% in the Eight Kingdoms. A new region should introduce one local rule in its first battle and build on that rule through the region. Neither region is playable in this release.
+
 ## Development
 
-This is a static game. Serve the root of main on GitHub Pages or use a local web server. Artwork and animated scenes are drawn in the browser. Lilita One and Nunito are bundled with [licences](FONT-LICENCES.txt). The [simulation guide](API.md) covers the engine. Keep the existing map and challenge IDs stable when extending the game.
+This is a static game. Serve the root of main on GitHub Pages or use a local web server. The opening is a pre-rendered movie. The browser draws the village, battles and other story scenes. Lilita One and Nunito are bundled with [licences](FONT-LICENCES.txt). The [simulation guide](API.md) covers the engine. Keep the existing map and challenge IDs stable when extending the game.
 
 Run these checks with Node.js.
 
 ```sh
+node tests/balance.cjs
 node tests/engine.cjs
 node tests/expansion.cjs
 node tests/quest.cjs
@@ -123,6 +144,10 @@ For the browser checks install Python Playwright with Chromium. Set CHROME to th
 ```sh
 python tests/transfer.py
 python tests/training.py
+python tests/village.py
+python tests/chronicles.py
+python tests/guide.py
+python tests/rename.py
 python tests/modes.py
 python tests/hub.py
 python tests/campaign.py

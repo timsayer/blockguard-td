@@ -143,7 +143,10 @@ test('server rejects invalid posts and fits a full board into one property', () 
     const r = {name:'Player000' + i%10, wave:9999, kills:99999999, score:9999999999,
       map:Math.floor(j/3), difficulty:j%3};
     if (i >= 10) r.name = 'Player001' + i%10;
-    assert.equal(JSON.parse(post(JSON.stringify({...req,row:r}))).rows.length, i*9+j+1);
+    // A single owner may not submit scores under multiple names.
+    const secret=(i+32).toString(16).repeat(16);
+    if(i===1&&j===0)assert.equal(JSON.parse(post(JSON.stringify({...req,secret:'20'.repeat(16),row:r}))).error,'moved');
+    assert.equal(JSON.parse(post(JSON.stringify({...req,secret,row:r}))).rows.length, i*9+j+1);
   }
   assert.equal(JSON.parse(post(JSON.stringify(req))).error, 'full');
   assert([...data.values()][0].length < 8800);

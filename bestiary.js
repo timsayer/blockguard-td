@@ -63,7 +63,7 @@
  }
  let stampKey='',featured;
  globalThis.updateScout=()=>{
-  const key=[s.map,s.chapter,s.week,s.trial,s.skirmish,s.bossRush,s.elite,s.wave+(s.phase==='build'?1:0)].join('/');
+  const key=[s.map,s.chapter,s.week,s.trial,s.skirmish,s.drill,s.journey21,s.bossRush,s.elite,s.wave+(s.phase==='build'?1:0)].join('/');
   const changed=stampKey!==key;
   if(changed){
    stampKey=key;
@@ -87,7 +87,7 @@
  function measurements(c,now){
   if(c.hero){
    const t=TD.types[c.index];
-   return ['Starting stats · '+powers[c.index],['Damage',t.damage],['Range',t.range],['Hits/sec',t.rate],['Cost',t.cost]];
+   return ['Starting stats · '+powers[c.index],['Damage',t.damage],['Range',t.range],['Hits/sec',t.rate],['Cost',TD.price(s,c.index)]];
   }
   const royal=c.index!=null,actual=now.roster.includes(c);
   // Outside this wave, use a labelled example from Easy campaign.

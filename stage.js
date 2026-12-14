@@ -318,20 +318,27 @@ const Stage=(()=>{
 // document visibility and Skip all stop the old voice and instrument bus.
 const Soundtrack=(()=>{
  const speech=globalThis.speechSynthesis;
- const available=!!(speech&&globalThis.SpeechSynthesisUtterance);
+ const available=!!(globalThis.AudioContext||(speech&&globalThis.SpeechSynthesisUtterance));
  try{speech?.getVoices()}catch{}
  function create(button,captain){
   let voice=null,bus=null,fail=false,at=-1;
   const label=()=>{button.textContent=!available||fail?'Subtitles':db.voices===false?'Voice off':'Voice on';
-   button.disabled=!available;button.title='Toggle device narration';button.setAttribute('aria-pressed',String(available&&!fail&&db.voices!==false))};
+   button.disabled=!available;button.title='Toggle narration';button.setAttribute('aria-pressed',String(available&&!fail&&db.voices!==false))};
   function stop(){
    at=-1;
-   if(voice){voice=null;try{speech.cancel()}catch{}}
+   if(voice){const old=voice;voice=null;if(old.cancel)old.cancel();else try{speech.cancel()}catch{}}
    if(bus){bus.disconnect();bus=null}
   }
   function speak(shot){
    label();
    if(!available||db.voices===false)return;
+   const bundle=Dialogue.play(shot[1],shot[2],captain,()=>{if(voice===bundle)voice=null},()=>{
+    if(voice===bundle){voice=null;fallback(shot)}
+   });
+   if(bundle){fail=false;voice=bundle;label();return}
+   fallback(shot)
+  }
+  function fallback(shot){
    try{
     const who=shot[1],guests=['Keeper','Shadow King','Dream King','Reflection'],list=speech.getVoices().filter(v=>v.localService&&/^en\b/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
     // Never read a child's chosen username or a private team name to a voice service.

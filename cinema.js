@@ -960,6 +960,9 @@
   function play(kind='intro',index=0,done=()=>{},tier=0,captain=storyCaptain(),custom=null){
     if(globalThis.inCinema)return
     globalThis.inCinema=true
+    if(!tier&&kind==='intro'&&!custom){
+      return Opening.run(done,()=>play('intro',0,done,0,captain,Chronicle.opening(captain)),captain)
+    }
     const shots=custom||(tier?sequel(kind,index,tier,captain):script(kind,index,captain))
     for(let j=shots.length-1;j>=0;j--){
       const meta=shots[j][5]
@@ -1027,7 +1030,11 @@
       next.hidden=!!info?.answers
       info?.answers?.forEach(([label],index)=>{
         const b=document.createElement('button');b.className=index?'blue':'green';b.textContent=label
-        b.onclick=()=>{shots[n+1]=answer(info,index);advance();next.focus({preventScroll:true})}
+        b.onclick=()=>{
+          if(kind==='intro'&&!tier&&db.active&&!vaultFor()?.conflict&&captain===storyCaptain()&&mode!=='team'){
+            player.signal=index+1;persist();scheduleCloud(100)
+          }
+          shots[n+1]=answer(info,index);advance();next.focus({preventScroll:true})}
         choices.append(b)
       })
       if(info?.answers)choices.firstChild.focus({preventScroll:true})

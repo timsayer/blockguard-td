@@ -41,7 +41,7 @@ document.addEventListener('pointermove',e=>{
  if(drag?.id!==e.pointerId)return;
  if(!drag.started&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
   if(!drag.board){
-   if(TD.types[drag.i].cost>s.coins||s.phase==='lost')return;
+   if(TD.price(s,drag.i)>s.coins||s.phase==='lost')return;
    pick=drag.i;selected=spot=null;
    // Keep capture on the stable container as the shop redraws the hero cards.
    $('shop').setPointerCapture(e.pointerId);shop()
@@ -151,6 +151,7 @@ function draw(now){
    line(x-8,y,x+8,y,'#fff',5);line(x,y-8,x,y+8,'#fff',5)
   }
  }
+ if(s.drill!=null)Lab.marks(s);
  if(spot)range(...spot,36,true);
  if(selected){
   range(selected.x,selected.y,TD.stats(selected).range,true);
