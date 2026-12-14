@@ -3,17 +3,18 @@
 namespace epochs {
 void skyOverFort(){
  palette(0x080b2b,0x6866ae,0x42296a,.013,{-.72,1,.22},{.41,.5,.82},{.51,.49,.68});
- nightSky({31,19,-67},10,0xb6e6ff);
+ ward::moon({31,19,-67},10,1);
  distant(false,true);
 }
 void centuries(){
  F v=ramp(82.64,85.68);
  fade=ramp(82.64,83.05);
  view({-3.6f+v*3,4.2f+2*v,8-4.42f*v},{0,5.49,-12},.565);
- skyOverFort();river(false,.25);
- box(world,{8,-1,-13},{13,2,8},0x181334);
- keep(world.at({8.76,0,-13},-.33,0,0,1.33),true,.91);
- for(int j=-2;j<=4;j++)pine(world.at({2.5f*j+4,-.31f,-9.97f},j,0,0,.65f+rng(14*j)*.63f),true);
+ palette(0x080b2b,0x6866ae,0x42296a,.013,{-.72,1,.22},{.41,.5,.82},{.51,.49,.68});
+ ward::moon({31,19,-67},10,ramp(83.14,85.55));
+ river(false,.20);
+ ward::crag(world.at({8.76,0,-13},-.18),.89);
+ ward::lattice({8.76,0,-13},7.66,10.31,1-ramp(84.5,85.59),0);
  // Clock hands race, then stop at the hour that Orin was promised.
  V center=cam+gaze*9-rightDir*3.52f;
  Pose clock{center,rightDir*1.30f,upDir*1.30f,gaze*(-1)};

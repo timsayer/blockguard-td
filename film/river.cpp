@@ -17,8 +17,8 @@ using F=float;
 F wave(F x){return sinf(x);}
 F sat(F a){return max(0.f,min(1.f,a));}
 F sm(F a){a=sat(a);return a*a*(3-2*a);}
-F t,clockTime;
-F speaking(){return jaw[clamp((int)lroundf(clockTime*24),0,int(sizeof(jaw)/sizeof(jaw[0]))-1)]/255.f;}
+F t,clockTime,filmTime;
+F speaking(){return jaw[clamp((int)lroundf(filmTime*24),0,int(sizeof(jaw)/sizeof(jaw[0]))-1)]/255.f;}
 F ramp(F a,F b){return sm((t-a)/(b-a));}
 F rng(int k){unsigned h=unsigned(k)*0x31414f41u+0x8996d6;h^=h>>16;h*=0x85ebca6b;h^=h>>13;return (h&65535)/65536.f;}
 struct V{
@@ -145,7 +145,7 @@ void halo(V o,F radius,int col,F amp=.8,F spine=0,bool force=false){
   buf[i]=buf[i]+c*k;
  }
 }
-void nightSky(V moon,F size,int color){
+void nightSky(V moon,F size,int color,F covered=-1){
  sky();
  for(int i=0;i<555;i++){
   V a=V{(rng(i)-.5f)*250,rng(i+191)*81-8,-83}+cam;
@@ -155,6 +155,20 @@ void nightSky(V moon,F size,int color){
  V a=project(moon);F r=lens*a.z*size;
  if(r>0)for(int j=max(0,int(a.y-r));j<min(H,int(a.y+r));j++)for(int x=max(0,int(a.x-r));x<min(W,int(a.x+r));x++)
   if((a.x-x)*(a.x-x)+(a.y-j)*(a.y-j)<r*r)buf[j*W+x]=rgb(color)*1.45f;
+ // Keep the eclipse in every view of the sky after the shield breaks.
+ if(covered<0)covered=filmTime>=99.65f?1:0;
+ if(covered>0){
+  V m=a;
+  F shadow=m.x-2.08f*r*(1-covered);
+  if(r<=0)return;
+  for(int y=max(0,int(m.y-r*1.13f));y<min(H,int(m.y+r*1.13f+1));y++)
+   for(int x=max(0,int(m.x-r*1.13f));x<min(W,int(m.x+r*1.13f+1));x++){
+    F d=hypotf(x-m.x,y-m.y)/r;
+    if(d<=1&&hypotf(x-shadow,y-m.y)<.984f*r)
+     buf[y*W+x]=V{12,6,29}+V{81,12,52}*(d*d*d*d);
+    if(d>.975f)buf[y*W+x]=buf[y*W+x]+V{190,24,51}*(covered*sat(1-abs(d-1)*8));
+   }
+ }
 }
 void snow(F count=460,int col=0xdbefff,F wind=.76){
  for(int i=0;i<count;i++){
@@ -428,14 +442,14 @@ void bridge(F fall){
   for(int j=0;j<13;j++)pine(world.at({d*(4.8f+rng(j)*6.1f),0,-1.3f-rng(j+97)*14},j,0,0,.84f+rng(j)*.96f),true);
  }
  for(int i=-10;i<=10;i++){
-  F x=i*.41f,d=max(0.f,t-fall-abs(i)*.097f);
+  F x=i*.41f,d=max(0.f,t-fall-(i+8)*.094f);
   if(d>1.01&&abs(i)<9)continue;
   if(abs(i)>=9)d=0;
   Pose p=world.at({x+.31f*d*wave(i),-.114f-d*d*5.25f,0},d*wave(4*i),d*wave(i)*4,d*(wave(7*i)*3.77f));
   box(p,{},{.387,.22,2.1f+rng(i)*.12f},i%3?0xb45a35:0x903b27);
   if(i%3==0)for(int m:{-1,1})box(p,{0,.43f,m*.96f},{.145,1.22,.145},plum);
-  if(i<10&&d<.7){
-   F next=abs(i+1)>=9?0:max(0.f,t-fall-abs(i+1)*.097f);
+  if(i<10&&d<.7&&!(filmTime>40.18&&filmTime<40.98)){
+   F next=abs(i+1)>=9?0:max(0.f,t-fall-(i+9)*.094f);
    if(next<.7)for(int m:{-1,1})rod(world,{x,.85f-d*3,m*.96f},{x+.42f,.85f-next*3,m*.96f},.038,0xc08346);
   }
  }
@@ -513,6 +527,10 @@ void orderToCut(){
  hero(world.at({-4.66f-1.9f*(t-32.9f),0,.61f},-1.45,0,0,.61),9,0,.14,.55,.6,1);
  snow(1060,0xffd8b1,2);
 }
+#include "crossing.h"
+#include "whisper.h"
+#include "shield.h"
+
 void glassScene(){
  F w=ramp(48,49.7),panic=ramp(56.65,59);
  bool tight=t>=62;
@@ -521,18 +539,8 @@ void glassScene(){
    tight?V{.58,1.82,-1.55}:go({.18,1.34,-.49},{.33,1.53,-1.6},45.8,59),tight?.5:.632,.019*wave(t));
  lamp({.71,1.4,-.02},0xff27da,.62,3.2);evil();hall();
  Pose glass=world.at({.61,1.44,-2},-.1);
- box(glass,{},{2.65,3.47,.11},0x150933);
- for(int d:{-1,1}){
-  box(glass,{1.37f*d,0,0},{.119,3.76,.2},gold,.39);
-  box(glass,{0,1.827f*d,0},{2.89,.15,.22},gold,.39);
-  rod(glass,{0,1.92,.1},{1.46f*d,1.32,.1},.059,0xffeb7f,.52);
- }
- gem(glass.at({0,1.69,.15},t,0,0,.46),gems[7]);
- hero(glass.at({0,-1.33,.18},.18,0,0,1.07),t<48.67?6:8,-.18,.115f*wave(t*3),.36 +w*1.18,1.23,0,0,.8);
+ whisper::mirror(glass,ramp(48.11,48.94));
  if(!tight)hero(world.at({-.78,0,.76f+panic*.44f},2.495),6,.09f*wave(t),.08-.19*w,.91+.39f*w,.23f+w,0,0,.81,true);
- for(int i=0;i<32;i++){
-  F d=t*.63f+i*.42f;halo(glass.point({1.18f*wave(d),1.59f*cosf(d),.46}),.14,0xe23adc,.68);
- }
  flash=126*ramp(48.46,48.67)*(1-ramp(48.71,49.26));
 }
 void angry(){
@@ -572,35 +580,12 @@ void bargain(){
   glassScene();
   if(t>64.54)flash=124*ramp(64.54,64.91);
  }else if(t>=64.9&&t<66.93){
-  // A short, cold replay of the bell that Orin has heard for years.
-  F now=t;t=33.37f+(now-64.9f)*.88f;
-  view(go({2.7,1.64,2.41},{3.53,1.37,1.67},33.37,35.17),{4.05,1.58,0},.56,.056);
-  frost();river(true,1);bridge(34.81);
-  hero(world.at({4.16,0,0},-.73),7,.22,.09,1.42+.57f*wave(7*t),1.9,0,1,1,true);
-  snow(980,0xb1eaff,2.58);
-  flash=128*(1-ramp(33.36,33.72))+89*ramp(34.91,35.14);t=now;
- }else if(t<75.07)angry();
- else{
-  // The brass outer ring curls into a crown. Eight memories drain away.
-  F release=ramp(75.25,76.92);
-  view(go({-1.84,1.19,2.46},{.89,1.03,2.51},75.07,77.5),{0,1.44,.13},.57);
-  lamp({0,1.66,1.26},0xff6611,.96,3);evil();hall();
-  F strike=ramp(75.73,76.2);
-  hero(world.at({0,0,0},.17),6,.03,.17f-.35f*strike,1.51+strike*.93f,1.46+strike*.76f,0,1,0,false,1);
-  V pt={-.4f+release*.4f,1.03f+.92f*release,.88};
-  if(release<.98)lantern(world.at(pt,3*release,0,0,1-release));
-  for(int i=0;i<8;i++){
-   F a=PI*i/4+release*2;
-   V star=pt+V{cosf(a),sinf(a)*.7f,-.17f}*(2.52f*(1-release));
-   halo(star,.48,gems[i],1.51,.4);
-   if(release<.99)rod(world,star,pt,.007+release*.011,gems[i],1);
-  }
-  if(release>.58)crown(world.at(pt+V{0,-.39,0},6*t,0,0,(release-.58f)*1.47f));
-  if(t>76.08)burst(pt,ramp(76.08,77.35),2.1,0xff9d20);
-  flash=164*ramp(77.13,77.5);
- }
+  // Replay the same run and broken crossing through the prisoner's glass.
+  F now=t;t=41.43f+now-64.9f;
+  crossing::runBack(true);
+  flash=128*(1-ramp(41.43,41.8))+89*ramp(43.19,43.45);t=now;
+ }else angry();
 }
-
 
 // Return to the ruined crossing. The camera stays on the same side of
 // the river, so the direction of the rescue is clear across the edit.
@@ -699,20 +684,25 @@ void rescue(){
 #include "rally.h"
 
 void plot(){
- lights.clear();flash=0;fade=ramp(0,.8)*(1-ramp(135.6,137.97));
- // Existing scene animations run on local time. Facial performance uses
- // the actual soundtrack time, including pauses and the memory replay.
- if(clockTime>=131.08f)t-=39;
- else if(clockTime>=121.34f){rally();finish();return;}
- else if(clockTime>=108.52f){t-=7;rescue();finish();return;}
- else if(clockTime>=103.39f)t-=30;
- else if(clockTime>=95.16f){guardians::awakening();finish();return;}
- else if(clockTime>=85.65f)t-=26;
- else if(clockTime>=82.65f){epochs::centuries();finish();return;}
- else if(clockTime>=77.5f)t-=23;
- else if(clockTime>=45.79f){bargain();finish();return;}
- else if(clockTime>=35.4f)t-=2.5f;
- else if(clockTime>=32.9f){orderToCut();finish();return;}
+ lights.clear();flash=0;fade=ramp(0,.8)*(1-ramp(149.6,151.97));
+ // filmTime is the audio clock. Preserve the local clocks of existing
+ // shots, particularly the eight transformations and the crew's salute.
+ if(filmTime>=96.65f){
+  clockTime=t=filmTime-14;
+  if(clockTime>=131.08f)t-=39;
+  else if(clockTime>=121.34f){rally();finish();return;}
+  else if(clockTime>=108.52f){t-=7;rescue();finish();return;}
+  else if(clockTime>=103.39f)t-=30;
+  else if(clockTime>=95.16f){guardians::awakening();finish();return;}
+  else if(clockTime>=85.65f)t-=26;
+  else {epochs::centuries();finish();return;}
+ }else if(filmTime>=90.65f){ward::seal();finish();return;}
+ else if(filmTime>=85.5f){clockTime-=8;t-=31;}
+ else if(filmTime>=81.07f){clockTime-=6;whisper::contact();finish();return;}
+ else if(filmTime>=51.79f){clockTime=t=filmTime-6;bargain();finish();return;}
+ else if(filmTime>=34){clockTime-=5;crossing::scene();finish();return;}
+ else if(filmTime>=20.32f)clockTime=t=filmTime-5;
+ else if(filmTime>=10.23f){ward::show();finish();return;}
  F move=wave(t*1.6),w;
  if(t<5.97){
   view(go({-3,2.26,5.8},{1.8,1.65,3.2},0,6),go({1,3.77,-8},{-1,5.05,-9},0,6),.614);
@@ -725,15 +715,6 @@ void plot(){
   lamp({0,1,1.47},0xffc277,.236,3);dusk();river(false,1);island();dock();
   hero(world.at({-.936,0,0},.651),0,-.13f*ramp(7,8.7),-.24+.23*ramp(6,7),.51f+.81f*ramp(6.46,7.71),.12,0,1,-.75);
   hero(world.at({.92,0,0},-.499),1,.21*move,-.22f*ramp(6.7,8),.57,.63+1.68f*ramp(7.9,8.6),0,0,-.25);
- }else if(t<15.32){
-  view(go({-7,6,8},{6,9,5},10,15.4),{0,4.84,-14},.612);
-  dusk();river(false,1);island();arch(7.13,0,1.17);boat(world.at({t*.84f-9,.05f*move-.27f,-6}));
-  for(int i=0;i<36;i++){
-   F a=i*.17452f,ang=a+.061f*t;V end={15*wave(ang),.26f+6.f*abs(wave(ang*.5f)),14*cosf(ang)-14};
-   halo(end,.56f,0x47ffe7,.94);
-   rod(world,end,{15*wave(ang+.17452f),.26f+6.f*abs(wave((ang+.17452f)*.5f)),14*cosf(ang+.17452f)-14},.034,0x65ffff,1.4);
-  }
-  fade*=1-ramp(14.46,15.24);
  }else if(t<20.98){
   fade=ramp(15.36,16.14);
   view(go({-8,3.3,6.1},{-3.14,1.54,3.18},15.34,20.98),{-4.56,1.09,0},.645);
@@ -747,29 +728,20 @@ void plot(){
   Pose bell=world.at({.19,1.32f+.085f*wave(t*6),.69},0,.4*wave(6*t),.12*move);
   cone(bell,{0,-.18,0},.193,.094,.208,gold,11,.24);ball(bell,{0,-.021,0},{.097,.131,.099},gold,.16);
   snow();fade*=1-ramp(28.13,29);
- }else if(t<37.47){
-  fade=ramp(29,29.55);w=ramp(29,37);
-  bool close=t>32.9&&t<35.46;
-  view(close?V{2.39f+move*.24f,1.67,2.48}:go({1.34,3.6,10.1},{-2.02,5.4,9},29,37.45),close?V{4.04,1.43,0}:V{0,.27,0},close?.54f:.685f,.047*move);
-  frost();river(true,1);bridge(34.81);
-  hero(world.at({-4.16,0,0},1.02),6,.23,-.06,.43,1.42*ramp(33,36),0,0,.83);
-  if(t<33)for(int j=0;j<3;j++)hero(world.at({2.63f-1.87f*(t-29)-1.68f*j,0,.6f},-1.45,0,0,.61f+.09f*(j!=0)),9+j,0,0,.4,.5,1,0,.75);
-  hero(world.at({4.16,0,0},-.73),7,.22,.09,1.42+.57f*wave(7*t),1.9,0,talk(33.3,35.3),1,true);
-  for(int i=0;i<7;i++)beast(world.at({9.f-.44f*(t-29)+i*.82f,0,.26f+(i%2)*.84f},-1.39),i);
-  snow(880,0xffdfc9,2.34);if(t>34.8)burst({0,0,0},sat((t-34.8)/2),4,0xff9321);
-  flash=211*(1-ramp(34.81,35.27))*ramp(34.63,34.82);
- }else if(t<43.29){
-  view(go({-1.74,1.21,2.11},{-3.94,1.63,1.54},37.47,43.32),{-4.14,1.682,0},.547);
-  lamp({-3.6,.9,1.32},0xff8849,.51,2.54);frost();river(true,1);bridge(34.81);
-  hero(world.at({-4.16,0,0},.43),6,.29f*(1-ramp(38,42)),.26f*ramp(39,42),.44,1.48f-ramp(38.67,41),0,talk(37.5,38.85),1,true);
-  snow(690);fade*=1-ramp(42.18,43.25);
- }
- else if(t<59.65){
+ } else if(t<59.65){
   w=ramp(55,58.96);flash=164*(1-ramp(54.5,54.76));
   view(go({-1.4,2.55,5.72},{.76,1.24,3.79},54.5,59.67),{0,1.91,0},.55,.06*move);
   evil();hall();portal(world.at({0,1.81,-2.5}),.37+2.34f*w);
   hero(world.at({0,.23f*w,.04},-.39f+.68f*w),t<56.74?6:8,0,-.22f*w,1.39f+.71f*(1-w),1.37f+.93f*(1-w),0,0,0,false,.8);
-  if(t<56.74)crown(world.at({0,2.43f+.67f*wave((t-54.5f)*1.56f)-ramp(55.85,56.74)*.26f,0},6*t));
+  if(t<56.74){
+   F rise=ramp(54.51,56.54);
+   crown(world.at({0,1.9f+.31f*wave(PI*rise)-.123f*rise,.024},.21f+6.28f*rise,0,0,.02f+.98f*rise));
+   for(int j=0;j<24;j++){
+    F u=j/24.f,a=7*u+4*t;
+    halo({.78f*wave(a),.56f+2.29f*u,.71f*cosf(a)},.29,u<.3?whisper::mint:whisper::purple,.83f);
+   }
+  }
+  lantern(world.at({-1.46,.29,.7}));
   burst({0,2,0},w,2.53,0xff3acc);flash+=209*ramp(56.46,56.74)*(1-ramp(56.81,57.22));fade*=1-ramp(58.99,59.62);
  }else if(t<64.66){
   epochs::battlements();
@@ -788,13 +760,11 @@ void plot(){
    beast(world.at({(i-2)*1.4f+.18f*wave(j+3*t),0,z},.13f*move,0,0,i==2?1.19f:.86f),i+j);
   }
  }else{
-  view(go({-4.81,1.43,.23},{3.4,6,1.93},92,98.4),{1,4,-16},.62);
-  evil();river(false,.29);island(1,true);snow(516,0xff6249);
-  for(int i=0;i<8;i++)halo({-5.f+i*1.65f,2.52f+3*wave(i*.45f),-9.32},.581,gems[i],1.32,.27);
+  ward::last();
  }
  finish();
 }
 int main(int argc,char**argv){
  if(argc<3)return 1;
- for(int i=atoi(argv[1]);i<atoi(argv[2]);i++){clockTime=t=i/24.f;plot();}
+ for(int i=atoi(argv[1]);i<atoi(argv[2]);i++){filmTime=clockTime=t=i/24.f;plot();}
 }

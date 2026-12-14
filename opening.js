@@ -2,48 +2,51 @@
 // is needed when the player switches off either music or voices.
 const Opening=(()=>{
  const cues=[
-[0.85,"Keeper","Eight kingdoms. Eight crystals, shining over Emerald Bay."],
+[0.85,"Keeper","Each of the eight kingdoms gave Emerald Bay a crystal."],
 [6.15,"Ember","Look, Frost. The last ferry’s home."],
-[10.22,"Keeper","Together, the lights kept the shadow creatures out."],
-[16.13,"Keeper","Long ago, a boy called Orin kept watch here with his sister, Nell."],
-[21.35,"Nell","One bell means wait. Two means come home."],
-[25.45,"Orin","I’ll wait for two, Nell. I promise."],
-[29.15,"Keeper","Then came war. Only one bridge stood between the enemy and the bay."],
-[33.2,"Orin","Cut the ropes! Save the bay!"],
-[35.98,"Nell","Orin! Wait!"],
-[40.04,"Orin","Nell!"],
-[41.52,"Keeper","He’d saved the bay. But Nell was on the wrong side."],
-[45.94,"Keeper","For years, the Time Crystal showed him that night. Over and over."],
-[51.14,"Orin","I promised her I’d wait."],
-[53.77,"Reflection","Give me one memory from each kingdom. I’ll give you that hour again."],
-[59.14,"Orin","No. Those memories aren’t mine to give."],
-[62.71,"Reflection","Then watch it happen again."],
-[65.43,"Nell","Orin! Wait!"],
-[67.68,"Orin","I saved them all!"],
-[70.03,"Orin","Who saved my sister?"],
-[73.6,"Orin","Take the memories."],
-[75.28,"Orin","Give me back my sister!"],
-[77.76,"Keeper","He made a crown from his lantern and became the Shadow King."],
-[86.04,"Shadow King","Four hundred years. You promised me one hour."],
-[90.94,"Shadow King","Bring me all eight crystals. Time will obey me!"],
-[95.38,"Keeper","The King gave each beast a stolen crystal."],
-[98.99,"Keeper","One by one, they grew into mighty guardians."],
-[103.56,"Keeper","The lights went out. The shadows poured in."],
-[108.74,"Ember","Frost! We need a bridge!"],
-[114.22,"Ember","Quick! Across the ice!"],
-[121.52,"Ember","Captain! You came!"],
-[123.32,"Ember","The shadows are heading straight for the town!"],
-[125.99,"Ember","We need you. All of us."],
-[128.08,"Ember","Help us beat Brambleback and win back our crystal!"],
-[131.28,"Keeper","Relight all eight kingdoms. Then face the King in his fortress."]
+[10.22,"Keeper","The crystals gather moonlight and weave it into a shield."],
+[14.47,"Keeper","Watch what happens when a shadow beast tries to get through."],
+[21.13,"Keeper","Before the shield, Orin and his sister Nell kept watch here."],
+[26.35,"Nell","One bell means wait. Two means come home."],
+[30.45,"Orin","I’ll wait for two, Nell. I promise."],
+[34.15,"Keeper","Then came war. Smoke hid the far end of the last bridge."],
+[38.2,"Orin","Everyone’s across! Cut the ropes!"],
+[41.98,"Nell","Wait! Orin, wait!"],
+[45.7,"Orin","Nell! No, no, no!"],
+[47.66,"Keeper","Only then did he see his sister on the far bank."],
+[51.94,"Keeper","The Whisper, a spirit trapped in a mirror, made Orin relive that night."],
+[57.14,"Orin","I promised her I’d wait."],
+[59.77,"Reflection","Touch the glass. Give me one memory from each kingdom. I’ll give you that hour again."],
+[65.14,"Orin","No. Those memories aren’t mine to give."],
+[68.71,"Reflection","Then watch it happen again."],
+[71.43,"Nell","Wait! Orin, wait!"],
+[73.68,"Orin","I saved them all!"],
+[76.03,"Orin","Who saved my sister?"],
+[79.6,"Orin","Take the memories."],
+[81.28,"Orin","Give me back my sister!"],
+[84.9,"Keeper","The spirit took the memories. Its touch turned Orin into the Shadow King."],
+[90.86,"Keeper","The eight kingdoms raised the shield. It trapped him in a fortress far across the sea."],
+[97.19,"Keeper","But once every four hundred years, the Black Moon steals the light."],
+[102.6,"Shadow King","At last! The shield is down!"],
+[104.94,"Shadow King","Bring me all eight crystals. Time will obey me!"],
+[109.38,"Keeper","The King gave each beast a stolen crystal."],
+[112.99,"Keeper","One by one, they grew into mighty guardians."],
+[117.56,"Keeper","The lights went out. The shadows poured in."],
+[122.74,"Ember","Frost! We need a bridge!"],
+[128.22,"Ember","Quick! Across the ice!"],
+[135.52,"Ember","Captain! You came!"],
+[137.32,"Ember","The shadows are heading straight for the town!"],
+[139.99,"Ember","We need you. All of us."],
+[142.08,"Ember","Help us beat Brambleback and win back our crystal!"],
+[145.28,"Keeper","Win back all eight crystals. Then defeat the Shadow King in his fortress!"]
 ];
  // Keep the speaker colour and name stable across cuts and flashbacks.
- const colours={Keeper:'#ffe9af',Ember:'#ffb27e',Orin:'#8ae2ff',Nell:'#86ffda',Reflection:'#e5a4ff','Shadow King':'#ff9bd3'};
- const labels={Keeper:'Narrator',Reflection:'Orin’s reflection'};
+ const colours={Keeper:'#ffe9af',Ember:'#ffb27e',Orin:'#8ae2ff',Nell:'#86ffda',Reflection:'#8dffe7','Shadow King':'#ff9bd3'};
+ const labels={Keeper:'Narrator',Reflection:'The Whisper'};
  function run(done,legacy,captain){
   const el=document.createElement('dialog');
   el.id='firstFilm';el.setAttribute('aria-label','The last bell');
-  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg?v=25" src="film/bell.mp4?v=25"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="138" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
+  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg?v=26" src="film/bell.mp4?v=26"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="152" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
   document.body.append(el);el.showModal();
   const one=q=>el.querySelector(q),v=one('video'),caption=one('.ffSubs'),seek=one('input'),cover=one('.ffStart'),play=one('.ffPlay'),mic=one('.ffMic');
   let attempt=0,stem,closed=false,position=-2,watchdog;
@@ -66,7 +69,7 @@ const Opening=(()=>{
    mic.textContent=voices?'Voice on':'Voice off';mic.setAttribute('aria-pressed',String(voices));
    v.muted=!(sound&&voices);stem?.pause();stem=null;
    if(sound!==voices){
-    stem=new Audio(voices?'audio/river.mp3?v=25':'audio/bells.mp3?v=24');
+    stem=new Audio(voices?'audio/river.mp3?v=26':'audio/bells.mp3?v=26');
     stem.onerror=()=>{if(!closed)mic.textContent='Subtitles'}
    }
   }
@@ -83,9 +86,9 @@ const Opening=(()=>{
     }
    }
    const reading=n<0?0:Math.max(2.1,Math.min(6,.8+cues[n][2].length/14));
-   caption.hidden=n<0||now>Math.min(cues[n][0]+reading,(cues[n+1]?.[0]||136)-.15);
+   caption.hidden=n<0||now>Math.min(cues[n][0]+reading,(cues[n+1]?.[0]||150)-.15);
    // The dates are in the picture so native fullscreen playback retains them.
-   const title=now>=119.56&&now<120.41?'One bell…':now>=120.41&&now<121.39?'Two. Home.':now>135.57?'BLOCKGUARD   TD':'';
+   const title=now>=133.56&&now<134.41?'One bell…':now>=134.41&&now<135.39?'Two. Home.':now>149.9?'BLOCKGUARD   TD':'';
    if(head.textContent!==title)head.textContent=title;
    if(stem&&!v.paused&&Math.abs(stem.currentTime-now)>.32)stem.currentTime=now
   }
@@ -120,7 +123,7 @@ const Dialogue=(()=>{
  function cached(name){
   if(!files.has(name)){
    if(files.size>=2)files.delete(files.keys().next().value);
-   const task=fetch('audio/'+name+'.mp3'+(name==='captain'?'?v=22':'')).then(r=>{
+   const task=fetch('audio/'+name+'.mp3'+(name==='captain'?'?v=22':name==='book7'?'?v=26':'')).then(r=>{
     if(!r.ok)throw Error('No track');return r.arrayBuffer()
    }).then(bytes=>ac.decodeAudioData(bytes));
    files.set(name,task);task.catch(()=>files.delete(name))

@@ -13,8 +13,8 @@ Style: Rule,DejaVu Sans,22,&H0066BDFF,&H0066BDFF,&H00180918,&H80090816,0,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 1,0:00:14.78,0:00:18.01,Era,,0,0,0,,{\pos(640,60)\fad(460,530)\blur0.6}400 YEARS AGO
-Dialogue: 1,0:00:14.94,0:00:17.04,Rule,,0,0,0,,{\pos(640,105)\fad(420,440)}━━━━━━  ◆  ━━━━━━
-Dialogue: 1,0:01:22.69,0:01:25.62,Era,,0,0,0,,{\pos(357,240)\fs107\fsp6\fad(440,390)\blur0.7}400
-Dialogue: 1,0:01:22.79,0:01:25.62,Era,,0,0,0,,{\pos(357,329)\fs65\fad(460,390)\blur0.6}YEARS LATER
-Dialogue: 1,0:01:22.91,0:01:25.59,Rule,,0,0,0,,{\pos(357,391)\fad(500,350)}━━━━━━  ◆  ━━━━━━
+Dialogue: 1,0:00:19.78,0:00:23.01,Era,,0,0,0,,{\pos(640,60)\fad(460,530)\blur0.6}OVER 400 YEARS AGO
+Dialogue: 1,0:00:19.94,0:00:22.04,Rule,,0,0,0,,{\pos(640,105)\fad(420,440)}━━━━━━  ◆  ━━━━━━
+Dialogue: 1,0:01:36.69,0:01:39.62,Era,,0,0,0,,{\pos(357,240)\fs107\fsp6\fad(440,390)\blur0.7}400
+Dialogue: 1,0:01:36.79,0:01:39.62,Era,,0,0,0,,{\pos(357,329)\fs65\fad(460,390)\blur0.6}YEARS LATER
+Dialogue: 1,0:01:36.91,0:01:39.59,Rule,,0,0,0,,{\pos(357,391)\fad(500,350)}━━━━━━  ◆  ━━━━━━

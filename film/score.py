@@ -3,11 +3,17 @@ from scipy import signal, ndimage
 import numpy as np, wave,os
 from pathlib import Path
 R=24000
-score=np.zeros(R*138)
+score=np.zeros(R*152)
+# Keep timings relative to the previous edition for the recurring themes.
+# New sound effects use the final 152-second timeline directly.
+absolute=False
+def film_time(t):
+ if absolute:return t
+ return t+(14 if t>=82.61 else 8 if t>=77.5 else 6 if t>=35.4 else 5 if t>=14.8 else 0)
 rng=np.random.default_rng(404)
 voice=np.load(Path(os.environ['KOKORO_DIR'])/'out/voices.npy')
 def add(t,a):
- start=int(t*R)
+ start=int(film_time(t)*R)
  score[start:start+len(a)]+=a[:len(score)-start]
 def ring(t,f,g,d=4):
  x=np.arange(int(R*d))/R
@@ -61,24 +67,29 @@ melody(121,[74,77,81,79,77,72,74,69,72,77,79,81,81,85,86,93])
 for at in [22.28,23.28,35.59,65.01,119.55,120.44]:
  ring(at,521,.213,2.85);ring(at,260,.104,3.3)
 for at in [14.84,45.7,82.62,85.67,135.08]:ring(at,260,.18,4)
-for at in [28.89,30,31.5,32.61,34.82,37.32,45.66,48.66,53.4,59,62.22,64.96,66.95,68.52,70.08,75.14,76.44,77.55,79.74,81.5,90.77,94.92,103.39,108.52,111.16,114.36,121.34,128.1,131.1,135.06]:drum(at,.32,1.47)
+for at in [28.89,30,31.5,32.61,34.82,45.66,48.66,53.4,59,62.22,64.96,66.95,68.52,70.08,75.14,76.44,77.55,79.74,81.5,90.77,94.92,103.39,108.52,111.16,114.36,121.34,128.1,131.1,135.06]:drum(at,.32,1.47)
 for at in np.arange(91,114,.5):drum(at,.148,1)
 for at in [57.68,58.04,60.3,60.66,62.02,62.38,67.35,67.71,69.41,69.77,72.59,72.95]:drum(at,.129,.74)
 wind(0,15,.014,186);wind(15,25,.03,133);wind(28,9,.061,203)
 steps(29,20,.208,.112)
-wind(37.09,3.02,.15,73)
-for i in range(29):wind(37.3+i*.051,.127,.105,14+i*6)
+# A dry crack, falling boards, then running feet through the smoke.
+absolute=True
+wind(40.23,1.83,.132,73)
+wind(40.31,.12,.237,5)
+drum(40.4,.31,1.38)
+for i in range(29):wind(40.37+i*.051,.127,.105,14+i*6)
 for i in range(8):
- at=37.32+i*.126
+ at=40.4+i*.126
  ring(at,226-i*13,.115,.186)
  drum(at,.104,.32)
-wind(39.1,1.6,.101,34)
+wind(41.38,1.27,.076,34)
+steps(41.04,10,.219,.124)
+absolute=False
 wind(46,15,.032,207);wind(61.2,5.4,.026,87);wind(67.1,5.2,.043,101)
 wind(75.1,5.78,.069,75);wind(90,6,.09,81);wind(103,9,.041,98)
 swell(47.91,1.12,130,53,.114);swell(64.51,.73,159,73,.124)
 swell(67.15,1.41,59,111,.088);swell(75.4,2.05,72,201,.132)
 for i in range(8):
- ring(75.54+i*.189,1260*2**(-i*.18),.076,1.07)
  ring(91.44+i*.24,1235*2**(-i*.25),.135,1.32)
 for at in np.arange(103.75,108.39,.231):wind(at,.17,.075,112)
 # Ice locks from one bank to the other, then the wooden landing.
@@ -107,6 +118,32 @@ for at,f in [(127.52,784),(127.86,1175)]:
  ring(at,f,.16,1.5)
  wind(at,.31,.081,14)
 swell(128.06,.91,128,347,.063)
+absolute=True
+# The same eight notes trace both shields.
+for at in [11.2,92.31]:
+ melody(at,[74,77,81,79,77,72,74,69],.189,.079)
+ swell(at+.61,2.18,104,292,.047)
+ wind(at,2.74,.036,131)
+chord(15.71,[33,40,52,57],4.7,.86)
+steps(15.48,7,.301,.108)
+swell(17.48,.48,144,630,.087)
+ring(17.78,783,.174,1.62)
+ring(17.81,1046,.13,1.44)
+drum(17.77,.339,1)
+wind(17.69,.58,.091,27)
+drum(18.85,.189,.65)
+# A single tap on glass. Invert the sound as it travels up his arm.
+ring(83.34,1319,.154,1.63)
+ring(83.35,440,.156,1.83)
+swell(83.31,2.33,187,42,.168)
+chord(83.48,[28,35,43,46],2.53,.64)
+wind(83.46,2.46,.061,69)
+chord(90.38,[38,45,53,64],3.6)
+chord(93.58,[34,41,53,62],3.27,.92)
+wind(90.21,6.72,.057,212)
+ring(95.1,521,.113,2.5)
+swell(98.51,1.24,266,44,.157)
+wind(98.35,1.51,.104,88)
 for delay,g in [(.126,.125),(.318,.085),(.485,.062)]:
  n=int(R*delay);score[n:]+=score[:-n]*g
 score*=np.minimum(1,np.arange(len(score))[::-1]/(R*1.81))
@@ -122,5 +159,5 @@ def master(x):
 def write(dest,a):
  with wave.open(dest,'wb') as w:
   w.setparams((1,2,R,0,'NONE',''));w.writeframes((master(a)*32760).astype('<i2').tobytes())
-write('/tmp/score24.wav',score*.90)
-write('/tmp/mix24.wav',voice+score*(.91-.55*duck))
+write('/tmp/score26.wav',score*.90)
+write('/tmp/mix26.wav',voice+score*(.91-.55*duck))

@@ -30,6 +30,14 @@ with sync_playwright() as p:
     ev("""()=>{player.xp=[154000,19100,5000,0,0,0];player.winter=31;player.clears={'adventure-0':100};
         for(let i=0;i<9;i++)for(let j=0;j<3;j++)player.clears[storySlot(i,j)]??=40;save()}""")
     tap('[data-book="7"]');check('archive');tap('#fullFilm');tap('.cine-skip')
+    # The spirit, not a second King, makes the bargain in the archive.
+    assert ev("""()=>{
+        const shots=Chronicle.film(7,2);
+        return shots[1][1]==='The Whisper' && shots[1][5].action==='whisper'
+          && shots.every(s=>VoiceIndex[s[1]+'|'+s[2]]?.[0]==='book7')
+    }""")
+    tap('[data-film="2"]');tap('.cine-next');tap('.cine-next')
+    t.wait_for_timeout(200);check('archiveMirror');tap('.cine-skip')
     ev('Captain.studio()')
     tap('[data-pick="0"]');tap('[data-page="1"]');tap('[data-pick="11"]')
     tap('[data-page="2"]');tap('[data-pick="4"]');tap('#wearLook');check('hat')
@@ -40,36 +48,44 @@ with sync_playwright() as p:
     ev("collection({...publicProfile(),name:'Guest'})");check('compare')
     ev('home()');click('intro');check('intro')
     t.wait_for_function('document.querySelector("#firstFilm video")?.readyState>=2')
-    ev('window.movie=document.querySelector("#firstFilm video");movie.pause();movie.currentTime=34')
+    ev('window.movie=document.querySelector("#firstFilm video");movie.pause();movie.currentTime=36')
     t.wait_for_function('!movie.seeking')
     check('bridge')
-    assert ev('movie.duration===138')
-    ev('movie.currentTime=69.98')
+    assert ev('document.querySelector(".ffSeek").max==="152"')
+    assert ev('movie.duration===152')
+    ev('movie.currentTime=76.1')
     t.wait_for_function('!movie.seeking')
     t.wait_for_function('document.querySelector(".ffSubs span").textContent.includes("sister")')
     assert ev('document.querySelector(".ffSubs b").textContent==="Orin"')
     check('anger')
-    ev('movie.currentTime=80.8')
+    ev('movie.currentTime=88.8')
     t.wait_for_function('!movie.seeking')
     check('crown')
-    for sec,tag,words in [(16.7,'oldBay','Orin'),(84,'centuries',''),(87,'fort','hundred years'),
-                          (95.85,'shards','stolen crystal'),(100,'guardians','guardians'),
-                          (102.7,'eight',''),(119.9,'firstBell',''),(120.75,'homeBell',''),
-                          (122.4,'welcome','You came'),(127.4,'salute','All of us')]:
+    for sec,tag,words in [(12,'shield','moonlight'),(17.8,'rebound','shadow beast'),
+                          (21.7,'oldBay','Orin'),(39,'order','ropes'),(40.8,'snap',''),
+                          (42.6,'NellWait','Orin, wait'),(46.2,'realisation','Nell!'),
+                          (55,'spirit','mirror'),(60.4,'touch','Touch'),(83.7,'pact',''),
+                          (93,'prison','across'),(98,'centuries','hundred years'),(103,'fort','shield is down'),
+                          (109.95,'shards','stolen crystal'),(114,'guardians','guardians'),
+                          (116.7,'eight',''),(133.9,'firstBell',''),(134.75,'homeBell',''),
+                          (136.4,'welcome','You came'),(141.4,'salute','All of us'),
+                          (147,'finalFort','defeat the Shadow King in his fortress')]:
         ev('sec=>movie.currentTime=sec',sec)
         t.wait_for_function('!movie.seeking&&movie.readyState>=2')
         if words:
             t.wait_for_function('words=>document.querySelector(".ffSubs span").textContent.includes(words)',arg=words)
+        if tag=='touch':
+            assert ev('document.querySelector(".ffSubs b").textContent==="The Whisper"')
         title=ev('document.querySelector(".ffTitle").textContent')
         assert title=={'firstBell':'One bell…','homeBell':'Two. Home.'}.get(tag,''),tag
         check(tag)
-    ev('movie.currentTime=116.7')
+    ev('movie.currentTime=130.7')
     t.wait_for_function('!movie.seeking')
     check('crossing')
     # Ember speaks over both the ferry close-up and the crew on the dock.
     # Make sure the longest caption leaves their faces clear on small phones.
     assert ev('movie.videoWidth*9===movie.videoHeight*20')
-    for sec,tag in [(7,'ferry'),(112,'staff'),(130.4,'crew')]:
+    for sec,tag in [(7,'ferry'),(126,'staff'),(144.4,'crew')]:
         ev('sec=>movie.currentTime=sec',sec)
         t.wait_for_function('!movie.seeking&&movie.readyState>=2')
         check(tag)

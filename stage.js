@@ -2,7 +2,7 @@
 const Stage=(()=>{
  const {sin,cos,PI}=Math;
  const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
- const midnight=new Set(['night','eyes','king','rift','glass','storm','theft','scatter','march','flee','bridge']);
+ const midnight=new Set(['night','eyes','king','rift','glass','whisper','storm','theft','scatter','march','flee','bridge']);
  function paint(c,shot,p,t,tools){
   const {action:a,hero:h,friend:b,world:m,sequence:q=0}=shot[5];
   const {rect,poly,oval,glint,halo,portal,jewel,block,burst,bat,scenery,light}=tools;
@@ -175,6 +175,42 @@ const Stage=(()=>{
   else c.drawImage(front,-112+107*w,0);
   if(dark)rect(0,0,960,460,'#15052866');
   switch(a){
+   case 'whisper':{
+    // Orin sees a single eye in the glass. Only the hand reaches through.
+    const touch=q===10?ease(p*1.8):q===12?1:0,x=601,y=158+beat*4;
+    rect(0,0,960,460,'#1a052685');
+    halo(591,209,293,'#bd46ff','7d');
+    const rim=[433,78,600,21,766,78,766,392,433,392];
+    poly(rim,'#f8b555',5);
+    poly([444,86,600,34,755,86,755,380,444,380],'#140b32');
+    for(const d of [-1,1]){
+     for(let j=0;j<38;j++){
+      const a=j/37,r=12-a*7;
+      oval(x+d*(63+37*sin(7*a+t*1.9)),351-256*a,r,r,'#6f43ad')
+     }
+     for(let j=0;j<7;j++)oval(x+162*d,93+j*46,4,5,'#50ffef')
+    }
+    halo(x,y,125,'#1cffe1','85');
+    for(const [r,col] of [[106,'#80ffe1'],[98,'#131135']]){
+     c.fillStyle=col;c.beginPath();c.moveTo(x-r,y);
+     for(const d of [1,-1])c.quadraticCurveTo(x,y-d*r*.81,x+r*d,y);
+     c.fill()
+    }
+    oval(x-22+beat*6,y,23,34,'#36f4da');
+    oval(x-22+beat*6,y,7,32,'#0b0832');
+    oval(x-30+beat*6,y-14,6,7,'#ffffff');
+    const palm=542-75*touch;
+    if(q===10||q===12){
+     halo(palm,281,83,'#62ffeb');
+     rect(palm-19,261,43,44,'#54e4f6');
+     for(let j=0;j<4;j++)rect(palm-19+j*11,227+Math.abs(j-1)*6,9,38,'#9dfff7');
+     poly([palm-14,280,palm-39,260,palm-44,269,palm-16,301],'#99fff3')
+    }
+    actor(9,285+66*touch,402,294,false,0,.4+1.36*touch);
+    if(touch>.83)halo(456,275,68+beat*12,'#d0fff9');
+    if(q===12)poly([273,149,252,80,316,119,351,50,386,119,450,80,429,149],'#ffbc45',4);
+    break
+   }
    case 'clue':clue(shot[5].subject);break;
    case 'dawn':case 'sky':case 'scatter':case 'theft':{
     const take=a==='theft',drop=a==='scatter',sun=a==='sky';
@@ -340,7 +376,7 @@ const Soundtrack=(()=>{
   }
   function fallback(shot){
    try{
-    const who=shot[1],guests=['Keeper','Shadow King','Dream King','Reflection'],list=speech.getVoices().filter(v=>v.localService&&/^en\b/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
+    const who=shot[1],guests=['Keeper','Shadow King','Dream King','Reflection','The Whisper'],list=speech.getVoices().filter(v=>v.localService&&/^en\b/i.test(v.lang)).sort((a,b)=>Number(b.lang==='en-GB')-Number(a.lang==='en-GB'));
     // Never read a child's chosen username or a private team name to a voice service.
     let line=shot[2];
     if(captain!=='Captain'&&/^[a-zA-Z0-9]{1,10}$/.test(captain))

@@ -559,166 +559,6 @@ const VoiceIndex={
   51.8241,
   3.2767
  ],
- "Keeper|Before he wore a crown, Orin carried a lamp on the midnight ferry.": [
-  "book7",
-  0.25,
-  3.5413
- ],
- "Nell|One ring means wait. Two means come home. Promise you’ll remember.": [
-  "book7",
-  4.1213,
-  3.394
- ],
- "Orin|I promise. There’s one more boat on the ice. Hold the rope.": [
-  "book7",
-  7.8453,
-  3.2842
- ],
- "Keeper|When the kingdoms asked for a Captain, eight hands pointed to him.": [
-  "book7",
-  11.4595,
-  3.4735
- ],
- "Keeper|The sky rained ash. Seven bridges burned. One still stood.": [
-  "book7",
-  15.263,
-  3.8187
- ],
- "Orin|Cut the ropes! If the Host crosses, we lose the whole bay!": [
-  "book7",
-  19.4117,
-  3.2248
- ],
- "Keeper|Only when the smoke cleared did he see the little lamp on the far bank.": [
-  "book7",
-  22.9665,
-  3.8187
- ],
- "Orin|She rang once. I never heard the second bell.": [
-  "book7",
-  27.1151,
-  2.6103
- ],
- "Orin|I’ve watched this crossing eight thousand times. Let me change it once.": [
-  "book7",
-  30.0555,
-  3.907
- ],
- "Reflection|Give me one memory from every kingdom. I’ll give you another hour.": [
-  "book7",
-  34.2925,
-  5.0667
- ],
- "Keeper|He laid his lamp on the glass. Eight thin shadows reached out.": [
-  "book7",
-  39.6891,
-  3.7973
- ],
- "Keeper|The next morning eight families had forgotten the names of their children.": [
-  "book7",
-  43.8165,
-  3.3707
- ],
- "Keeper|He melted the lantern. There would be no more last boats home.": [
-  "book7",
-  47.5171,
-  3.392
- ],
- "Orin|If the clock never moves, no one has to say goodbye.": [
-  "book7",
-  51.2391,
-  3.3253
- ],
- "Keeper|The watch called him by his name. He turned every face to the wall.": [
-  "book7",
-  54.8944,
-  3.7543
- ],
- "Shadow King|Orin is gone. You may call me your King.": [
-  "book7",
-  58.9787,
-  2.7618
- ],
- "Keeper|At dawn the wells were full of eyes. At dusk the eyes had feet.": [
-  "book7",
-  62.0705,
-  3.7727
- ],
- "Keeper|The King walked into Moon Marsh with a thousand copies of himself.": [
-  "book7",
-  66.1732,
-  3.3707
- ],
- "Keeper|A gardener tipped a basket of lilies into the river.": [
-  "book7",
-  69.8739,
-  2.6643
- ],
- "Shadow King|I watched my army disappear under a carpet of flowers.": [
-  "book7",
-  72.8682,
-  3.9896
- ],
- "Keeper|Eight guardians closed eight gates. The King was trapped under the mountain.": [
-  "book7",
-  77.1878,
-  4.0747
- ],
- "Keeper|Ticktock left one small passage. How else would he wind the clock?": [
-  "book7",
-  81.5925,
-  3.6853
- ],
- "Shadow King|I could not squeeze through. But my voice could.": [
-  "book7",
-  85.6078,
-  3.1441
- ],
- "Keeper|The first person to hear him was a beekeeper in Moon Marsh.": [
-  "book7",
-  89.0819,
-  3.3707
- ],
- "Venom|I kept a second list. Breathe on the paper, Captain.": [
-  "book7",
-  92.7826,
-  3.2098
- ],
- "Ranger|That last name. It’s the same as the one on the ferry.": [
-  "book7",
-  96.3224,
-  2.8335
- ],
- "Shadow King|Close that book. I am giving you one chance.": [
-  "book7",
-  99.4859,
-  3.1441
- ],
- "Ember|Run! I’ll take the book. You take the lamp!": [
-  "book7",
-  102.96,
-  2.6952
- ],
- "Ember|Kit! I brought the spoon. I didn’t know what else to bring.": [
-  "book7",
-  105.9852,
-  3.1211
- ],
- "Kit|Help me with the door. There are hundreds of us behind it.": [
-  "book7",
-  109.4363,
-  3.0728
- ],
- "Nell|Two rings, Orin. It was always time to come home.": [
-  "book7",
-  112.8391,
-  2.7951
- ],
- "Keeper|Far away, in a room without clocks, the King took off his crown.": [
-  "book7",
-  115.9642,
-  3.4306
- ],
  "Shadow King|My crown! No. I can hear the ferry bell again.": [
   "quest0",
   0.25,
@@ -1658,5 +1498,165 @@ const VoiceIndex={
   "captain",
   7.0168,
   3.5737
+ ],
+ "Keeper|Before he wore a crown, Orin carried a lamp on the midnight ferry.": [
+  "book7",
+  0.25,
+  3.5413
+ ],
+ "Nell|One ring means wait. Two means come home. Promise you’ll remember.": [
+  "book7",
+  4.1213,
+  3.4521
+ ],
+ "Orin|I promise. There’s one more boat on the ice. Hold the rope.": [
+  "book7",
+  7.9035,
+  3.2395
+ ],
+ "Keeper|When the kingdoms asked for a Captain, eight hands pointed to him.": [
+  "book7",
+  11.4729,
+  3.4949
+ ],
+ "Keeper|The sky rained ash. Seven bridges burned. One still stood.": [
+  "book7",
+  15.2978,
+  3.8187
+ ],
+ "Orin|Everyone’s across! Cut the ropes!": [
+  "book7",
+  19.4465,
+  2.1237
+ ],
+ "Keeper|Nell ran out of the smoke just as the bridge fell.": [
+  "book7",
+  21.9002,
+  2.6027
+ ],
+ "Orin|She rang once. I never heard the second bell.": [
+  "book7",
+  24.8328,
+  2.5261
+ ],
+ "Orin|I’ve watched this crossing eight thousand times. Let me change it once.": [
+  "book7",
+  27.689,
+  3.781
+ ],
+ "The Whisper|Give me one memory from every kingdom. I’ll give you that hour again.": [
+  "book7",
+  31.7999,
+  4.6027
+ ],
+ "Keeper|Orin touched the glass. A cold hand pressed back.": [
+  "book7",
+  36.7326,
+  3.0933
+ ],
+ "Keeper|The next morning eight families had forgotten the names of their children.": [
+  "book7",
+  40.1559,
+  3.3707
+ ],
+ "Keeper|The spirit gave Orin a crown of shadows. The lost hour never came.": [
+  "book7",
+  43.8566,
+  4.032
+ ],
+ "Orin|If the clock never moves, no one has to say goodbye.": [
+  "book7",
+  48.2186,
+  3.218
+ ],
+ "Keeper|The watch called him by his name. He turned every face to the wall.": [
+  "book7",
+  51.7666,
+  3.8095
+ ],
+ "Shadow King|Orin is gone. You may call me your King.": [
+  "book7",
+  55.906,
+  2.5843
+ ],
+ "Keeper|At dawn the wells were full of eyes. At dusk the eyes had feet.": [
+  "book7",
+  58.8203,
+  3.8367
+ ],
+ "Keeper|A thousand reflections of the King marched into Moon Marsh.": [
+  "book7",
+  62.987,
+  3.1787
+ ],
+ "Keeper|A gardener tipped a basket of lilies into the river.": [
+  "book7",
+  66.4957,
+  2.6643
+ ],
+ "Shadow King|I watched my army disappear under a carpet of flowers.": [
+  "book7",
+  69.49,
+  3.4292
+ ],
+ "Keeper|Across the sea, the shield held the King inside his mountain fortress.": [
+  "book7",
+  73.2492,
+  3.8187
+ ],
+ "Keeper|Under the stone, a clockmaker had left a passage to wind the clock.": [
+  "book7",
+  77.3979,
+  3.6458
+ ],
+ "Shadow King|I could not squeeze through. But my voice could.": [
+  "book7",
+  81.3736,
+  2.7117
+ ],
+ "Keeper|The first person to hear him was a beekeeper in Moon Marsh.": [
+  "book7",
+  84.4153,
+  3.3707
+ ],
+ "Venom|I kept a second list. Breathe on the paper, Captain.": [
+  "book7",
+  88.116,
+  3.2
+ ],
+ "Ranger|That last name. It’s the same as the one on the ferry.": [
+  "book7",
+  91.646,
+  2.9125
+ ],
+ "Shadow King|Close that book. I am giving you one chance.": [
+  "book7",
+  94.8884,
+  2.6992
+ ],
+ "Ember|Run! I’ll take the book. You take the lamp!": [
+  "book7",
+  97.9176,
+  2.8642
+ ],
+ "Ember|Kit! I brought the spoon. I didn’t know what else to bring.": [
+  "book7",
+  101.1118,
+  3.2767
+ ],
+ "Kit|Help me with the door. There are hundreds of us behind it.": [
+  "book7",
+  104.7185,
+  3.4983
+ ],
+ "Nell|Two rings, Orin. It was always time to come home.": [
+  "book7",
+  108.5468,
+  2.7933
+ ],
+ "Keeper|Far away, in a room without clocks, the King took off his crown.": [
+  "book7",
+  111.6701,
+  3.4773
  ]
 };
