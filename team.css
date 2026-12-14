@@ -100,3 +100,16 @@
 .teamPanel #codeHint{min-height:2.6em;text-align:center;margin:.5em 0}
 .teamPanel .complete+#codeHint{color:#bbf995}
 .teamPanel .green:disabled{filter:grayscale(.8);opacity:.64}
+.teamMenu [data-do="tmJoin"]{margin-bottom:.55em}
+.teamPanel .inviteMessage{border:2px solid #fcbe55;background:#331e23;color:#ffe7b2;font-weight:700;line-height:1.35;padding:.65em .8em;border-radius:.65em}
+.teamPanel.lobby #tmError{background:#102345;border-radius:.6em;padding:.65em;color:#9cfce7;text-align:center}
+.teamPanel.lobby .tmCode{margin:.6em auto}
+.teamPanel.lobby #tmError,.teamPanel.lobby .small{margin:.5em 0}
+.teamPanel .codeHint#codeHint{min-height:1.4em}
+@media(max-height:480px) and (orientation:landscape){
+ .teamPanel.lobby .tmCode{display:flex;gap:.45em;flex-wrap:wrap;align-items:center;justify-content:center;padding:.45em}
+ .teamPanel.lobby .tmCode strong{font-size:1.45em}
+ .teamPanel.lobby .tmCode button{margin:0}
+ .teamPanel.lobby :is(.small,.teamRow){font-size:.9em}
+ .teamPanel.lobby :is(h3,.flex){margin:.4em 0}
+}

@@ -4,6 +4,22 @@ const TeamShelf=(()=>{
  'use strict';
  const E=Expedition;
  const codeOK=E.codeOK;
+ // Pasting a full invite is equivalent to typing its code. Never follow a pasted URL.
+ function cleanCode(text){
+  const value=text.trim().replace(/^(?:https?:\/\/[^#\s]+)?#(?:team|match)=/i,'');
+  return value.toUpperCase().replace(/[\s-]/g,'')
+ }
+ function nickname(label){
+  return '<label>'+label+'<input id="teamNick" placeholder="FoxCub7" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="10" pattern="[A-Za-z0-9]{1,10}" required></label>'
+ }
+ function setNickname(name){
+  const field=$('teamNick');
+  if(field)field.value=Scores.validName(name)?name:Scores.validName(db.active)?db.active:''
+ }
+ function warning(message){
+  const el=$('inviteMessage');
+  if(el){el.textContent=message;el.hidden=!message}
+ }
  const newCode=()=>Array.from(random(6),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
  // A single native field supports paste, selection, keyboard navigation and mobile input.
  function codeField(id,label){
@@ -30,9 +46,10 @@ const TeamShelf=(()=>{
   }
   field.value=codeOK(code)?code:'';
   field.oninput=()=>{
-   const clean=v=>v.toUpperCase().replace(/[\s-]/g,'');
-   const pos=clean(field.value.slice(0,field.selectionStart)).length;
-   if(field.value!==clean(field.value)){field.value=clean(field.value);field.setSelectionRange(pos,pos)}
+   const value=cleanCode(field.value);
+   const pos=Math.min(value.length,cleanCode(field.value.slice(0,field.selectionStart)).length);
+   if(field.value!==value){field.value=value;field.setSelectionRange(pos,pos)}
+   warning('')
    paint()
   };
   field.onfocus=field.onselect=field.onkeyup=paint;
@@ -103,12 +120,15 @@ const TeamShelf=(()=>{
  }
  function register(info,t){
   const prior=tickets().find(c=>c.code===info.code);
-  if(prior){
+  if(prior&&prior.key===info.key){
    if(prior.label!==t.label&&E.nameOK(t.label)){prior.label=t.label;persist()}
    return
   }
-  player.teams=[...tickets(),{code:info.code,key:info.key,crest:t.crest,id:t.id,label:t.label}];
-  persist();scheduleCloud(0)
+  // Replace a released seat only after receiving a successful saved-room state.
+  const ticket={code:info.code,key:info.key,crest:t.crest,id:t.id,label:t.label};
+  if(prior)Object.assign(prior,ticket);
+  else player.teams=[...tickets(),ticket];
+  persist();scheduleCloud(0,true)
  }
  function ribbon(t){
   return '<div class="teamRibbon">'+emblem(t.crest)+'<div><h3>'+name(t)+' · '+campaignPct(t.waves)+'</h3><small>'+counts(t)+'</small>'+bar(t.waves/1080)+'</div></div>'
@@ -145,7 +165,7 @@ const TeamShelf=(()=>{
    for(const [i,d] of items.entries())if(d?.team)register(mine[i],d.team);
    area.innerHTML=mine.map((c,i)=>card(c,i,items[i])).join('');
    label.textContent=note||'Tap a team to return to the shared map.'
-  }).catch(()=>{label.textContent='Could not load progress. Tap a team to try connecting.'})
+  }).catch(()=>{label.textContent=note||'Could not load progress. Tap a team to try connecting.'})
  }
  function detail(i){
   const c=tickets()[i],d=summaries[i];
@@ -178,24 +198,33 @@ const TeamShelf=(()=>{
  function notice(){
   return '<p class="small">Joining as <b>'+db.active+'</b>. Use a made-up nickname. Teammates see your nickname. Keep your recovery code private.</p>'
  }
- function join(code=''){
+ const has=code=>tickets().some(c=>c.code===code);
+ function join(code='',message='',name='',released=false){
   show('Join a saved team',codeField('clubCode','Team code')+
-   '<p>Ask a grown-up before joining.</p>'+
-   (db.active?notice():'<p class="small">You’ll need a player nickname to keep your place.</p>')+
-   '<div class="flex">'+btn('clubList','Back')+btn('clubEnter','Join team','green')+'</div>','teamPanel clubPanel');
+   '<p id="inviteMessage" class="inviteMessage" role="alert" hidden></p>'+
+   (db.active?nickname('Team nickname')+'<p class="small">Your place is saved on <b>'+db.active+'</b>. Only this team sees your team nickname.</p>':
+    '<p>You’ll need a player profile to keep your place. You can make one on the next screen.</p>')+
+   '<p class="small">Only join friends you know. Keep your private recovery code secret.</p>'+
+   '<div class="flex">'+btn('clubList','Back')+btn('clubEnter',released?'Join again':'Join team','green')+'</div>','teamPanel clubPanel');
+  if(released)$('clubCode').dataset.released=code;
+  setNickname(name);warning(message);
   bindCode('clubCode',code,'clubEnter')
  }
- function enter(){
-  const code=$('clubCode').value;
-  if(!codeOK(code))return $('clubCode').focus();
-  if(!db.active)return requirePlayer(()=>join(code));
+ function enter(code=$('clubCode').value,name=$('teamNick')?.value.trim()){
+  if(!codeOK(code))return $('clubCode')?.focus();
+  if(!db.active){
+   requirePlayer(()=>join(code));
+   if($('nick')&&Scores.validName(name))$('nick').value=name;
+   return
+  }
   const i=tickets().findIndex(c=>c.code===code);
-  if(i!==-1)return open(i);
-  requirePlayer(()=>begin(false,code))
+  if(i!==-1&&$('clubCode')?.dataset.released!==code)return open(i);
+  if(!Scores.validName(name))return $('teamNick')?.reportValidity();
+  requirePlayer(()=>begin(false,code,name))
  }
- async function begin(found,code){
-  if(tickets().length>=12)return list('Your profile holds 12 teams. Remove an old team to make space.');
-  const info={name:db.active,key:hex(random(16)),code,kind:'campaign',map:0,saved:true};
+ async function begin(found,code,name=db.active){
+  if(tickets().length>=12&&!has(code))return list('Your profile holds 12 teams. Remove an old team to make space.');
+  const info={name,key:hex(random(16)),code,kind:'campaign',map:0,saved:true};
   if(found){
    const label=readName();if(label===null)return;
    if(label)info.label=label;
@@ -248,5 +277,5 @@ const TeamShelf=(()=>{
   }
   return true
  }
- return {tickets,newCode,codeField,bindCode,rename,list,handle,ribbon,register,groupId,query,join,awards,name,mastery,tale}
+ return {tickets,newCode,codeField,bindCode,cleanCode,nickname,setNickname,warning,has,enter,rename,list,handle,ribbon,register,groupId,query,join,awards,name,mastery,tale}
 })();

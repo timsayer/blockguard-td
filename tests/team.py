@@ -8,6 +8,7 @@ with sync_playwright() as p:
     errors=[]
     def device(w=1100,h=760,hash=''):
         t=b.new_page(viewport={'width':w,'height':h},has_touch=True)
+        if endpoint.startswith("ws://127.0.0.1") and int(b.version.split(".")[0])>=142:t.context.grant_permissions(["local-network-access"],origin=base)
         t.set_default_timeout(5500)
         t.on('pageerror',lambda e:errors.append(str(e)))
         t.route('https://**',lambda r:r.abort())

@@ -99,7 +99,7 @@ See the [service notes](server/README.md) for limits and deployment.
 ### Saved teams
 
 1. Open **Team Play → Saved teams → New team**. Pick a banner and mascot. Use their suggested name or type a made-up team name of up to 18 letters, numbers and spaces. If you belong to a friends group you can include the team on its leaderboard.
-2. Send the six-character **team code** or **Copy team link** to friends. They open the link or use **Saved teams → Join team** and use their own profiles. Each team has two to four seats. Only start when everyone is there and you recognise the nicknames. Starting locks the roster.
+2. Open the team and share its six-character **saved team code** or tap **Copy team link**. Friends open the link or tap **Team Play → Join with code**, type the code or paste the link and tap **Join**. **Saved teams → Join team** still works. Check that the lobby shows your team name and both nicknames. Friends tap **Ready!** and the host taps **Start team story**. The team locks when the story starts, so wait until everyone you want is there (2–4 players).
 3. Complete 40 waves in each of eight kingdoms and another 40 in the fortress. After each fortress victory the host can open the next story. Each saved team has its own hero XP, weapon mastery and 13 shared awards. A new kingdom starts with a fresh army and gold. Older saves keep current battle XP and receive five XP per hero per wave on earlier completed maps because those maps did not record individual XP.
 4. Tap your player number at the top to open the team menu. **Change my nickname** changes what this team calls you. Keep using your current profile name for solo scores and recovery. **Switch player** opens another profile. The host can use **Rename team** to change the shared name on the team and any linked friends board. Choose **Save & exit** in the team menu. The shared battle is saved on Cloudflare. A player disconnecting pauses a running wave. Any two returning players can resume. Open **Saved teams** and tap your team. Up to 12 teams can be kept in a profile.
 5. For a new tablet or browser, use **Cloud save** and check for **Cloud saved** after joining. Restore your own profile with your nickname and private recovery code. A device-only player needs to enable backup before clearing browser data. The public team code cannot reclaim an occupied seat.
@@ -107,7 +107,7 @@ See the [service notes](server/README.md) for limits and deployment.
 
 ### Quick matches and one-screen play
 
-New match and team codes have six letters or numbers with one box for each. Paste or type the code straight in. Spaces are optional and older eight-character invites still work. The boxes expand for older codes. Keep recovery codes private.
+**Join with code** accepts both saved team and quick match invites. A quick match lasts one session, even in Team Story Mode. Quick matches do not add waves or XP to a saved team. New match and team codes have six letters or numbers with one box for each. Paste or type the code straight in. Spaces are optional and older eight-character invites still work. The boxes expand for older codes. Keep recovery codes private.
 
 Choose **Team Play → Play on one screen** for 2–4 people. Tap the coloured player button to take turns. Eight heroes per player can be placed on the same open ground. Each has an owner colour and number. Only owners may upgrade, retarget or sell their heroes. The team shares lives, Burst and waves. Gold earned is split equally. Open the team menu to give a friend 50 gold.
 

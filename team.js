@@ -30,12 +30,13 @@ const Team=(()=>{
   show('Team Play','<div class="crewBanner"><div><h3>One castle. One team.</h3><span>2–4 players · 8 heroes each</span></div>'+badgeArt()+'</div>'+
    (note?'<p class="saveStatus" id="teamNote"></p>':'')+
    (endpoint?(
-    tile('clubList','cup','Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'Keep your heroes and story progress.','green')+
-    '<div class="quickLabel">Quick match · One session</div>'+
+    tile('tmJoin','star','Join with code','Saved team or quick match','green')+
+    tile('clubList','cup','Saved teams'+(player.teams?.length?' · '+player.teams.length:''),'Create a team or continue your story.','blue')+
+    '<div class="quickLabel">One session · No story progress</div>'+
     (reconnect?btn('tmResume',icon('play')+'Rejoin '+reconnect.code,'green crewRejoin'):'')+
-    '<div class="crewChoices">'+tile('tmCreate','flag','Create match','Get a code','blue')+
-    tile('tmJoin','star','Join match','Enter a code','blue')+'</div>'):'')+
-   tile('tmLocal','map','Play on one screen','Take turns on this device for one session.',endpoint?'blue':'green')+
+    '<div class="crewChoices">'+tile('tmCreate','flag','Create match','Get a quick code','blue')+
+    tile('tmLocal','map','One screen','Take turns','blue')+'</div>'):
+    tile('tmLocal','map','Play on one screen','Take turns on this device for one session.','green'))+
    '<div class="flex crewFooter">'+btn('home','‹ Home','text')+btn('groupHelp','Friends group','text')+'</div>','teamPanel teamMenu');
   if(note)$('teamNote').textContent=note
  }
@@ -62,10 +63,15 @@ const Team=(()=>{
  function nickname(){
   return '<label>Match nickname<input id="teamNick" placeholder="FoxCub7" autocomplete="off" maxlength="10" pattern="[A-Za-z0-9]{1,10}" required value="'+(Scores.validName(db.active)?db.active:'')+'"></label><p class="small">Use a made-up name. Anyone with the code can join the lobby and see nicknames. Keep your recovery code secret.</p>'
  }
- function join(code=''){
+ function join(code='',message='',name=''){
   if(!endpoint)return menu();
   local=false;
-  show('Join match',TeamShelf.codeField('matchCode','Match code')+nickname()+'<div class="flex">'+btn('team','Back')+btn('tmEnter','Join match','green')+'</div>','teamPanel');
+  show('Join with code',TeamShelf.codeField('matchCode','Enter your friend’s code or paste their link')+
+   '<p id="inviteMessage" class="inviteMessage" role="alert" hidden></p>'+TeamShelf.nickname('Nickname for friends')+
+   '<p class="small">A <b>saved team</b> keeps your place and story progress. A <b>quick match</b> lasts one session.</p>'+
+   '<p class="small">Only join friends you know. Use a made-up nickname.</p>'+
+   '<div class="flex">'+btn('team','Back')+btn('tmEnter','Join','green')+'</div>','teamPanel');
+  TeamShelf.setNickname(name);TeamShelf.warning(message);
   TeamShelf.bindCode('matchCode',code,'tmEnter')
  }
  function localGame(){
@@ -80,6 +86,8 @@ const Team=(()=>{
   const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)));
   const code=create?TeamShelf.newCode():$('matchCode').value;
   if(!validCode(code))return $('matchCode').focus();
+  // A returning member must use their original private seat, even from Join with code.
+  if(!create&&TeamShelf.has(code))return TeamShelf.enter(code,field.value);
   const key=random(16).map(n=>n.toString(16).padStart(2,'0')).join('');
   openSocket({code,name:field.value,key,kind:chosen,map:realm},create?'create':'join')
  }
@@ -101,12 +109,35 @@ const Team=(()=>{
   const ongoing=joinInfo?.saved;
   stop(true);home();if(ongoing)TeamShelf.list()
  }
+ function failed(info,op,message){
+  stop();atHome=true;
+  const {code,name,saved}=info;
+  // The existing Worker rejects the wrong room type before allocating a seat.
+  // Only its explicit routing replies can switch the join flow. Never retry a
+  // failed saved join as a quick match without asking the player.
+  if(op==='join'){
+   if(!saved&&message==='Use Saved teams → Join team for this code.')return TeamShelf.enter(code,name);
+   if(saved&&message==='Use Join match for this code.')
+    return join(code,'This is a quick match. Join for one session? Your saved story won’t change.',name);
+   if(message.startsWith('Match not found'))message='We couldn’t find that code. Check the letters and numbers with your friend.';
+   if(message.startsWith('Nickname already in use'))message='A teammate has that nickname. Try a different one here, or open your original profile to return.';
+   if(message.startsWith('This match has already started'))message=saved?
+    'This team has started its story. Members can return on their original profiles. To add a new friend, start a new saved team.':
+    'The match has started. Ask your friend for a new match code.';
+   if(message.startsWith('All four places'))message='All four places are taken. Ask the host to check the players in the lobby.';
+   return saved?TeamShelf.join(code,message,name,TeamShelf.has(code)):join(code,message,name)
+  }
+  if(saved&&op==='rejoin'&&message.startsWith('Your seat has expired'))
+   return TeamShelf.join(code,'Your old place is no longer available. If the story hasn’t started, you can join again.',db.active,true);
+  if(saved)return TeamShelf.list(message);
+  menu(message)
+ }
  function openSocket(info,op,retries=2){
   if(!endpoint||!info)return menu();
   local=false;joinInfo=info;
   show('Team Play','<p>'+(op==='rejoin'?'Rejoining':'Connecting to')+(info.saved?' team ':' match ')+info.code+'…</p>'+btn('tmCancel','Cancel'),'teamPanel waiting');
   let socket;
-  try{socket=ws=new WebSocket(endpoint+'/match/'+info.code)}catch{stop();return menu('Could not connect. Please try again.')}
+  try{socket=ws=new WebSocket(endpoint+'/match/'+info.code)}catch{return failed(info,op,'Could not connect. Please try again.')}
   timeout=setTimeout(()=>socket.close(),12000);
   let joined=false;
   socket.onopen=()=>socket.send(JSON.stringify({...info,op}));
@@ -120,7 +151,7 @@ const Team=(()=>{
       return openSocket({...info,code:TeamShelf.newCode()},op,retries-1)
      }
      if(op==='rejoin'&&!info.saved)remember(null);
-     stop();if(info.saved){atHome=true;TeamShelf.list(msg.message)}else menu(msg.message)
+     return failed(info,op,msg.message)
     }else if(dlg.open){const note=$('tmError');if(note)note.textContent=msg.message;else{closePanel();toast(msg.message)}}else toast(msg.message);
     return
    }
@@ -129,6 +160,7 @@ const Team=(()=>{
    clearTimeout(timeout);attempt=0;
    if(!joined){
     joined=true;
+    if(!info.saved&&msg.room.team){stop();return TeamShelf.join(info.code,'Confirm your profile to join this saved team.')}
     if(info.saved){
      if(!msg.room.team){stop(true);TeamShelf.list('Please refresh the game and try again.');return}
      TeamShelf.register(info,msg.room.team)
@@ -151,6 +183,7 @@ const Team=(()=>{
   socket.onclose=e=>{
    if(ws!==socket)return;
    clearTimeout(timeout);ws=null;
+   if(!joined&&op==='join')return failed(info,op,'Could not connect. Check your internet and try again in a minute.');
    if(e.code>=4001&&e.code<=4003){
     if(!info.saved)remember(null);stop();
     if(info.saved){atHome=true;TeamShelf.list(e.code===4002?'Your seat opened on another screen.':'Connection ended. You can reopen your team.')}
@@ -199,8 +232,18 @@ const Team=(()=>{
  const renameButton=()=>room.team?'<div class="flex">'+btn('tmNick','Change my nickname','text')+(room.host===me?btn('tmRename','Rename team','text'):'')+'</div>':'';
  function lobby(){
   const host=me===room.host,ready=myself().ready;
-  show(room.team?TeamShelf.name(room.team):'Gather your team','<div class="tmCode"><small>'+(room.team?'Saved team code':'Match code')+' · '+room.players.length+' / 4</small><strong>'+joinInfo.code+'</strong>'+btn('tmCopy',room.team?'Copy team link':'Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
-   roster(false)+renameButton()+(room.team?'<p class="small">'+(room.team.ranked?'Team progress and awards appear on the creator’s friends board. ':'Private story. ')+(vaultFor()?'Your place · <span data-save-status></span>':'Your place is saved on this device.')+'</p>':'')+'<p id="tmError" class="small">Only start when you recognise everyone. Starting locks this team.</p><div class="flex">'+btn('tmLeave',room.team?'Save & exit':'Leave')+btn(host?'tmStart':'tmReady',host?'Start match':ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby');refreshSaveStatus()
+  show(room.team?TeamShelf.name(room.team):'Gather your team','<div class="tmCode"><small>'+(room.team?'Saved team code':'Quick match code · One session')+' · '+room.players.length+' / 4</small><strong>'+joinInfo.code+'</strong>'+btn('tmCopy',room.team?'Copy team link':'Copy match link')+'</div><div id="copy"></div><h3>'+modes[room.kind][0]+' · '+realms[room.map]+'</h3>'+
+   roster(false)+renameButton()+(room.team?'<p class="small">'+(room.team.ranked?'Listed on the host’s friends board. ':'Private story. ')+(vaultFor()?'Your place · <span data-save-status></span>':'Your place is saved on this device.')+'</p>':'')+
+   '<p id="tmError" role="status" class="small"></p><div class="flex">'+btn('tmLeave',room.team?'Save & exit':'Leave')+
+    btn(host?'tmStart':'tmReady',host?(room.team?'Start team story':'Start match'):ready?'Wait':'Ready!','green')+'</div>','teamPanel lobby');
+  const others=room.players.filter(p=>p.id!==me);
+  const start=host&&room.players.length>=2&&others.every(p=>p.online&&p.ready);
+  if(host)dlg.querySelector('[data-do="tmStart"]').disabled=!start;
+  $('tmError').textContent=host?(!others.length?'Ask your friend to tap Team Play → Join with code.':
+    others.some(p=>!p.online)?'Waiting for everyone to return.':!start?'Waiting for your friends to get ready.':'Check the names. Starting locks the team.'):
+    !room.players.some(p=>p.id===room.host&&p.online)?'You’re on the team. Waiting for the host to return.':
+    ready?'You’re ready. Waiting for the host to start.':'You’re in! Tap Ready!';
+  refreshSaveStatus()
  }
  function roster(battle){
   return room.players.map(p=>'<div class="row teamRow"><span>'+badge(p)+(local||p.id!==me?'':' · You')+(battle&&!local&&p.id===room.host?' · Host':'')+'</span>'+
@@ -393,13 +436,13 @@ const Team=(()=>{
  }
  dlg.addEventListener('cancel',e=>{if(joinInfo&&mode!=='team'){e.preventDefault();if(room&&dlg.classList.contains('teamRename'))lobby();else{stop(true);home()}}});
  function link(){
-  if(location.hash.startsWith('#team=')&&validCode(location.hash.slice(6).toUpperCase())){
-   const invite=location.hash.slice(6).toUpperCase();
+  const invite=TeamShelf.cleanCode(location.hash);
+  if(location.hash.startsWith('#team=')&&validCode(invite)){
    history.replaceState(history.state,'',location.href.split('#')[0]);
    if(!room&&!joinInfo)TeamShelf.join(invite);
    return true
   }
-  const code=location.hash.slice(7).toUpperCase();
+  const code=invite;
   if(!location.hash.startsWith('#match=')||!validCode(code))return false;
   history.replaceState(history.state,'',location.href.split('#')[0]);
   if(!room&&!joinInfo)join(code);
