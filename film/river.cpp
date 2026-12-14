@@ -214,8 +214,13 @@ void crown(Pose p){
  }
  gem(p.at({0,.45,.71},t,0,0,.245),0xe02cff);
 }
+#include "crew.h"
 void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F emotion=0,bool lampOn=false,F fury=0,F squeeze=0){
- const bool king=id==8,hood=king||id==4||id==5||id==1||id==10;
+ if(id<6){
+  crew::draw(p,id,look,nod,left,right,run,mouth,emotion+fury);
+  return;
+ }
+ const bool king=id==8,hood=king||id==10;
  int coat=coats[id],trim=id==1?0xbffbff:id==7?0xffc063:id==4?0x99ec56:gold;
  F step=wave(t*12+id)*run;
  // Two-segment gait. The heel leaves the ground on the return stroke.
@@ -258,7 +263,7 @@ void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F 
  }
  int scarf=king?0x7f25b0:id==6?0xe84530:id==7?0x19cfa4:trim;
  cone(p,{0,1.128,0},.375,.404,.16,scarf,11,0,.95);
- if(id==6||id==7||id<2){
+ if(id==6||id==7){
   V a={-.22,1.24,-.13},b=a+V{0,-.16,0};
   for(int j=1;j<11;j++){
    F u=j*.1f;
@@ -478,8 +483,9 @@ void evil(){
  palette(0x100527,0xb93268,0x66195c,.024,{-.6,.83,.74},{.45,.32,.61},{.78,.45,.42});
  nightSky({-21,17,-58},6,0xef608b);distant(false,true);
 }
-void dock(){
- for(int i=-15;i<=15;i++)box(world,{i*.471f,-.13,1.04},{.459,.246,4.31},i%3?0x915136:0x744038);
+void dock(bool rally=false){
+ for(int i=-15;i<=15;i++)box(world,{i*.471f,-.13,rally?0.f:1.04f},{.459,.246,rally?10.39f:4.31f},i%3?0x915136:0x744038);
+ if(rally)return;
  for(int d:{-1,1}){box(world,{d*2.46f,.17,-.96},{.177,1.27,.215},plum);lantern(world.at({d*2.46f,1.08,-.96}));}
 }
 void hall(){
@@ -596,7 +602,7 @@ void bargain(){
 void rescue(){
  F build=ramp(104.66,107.44);
  if(t<104.16)
-  view(go({3.68,1.62,1.83},{4.31,1.62,1.25},101.52,104.16),{5.45,1.39,-.81},.51);
+  view(go({3.24,1.62,2.24},{3.83,1.71,1.69},101.52,104.16),{5.45,1.467,-.81},.533);
  else if(t<105.59)
   view(go({-1.98,1.83,5.02},{-2.82,1.46,3.26},104.16,105.59),{-4.56,1.17,-.12},.48);
  else if(t<112.53)
@@ -604,7 +610,7 @@ void rescue(){
  else view(go({5.91,1.58,4.45},{5.72,1.32,3.72},112.53,114.34),{5.48,1.04,0},.55);
  F cast=ramp(104.43,105.47);
  lamp({-4.12,.67,.24},0x45ddff,.91f*cast,4.3);
- lamp({5.5,2.19,.41},0xffb33e,.75,4.6);
+ lamp({5.5,2.19,.41},0xffb33e,.46,4.6);
  palette(0x150f42,0xe66d82,0x505db4,.018,{-1,1,-.32},{.53,.56,.85},{.61,.48,.56});
  nightSky({-13,17,-71},7,0xffd4bd);distant(false);
  river(true,.82);
@@ -698,13 +704,13 @@ void plot(){
   view(go({-3,2.26,5.8},{1.8,1.65,3.2},0,6),go({1,3.77,-8},{-1,5.05,-9},0,6),.614);
   dusk();river(false,1);island();arch(7.13,0,1);dock();
   boat(world.at({-6+t*1.73f,.05f*move-.21f,-5.3f},.11,.06*move,.061*move,.92));
-  hero(world.at({-.68,0,.1},2.78),0,.38,-.23,.21,1+.92f*ramp(0,3),0,0,-.47);
-  hero(world.at({.76,0,.14},3.62),1,-.23,-.21,.43);
+  hero(world.at({-.84,0,.1},2.78),0,.38,-.23,.21,1+.92f*ramp(0,3),0,0,-.47);
+  hero(world.at({.88,0,.14},3.62),1,-.23,-.21,.43);
  }else if(t<10.23){
-  view(go({1.11,1.43,2.83},{-.43,1.63,2.82},6,10.3),{0,1.62,0},.58);
-  lamp({0,1,1.47},0xffc277,.44,3);dusk();river(false,1);island();dock();
-  hero(world.at({-.84,0,0},.73),0,.03,-.24+.23*ramp(6,7),.51,.12,0,1,-.75);
-  hero(world.at({.74,0,0},-.55),1,.21*move,-.22f*ramp(6.7,8),.57,.63+1.68f*ramp(7.9,8.6),0,0,-.25);
+  view(go({.98,1.49,3.49},{-.36,1.8,3.32},6,10.3),{0,1.62,0},.573);
+  lamp({0,1,1.47},0xffc277,.236,3);dusk();river(false,1);island();dock();
+  hero(world.at({-.936,0,0},.651),0,-.13f*ramp(7,8.7),-.24+.23*ramp(6,7),.51f+.81f*ramp(6.46,7.71),.12,0,1,-.75);
+  hero(world.at({.92,0,0},-.499),1,.21*move,-.22f*ramp(6.7,8),.57,.63+1.68f*ramp(7.9,8.6),0,0,-.25);
  }else if(t<15.32){
   view(go({-7,6,8},{6,9,5},10,15.4),{0,4.84,-14},.612);
   dusk();river(false,1);island();arch(7.13,0,1.17);boat(world.at({t*.84f-9,.05f*move-.27f,-6}));
@@ -780,12 +786,33 @@ void plot(){
    beast(world.at({(i-2)*1.4f+.18f*wave(j+3*t),0,z},.13f*move,0,0,i==2?1.19f:.86f),i+j);
   }
  }else if(t<92.08){
-  view(go({-2.43,1.63,3.16},{.92,1.24,6.34},85.33,91.95),{0,1.3,.1},.59);
-  flash=119*(1-ramp(85.34,85.83));dusk();river(false,.87);island(.31);dock();
+  view(go({-2.12,1.85,3.64},{.293,2.20,8.09},85.33,89.26),go({-.62,1.53,.1},{.051,1.071,.1},85.33,88.53),.567);
+  flash=119*(1-ramp(85.34,85.83));dusk();river(false,.87);island(.31);dock(true);
   int order[]={5,3,0,1,2,4};
   for(int i=0;i<6;i++){
-   F x=(i-2.5f)*1.344f,y=abs(x)*-.35f;
-   hero(world.at({x,0,y+.37f-(1-ramp(85.54,89.47))*abs(x)},-.103*x),order[i],.08*wave(t+i),.064*wave(t*4+i),i==2?.36+1.16*ramp(87,87.67):.16,i==3?.87:.33,0,i==2?talk(85.33,91.98):0,0);
+   // A short staggered entrance. The outer pairs come to rest behind
+   // Ember and Frost, with a clear line of sight to each face.
+   int id=order[i];
+   F x=(i-2.5f)*1.797f, delay=abs(x)*.158f;
+   F join=ramp(85.4f+delay,88.68f+delay);
+   F z=.816f-.106f*abs(x)-(1-join)*.54f*abs(x);
+   if(id==crew::Ranger||id==crew::Venom)z+=.431f*join;
+   F stride=sin(join*PI)*min(.88f,.237f*abs(x));
+   F ready=ramp(87.14f+delay,88.33f+delay);
+   F left=id==crew::Ember?.41f+1.02f*ramp(86.99,87.77):
+      id==crew::Volt||id==crew::Venom?.86f+.31f*ready:.26f;
+   F right=id==crew::Frost||id==crew::Ranger||id==crew::Boom?.67f+.52f*ready:.35f;
+   F look=.078f*wave(t*1.9f+i)+.052f*x*(1-ready);
+   F nod=.045f*wave(t*3.7f+i)+.116f*wave(PI*ready);
+   if(id==crew::Ember)nod+=.105f*wave(PI*ramp(89.77,90.69));
+   if(id==crew::Venom)left+=.30f*ramp(89,89.84);
+   if(id==crew::Ranger)right+=.26f*ramp(89.63,90.3);
+   if(id==crew::Volt)left-=.25f*ramp(88.8,89.63);
+   F scale[]={1,.97,1.025,.935,1,.953};
+   // Ground contact and a short shadow away from the sunset.
+   box(world,{x+.129f,-.005,z-.093f},{1.19,.013,.69},0x66343c);
+   box(world,{x,-.004,z},{.94,.015,.516},0x442234);
+   hero(world.at({x,0,z},-.058f*x,0,0,scale[id]),id,look,nod,left,right,stride,id==0?talk(85.33,91.98):0);
   }
  }else{
   view(go({-4.81,1.43,.23},{3.4,6,1.93},92,98.4),{1,4,-16},.62);

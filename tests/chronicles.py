@@ -55,6 +55,23 @@ with sync_playwright() as p:
     ev('movie.currentTime=109.7')
     t.wait_for_function('!movie.seeking')
     check('crossing')
+    # Ember speaks over both the ferry close-up and the crew on the dock.
+    # Make sure the longest caption leaves their faces clear on small phones.
+    assert ev('movie.videoWidth*9===movie.videoHeight*20')
+    for sec,tag in [(7,'ferry'),(105,'staff'),(120,'crew')]:
+        ev('sec=>movie.currentTime=sec',sec)
+        t.wait_for_function('!movie.seeking&&movie.readyState>=2')
+        check(tag)
+        if tag!='staff':
+            t.wait_for_function('document.querySelector(".ffSubs b").textContent==="Ember"')
+    for w,h in [(390,844),(740,360)]:
+        t.set_viewport_size(dict(width=w,height=h))
+        check('crew'+str(w))
+        assert ev("""()=>{
+          const v=movie.getBoundingClientRect(), s=document.querySelector('.ffSubs').getBoundingClientRect();
+          return s.height>0 && s.top>v.top+.56*v.height && s.bottom<=v.bottom+1
+        }""")
+    t.set_viewport_size(dict(width=1024,height=768))
     ev('movie.currentTime=movie.duration-.12;movie.play()')
     t.wait_for_selector('.cine-answers button')
     check('choice')

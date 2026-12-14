@@ -39,7 +39,7 @@ const Opening=(()=>{
  function run(done,legacy,captain){
   const el=document.createElement('dialog');
   el.id='firstFilm';el.setAttribute('aria-label','The last bell');
-  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline src="film/bell.mp4?v=22"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="128" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
+  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg" src="film/bell.mp4?v=23"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="128" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
   document.body.append(el);el.showModal();
   const one=q=>el.querySelector(q),v=one('video'),caption=one('.ffSubs'),seek=one('input'),cover=one('.ffStart'),play=one('.ffPlay'),mic=one('.ffMic');
   let attempt=0,stem,closed=false,position=-2,watchdog;
