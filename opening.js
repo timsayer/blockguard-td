@@ -2,32 +2,44 @@
 // is needed when the player switches off either music or voices.
 const Opening=(()=>{
  const cues=[
-[1,"Ember","One, two, three… all eight. Thank the lights. The ferry’s safe."],
-[6.3,"Frost","See those lights? Each one comes from a crystal."],
-[10.6,"Frost","One for each kingdom. Together, they keep the shadow creatures out."],
-[16.4,"Keeper","Once, a boy called Orin kept watch over this very river."],
-[21.5,"Nell","One bell means wait. Two means come home."],
-[25.6,"Orin","I’ll wait for you, Nell. I promise."],
-[29.3,"Keeper","Years later, war reached the last bridge."],
-[33.6,"Nell","Orin! Wait!"],
-[37.7,"Orin","Nell!"],
-[40.1,"Keeper","His sister never came home."],
-[43.4,"Keeper","In the glass, a shadow offered him one more hour with her."],
-[48.9,"Reflection","Give me the light. And I’ll give you back that night."],
-[54.8,"Keeper","That was the night Orin became the Shadow King."],
-[60,"Shadow King","Four centuries. And still… only one bell."],
-[65,"Shadow King","Bring me the crystals. All eight!"],
-[69.4,"Frost","The lights! He’s trapped the crystals inside the guardians!"],
-[74.2,"Ranger","The shadows are through! They’re heading for the village!"],
-[78.7,"Ember","Frost! The river!"],
-[81.1,"Frost","Get everyone across. I’ll hold the ice!"],
-[85.3,"Ember","Captain, help us defend Emerald Bay. Beat the guardian to win back our first crystal."],
-[92.1,"Keeper","Relight all eight kingdoms. Then face the King in his fortress."]
+[0.85,"Keeper","Eight kingdoms. Eight crystals, shining over Emerald Bay."],
+[6.15,"Ember","Look, Frost. The last ferry’s home."],
+[10.22,"Keeper","Together, the lights kept the shadow creatures out."],
+[16.13,"Keeper","Long ago, a boy called Orin kept watch here with his sister, Nell."],
+[21.35,"Nell","One bell means wait. Two means come home."],
+[25.45,"Orin","I’ll wait for two, Nell. I promise."],
+[29.15,"Keeper","Then came war. Only one bridge stood between the enemy and the bay."],
+[33.2,"Orin","Cut the ropes! Save the bay!"],
+[35.98,"Nell","Orin! Wait!"],
+[40.04,"Orin","Nell!"],
+[41.52,"Keeper","He’d saved the bay. But Nell was on the wrong side."],
+[45.94,"Keeper","For years, the Time Crystal showed him that night. Over and over."],
+[51.14,"Orin","I promised her I’d wait."],
+[53.77,"Reflection","Give me one memory from each kingdom. I’ll give you that hour again."],
+[59.14,"Orin","No. Those memories aren’t mine to give."],
+[62.71,"Reflection","Then watch it happen again."],
+[65.43,"Nell","Orin! Wait!"],
+[67.68,"Orin","I saved them all!"],
+[70.03,"Orin","Who saved my sister?"],
+[73.6,"Orin","Take the memories."],
+[75.28,"Orin","Give me back my sister!"],
+[77.76,"Keeper","He made a crown from his lantern and became the Shadow King."],
+[83.04,"Shadow King","Four hundred years. You promised me one hour."],
+[87.94,"Shadow King","Bring me all eight crystals. Time will obey me!"],
+[92.42,"Keeper","He trapped a crystal inside each guardian."],
+[96.56,"Keeper","The lights went out. The shadows poured in."],
+[101.74,"Ember","Frost! We need a bridge!"],
+[107.22,"Ember","Quick! Across the ice!"],
+[114.52,"Ember","Captain, we need you. Defeat the guardian of Emerald Bay. Win back our first crystal."],
+[121.28,"Keeper","Relight all eight kingdoms. Then face the King in his fortress."]
 ];
+ // Keep the speaker colour and name stable across cuts and flashbacks.
+ const colours={Keeper:'#ffe9af',Ember:'#ffb27e',Orin:'#8ae2ff',Nell:'#86ffda',Reflection:'#e5a4ff','Shadow King':'#ff9bd3'};
+ const labels={Keeper:'Narrator',Reflection:'Orin’s reflection'};
  function run(done,legacy,captain){
   const el=document.createElement('dialog');
   el.id='firstFilm';el.setAttribute('aria-label','The last bell');
-  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline src="film/bell.mp4"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="99" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
+  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline src="film/bell.mp4?v=22"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="128" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
   document.body.append(el);el.showModal();
   const one=q=>el.querySelector(q),v=one('video'),caption=one('.ffSubs'),seek=one('input'),cover=one('.ffStart'),play=one('.ffPlay'),mic=one('.ffMic');
   let attempt=0,stem,closed=false,position=-2,watchdog;
@@ -50,7 +62,7 @@ const Opening=(()=>{
    mic.textContent=voices?'Voice on':'Voice off';mic.setAttribute('aria-pressed',String(voices));
    v.muted=!(sound&&voices);stem?.pause();stem=null;
    if(sound!==voices){
-    stem=new Audio(voices?'audio/river.mp3':'audio/bells.mp3');
+    stem=new Audio(voices?'audio/river.mp3?v=22':'audio/bells.mp3?v=22');
     stem.onerror=()=>{if(!closed)mic.textContent='Subtitles'}
    }
   }
@@ -60,10 +72,16 @@ const Opening=(()=>{
    const n=cues.findLastIndex(a=>a[0]<=now+.06),head=one('.ffTitle');
    if(n!==position){
     position=n;
-    if(n>=0){one('.ffSubs b').textContent=cues[n][1];one('.ffSubs span').textContent=cues[n][2]}
+    if(n>=0){
+     const [,who,line]=cues[n],tag=one('.ffSubs b');
+     tag.textContent=labels[who]||who;tag.style.color=colours[who];
+     one('.ffSubs span').textContent=line
+    }
    }
-   caption.hidden=n<0||now>Math.min(cues[n][0]+6,(cues[n+1]?.[0]||97)-.25);
-   const title=now>15.35&&now<19?'Before the Shadow King':now>=59.7&&now<63.75?'Four centuries later':now>96.43?'BLOCKGUARD   TD':'';
+   const reading=n<0?0:Math.max(2.1,Math.min(6,.8+cues[n][2].length/14));
+   caption.hidden=n<0||now>Math.min(cues[n][0]+reading,(cues[n+1]?.[0]||126)-.15);
+   const title=now>15.45&&now<19?'Long ago':now>=82.72&&now<86.6?'Four centuries later':
+    now>=112.56&&now<113.41?'One bell…':now>=113.41&&now<114.39?'Two. Home.':now>125.57?'BLOCKGUARD   TD':'';
    if(head.textContent!==title)head.textContent=title;
    if(stem&&!v.paused&&Math.abs(stem.currentTime-now)>.32)stem.currentTime=now
   }
@@ -71,6 +89,8 @@ const Opening=(()=>{
   mix();
   v.onerror=fallback;
   v.ontimeupdate=sync;
+  v.onloadedmetadata=()=>{if(Number.isFinite(v.duration))seek.max=String(v.duration)};
+  v.onseeked=sync;
   v.onplaying=()=>{play.textContent='Pause';cover.hidden=true;clearTimeout(watchdog);if(stem&&stem.paused){const current=stem;current.currentTime=v.currentTime;current.play().catch(e=>{if(current===stem&&e.name!=='AbortError')cover.hidden=false})}};
   v.onpause=()=>{if(v.paused){play.textContent='Play';stem?.pause()}};
   v.onwaiting=()=>stem?.pause();
@@ -96,7 +116,7 @@ const Dialogue=(()=>{
  function cached(name){
   if(!files.has(name)){
    if(files.size>=2)files.delete(files.keys().next().value);
-   const task=fetch('audio/'+name+'.mp3').then(r=>{
+   const task=fetch('audio/'+name+'.mp3'+(name==='captain'?'?v=22':'')).then(r=>{
     if(!r.ok)throw Error('No track');return r.arrayBuffer()
    }).then(bytes=>ac.decodeAudioData(bytes));
    files.set(name,task);task.catch(()=>files.delete(name))

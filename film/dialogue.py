@@ -29,6 +29,6 @@ with sync_playwright() as p:
  for(let k of ['skirmish','bossRush','victory'])add('quest0',getScript(k,0,'Captain'));
  return all
  }""")
-groups['captain']=[['Ember','Captain, the ferry is trapped and the road is open. What’s our first move?'],['Frost','I’ll hold the ice. Ember, light the way home!'],['Ember','I’ll draw them to the bend. Frost, bring the ferry through!']]
+groups['captain']=[['Ember','Captain, they’re coming for the village. Where do we stand?'],['Frost','I’ll hold the ice. Ember, guard the ferry!'],['Ember','I’ll draw them to the bend. Frost, keep the road clear!']]
 Path('film/dialogue.json').write_text(json.dumps(groups,ensure_ascii=False,indent=1))
 print(sum(map(len,groups.values())),collections.Counter(who for g in groups.values() for who,t in g))

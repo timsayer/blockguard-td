@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <algorithm>
 #include <vector>
+#include "visemes.h"
 using namespace std;
 #ifndef WIDTH
 #define WIDTH 1280
@@ -16,7 +17,8 @@ using F=float;
 F wave(F x){return sinf(x);}
 F sat(F a){return max(0.f,min(1.f,a));}
 F sm(F a){a=sat(a);return a*a*(3-2*a);}
-F t;
+F t,clockTime;
+F speaking(){return jaw[clamp((int)lroundf(clockTime*24),0,3071)]/255.f;}
 F ramp(F a,F b){return sm((t-a)/(b-a));}
 F rng(int k){unsigned h=unsigned(k)*0x31414f41u+0x8996d6;h^=h>>16;h*=0x85ebca6b;h^=h>>13;return (h&65535)/65536.f;}
 struct V{
@@ -194,8 +196,8 @@ void finish(){
  fwrite(output,1,sizeof(output),stdout);
 }
 const int gold=0xffbb45,night=0x251632,skin=0xffac70,plum=0x461c4a;
-int coats[]={0xff4514,0x2da1e2,0xca3d18,0x8136dd,0x0f9c6c,0xb62d78,0x3571bb,0xb8325a,0x442070};
-int hair[]={0x9d2815,0xd5f8ff,0x653337,0x331d45,0x7e3322,0x401b52,0x492032,0x8e3721,0x1b0836};
+int coats[]={0xff4514,0x2da1e2,0xca3d18,0x8136dd,0x0f9c6c,0xb62d78,0x3571bb,0xb8325a,0x442070,0xf79112,0x259c83,0xcb376e};
+int hair[]={0x9d2815,0xd5f8ff,0x653337,0x331d45,0x7e3322,0x401b52,0x492032,0x8e3721,0x1b0836,0x603128,0x632648,0xdda326};
 void lantern(Pose p){
  rod(p,{0,.25,0},{0,.5,0},.031,night);
  cone(p,{0,-.27,0},.19,.19,.09,night,6);cone(p,{0,.16,0},.23,.09,.13,gold,6);
@@ -212,8 +214,8 @@ void crown(Pose p){
  }
  gem(p.at({0,.45,.71},t,0,0,.245),0xe02cff);
 }
-void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F emotion=0,bool lampOn=false){
- const bool king=id==8,hood=king||id==4||id==5||id==1;
+void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F emotion=0,bool lampOn=false,F fury=0,F squeeze=0){
+ const bool king=id==8,hood=king||id==4||id==5||id==1||id==10;
  int coat=coats[id],trim=id==1?0xbffbff:id==7?0xffc063:id==4?0x99ec56:gold;
  F step=wave(t*12+id)*run;
  // Two-segment gait. The heel leaves the ground on the return stroke.
@@ -293,17 +295,22 @@ void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F 
  }
  if(id==7)for(int d:{-1,1})for(int j=0;j<4;j++)ball(head,{.54f*d,-j*.179f,-.093},{.14,.17,.151},j==3?scarf:hair[id],0,7);
  if(king)crown(head);
- F blink=1-.942f*powf(max(0.f,wave(t*1.557f+id)),205);
+ F blink=(1-.942f*powf(max(0.f,wave(t*1.557f+id)),205))*(1-.91f*squeeze)*(1-.24f*fury);
  for(int d:{-1,1}){
-  Pose eye=head.at({.223f*d,-.054,.491},0,0,king?.37f*d:0);
+  Pose eye=head.at({.223f*d,-.054,.491},0,0,king?.37f*d:.185f*fury*d);
   if(!king){
    ball(eye,{},{.121,.167f*blink,.041},0xfff7e6,.12,12);
-   Pose pupil=eye.at({.032f*wave(t*.92f+id),.003,.039});
+   Pose pupil=eye.at({.024f*wave(t*.92f+id)*(1-fury),.003f+.013f*fury,.039});
    ball(pupil,{},{.086,.141f*blink,.026},id==1?0x084678:0x341831,.02);
    ball(pupil,{-.026,.065f*blink,.024},{.029,.032f*blink,.011},0xffffff,.59,7);
    ball(pupil,{.029,-.054f*blink,.024},{.017,.018f*blink,.011},0x67ceed,.42,6);
-   rod(head,{.1f*d,.157f+.059f*emotion,.532},{.34f*d,.163f-.025f*emotion,.478},.029,hair[id]==0xd5f8ff?0x3271ad:hair[id]);
+   rod(head,{(.1f-.04f*fury)*d,.157f+.059f*emotion-.13f*fury,.549},{.354f*d,.163f-.025f*emotion+.061f*fury,.498},.029f+.009f*fury,hair[id]==0xd5f8ff?0x3271ad:hair[id]);
    ball(head,{.31f*d,-.242,.423},{.059,.026,.02},0xeb7955);
+   if(id==6&&clockTime>45&&clockTime<79){
+    // Silver temples on the older ferryman. The figure in the glass is young.
+    if(p.o.z>-.75f)for(int i=0;i<3;i++)rod(head,{d*(.454f+i*.019f),.016f+i*.04f,.372},{d*(.456f+i*.019f),.227,.34},.012,0xad8b86);
+    if(clockTime<54||fury>.6)ball(head,{.209f*d,-.198,.526},{.032,.016,.014},0x9ad6ff,.4);
+   }
   }else{
    box(eye,{},{.311,.087,.076},0xf1399c,1.15);box(eye,{0,0,.044},{.215,.04,.04},0xfff19e,1.18);
    halo(eye.point({0,0,.08}),.415,0xff238d,.82,.17);
@@ -312,8 +319,13 @@ void hero(Pose p,int id,F look=0,F nod=0,F left=0,F right=0,F run=0,F mouth=0,F 
  }
  if(!king){
   box(head,{0,-.163,.501},{.086,.059,.069},0xef8251);
-  F O=mouth*(.6f+.4f*wave(23*t));
-  ball(head,{0,-.299,.5},{.092f-.022f*emotion,.018f+.065f*O,.019},0x5c1f32,0,9);
+  F O=mouth*speaking();
+  ball(head,{0,-.293,.502},{.084f-.022f*emotion+.05f*fury+.028f*O,.015f+(.065f+.032f*fury)*O+.012f*fury,.019},0x501731,0,12);
+  if(O>.19||fury>.56){
+   ball(head,{0,-.283f+.027f*O,.52},{.067f+.026f*fury,.005f+O*.010f,.008},0xffebda,.12);
+   if(O>.57)ball(head,{0,-.30f-.034f*O,.522},{.054,.018f*O,.009},0xf96670,.13);
+  }
+  if(fury>.48)for(int d:{-1,1})rod(head,{.065f*d,-.29,.511},{.111f*d,-.309,.515},.013,plum);
   if(emotion<0)for(int d:{-1,1})rod(head,{0,-.309,.5},{.119f*d,-.27,.507},.014,plum);
   if(id==6&&t>40&&t<43.5)ball(head,{.213f,-.19f-ramp(40,43)*.19f,.504},{.028,.05,.021},0x85ddff,.39);
  }else gem(p.at({0,1.056,.335},t,0,0,.237),0xc531ff);
@@ -404,8 +416,10 @@ void arch(F h,F start,F strength,F y=0){
 }
 void bridge(F fall){
  for(int d:{-1,1}){
-  box(world,{d*11.f,-1.4,-1},{14,2.74,22},0x354666);
-  box(world,{d*11.f,-.15,-1},{14.2,.292,22},0xc6faff);
+  for(int j=-6;j<=5;j++)for(int b=0;b<7;b++){
+   box(world,{d*(4.96f+b*2),-1.4,j*2.f},{2.02,2.74,2.01},0x354666);
+   box(world,{d*(4.96f+b*2),-.15,j*2.f},{2.08,.292,2.01},0xc6faff);
+  }
   for(int j=0;j<13;j++)pine(world.at({d*(4.8f+rng(j)*6.1f),0,-1.3f-rng(j+97)*14},j,0,0,.84f+rng(j)*.96f),true);
  }
  for(int i=-10;i<=10;i++){
@@ -415,7 +429,10 @@ void bridge(F fall){
   Pose p=world.at({x+.31f*d*wave(i),-.114f-d*d*5.25f,0},d*wave(4*i),d*wave(i)*4,d*(wave(7*i)*3.77f));
   box(p,{},{.387,.22,2.1f+rng(i)*.12f},i%3?0xb45a35:0x903b27);
   if(i%3==0)for(int m:{-1,1})box(p,{0,.43f,m*.96f},{.145,1.22,.145},plum);
-  if(i<10&&d<.7)for(int m:{-1,1})rod(world,{x,.85f-d*3,m*.96f},{x+.42f,.85f-max(0.f,t-fall-abs(i+1)*.097f)*3,m*.96f},.038,0xc08346);
+  if(i<10&&d<.7){
+   F next=abs(i+1)>=9?0:max(0.f,t-fall-abs(i+1)*.097f);
+   if(next<.7)for(int m:{-1,1})rod(world,{x,.85f-d*3,m*.96f},{x+.42f,.85f-next*3,m*.96f},.038,0xc08346);
+  }
  }
 }
 void beast(Pose a,int n){
@@ -476,20 +493,218 @@ void hall(){
 }
 F talk(F a,F b){return t>=a&&t<b?1:0;}
 V go(V a,V b,F s,F e){return lerp(a,b,ramp(s,e));}
+// The last evacuee makes it to safety before Orin gives the order.
+void orderToCut(){
+ F call=ramp(33.26,34.08),glance=ramp(34.71,35.39);
+ view(go({-2.28,1.17,2.32},{-3.45,1.49,1.96},32.9,35.4),{-4.16,1.39,.09},.56,-.02);
+ lamp({-5,1,1.4},0xff8326,.76,3.7);frost();river(true,1);bridge(44);
+ hero(world.at({-4.16,0,0},.5),6,-.62f+.87f*glance,.17f*wave(t*6)*talk(33,35),.34f,2.04f-1.73f*call+.95f*glance,0,1,0,false,.74f-.68f*glance);
+ hero(world.at({-4.66f-1.9f*(t-32.9f),0,.61f},-1.45,0,0,.61),9,0,.14,.55,.6,1);
+ snow(1060,0xffd8b1,2);
+}
+void glassScene(){
+ F w=ramp(48,49.7),panic=ramp(56.65,59);
+ bool tight=t>=62;
+ view(tight?go({.17,1.73,.53},{.38,1.72,-.28},62,64.94):
+   go({2.38,1.96,4.25},{1.79,1.6,2.64},45.8,59),
+   tight?V{.58,1.82,-1.55}:go({.18,1.34,-.49},{.33,1.53,-1.6},45.8,59),tight?.5:.632,.019*wave(t));
+ lamp({.71,1.4,-.02},0xff27da,.62,3.2);evil();hall();
+ Pose glass=world.at({.61,1.44,-2},-.1);
+ box(glass,{},{2.65,3.47,.11},0x150933);
+ for(int d:{-1,1}){
+  box(glass,{1.37f*d,0,0},{.119,3.76,.2},gold,.39);
+  box(glass,{0,1.827f*d,0},{2.89,.15,.22},gold,.39);
+  rod(glass,{0,1.92,.1},{1.46f*d,1.32,.1},.059,0xffeb7f,.52);
+ }
+ gem(glass.at({0,1.69,.15},t,0,0,.46),gems[7]);
+ hero(glass.at({0,-1.33,.18},.18,0,0,1.07),t<48.67?6:8,-.18,.115f*wave(t*3),.36 +w*1.18,1.23,0,0,.8);
+ if(!tight)hero(world.at({-.78,0,.76f+panic*.44f},2.495),6,.09f*wave(t),.08-.19*w,.91+.39f*w,.23f+w,0,0,.81,true);
+ for(int i=0;i<32;i++){
+  F d=t*.63f+i*.42f;halo(glass.point({1.18f*wave(d),1.59f*cosf(d),.46}),.14,0xe23adc,.68);
+ }
+ flash=126*ramp(48.46,48.67)*(1-ramp(48.71,49.26));
+}
+void angry(){
+ // He pulls back, shakes his head, then turns on the mirror.
+ F anger=ramp(66.93,68.28),cry=ramp(69.82,70.31),decide=ramp(72.06,73.36);
+ F shout=talk(67.63,69.1)+talk(70,72);
+ F hit=ramp(68.23,68.54)*(1-ramp(68.56,69.1));
+ F lean=.12f*anger+.074f*cry-.14f*decide;
+ F hold=.23f*shout*speaking();
+ F turn=t<58.85?.11f: -.12f;
+ V camA=t<58.85?go({1.76,1.46,2.65},{.21,1.61,2.14},50.31,53.42):t<63?
+  go({.96,1.63,3.36},{-.52,1.25,2.79},58.85,62.17):
+  go({-1.66,1.87,2.58},{.37,1.39,1.91},66.91,72.36);
+ if(t>72.7)camA=go({.49,1.67,1.86},{.04,1.74,1.82},72.72,75.07);
+ V aim={0,t<59?1.54f:t<63?1.42f:1.56f,.1};
+ view(camA+V{.046f*wave(37*t)*hit,.037f*wave(53*t)*hit,0},aim,.56+.065f*decide,-.049f*hit);
+ lamp({-.37,1.34,1.52},0xffaf3d,.58f-.42f*anger+.32f*decide,3);
+ lamp({.95,2.18,1.1},0xff1548,.37f+anger*.69f+hold,3);
+ evil();hall();
+ F fear=t<58.85?ramp(50.51,51.44)*(1-ramp(52.02,53.15)):0;
+ F no=talk(58.85,61.93);
+ F yaw=turn+.3f*no*wave((t-59.07)*7)+.17f*ramp(67.37,69.4)-.35f*(1-anger);
+ F look=.25f*wave(1.32*t)*no+.145f*wave(t*2.3f)*shout;
+ F nod=.135f+fear*.17f-.235f*anger+.16f*hit+.17f*clamp(.5f*decide+wave(t*2.1f)*hold,0.f,1.f)-.07f*cry+.06f*wave(7*t)*shout;
+ F sad=1-anger,clench=ramp(71.77,72.46)*(1-ramp(72.56,73.44));
+ hero(world.at({0,0,0},yaw,lean),6,look,nod,1.18f+.23f*anger-.53f*no,
+   .19f+.66f*no+anger*(1.39f+.3f*hold)-hit*1.32f-.85f*decide,0,1,sad,true,.98f*anger-.21f*decide,max(fear,clench));
+ if(t>67)for(int i=0;i<63;i++){
+  F a=3.4f*rng(i)+t*(.47f+anger*.51f);
+  V s={rng(i+52)*6-3,fmodf(a,3.4),.7f-rng(i+21)*3.7f};
+  halo(s,.076,0xff6528,anger*1.18,.2);
+ }
+}
+void bargain(){
+ fade=ramp(45.79,46.23);
+ if(t<50.37||(t>=53.45&&t<58.9)||(t>=62.22&&t<64.9)){
+  glassScene();
+  if(t>64.54)flash=124*ramp(64.54,64.91);
+ }else if(t>=64.9&&t<66.93){
+  // A short, cold replay of the bell that Orin has heard for years.
+  F now=t;t=33.37f+(now-64.9f)*.88f;
+  view(go({2.7,1.64,2.41},{3.53,1.37,1.67},33.37,35.17),{4.05,1.58,0},.56,.056);
+  frost();river(true,1);bridge(34.81);
+  hero(world.at({4.16,0,0},-.73),7,.22,.09,1.42+.57f*wave(7*t),1.9,0,1,1,true);
+  snow(980,0xb1eaff,2.58);
+  flash=128*(1-ramp(33.36,33.72))+89*ramp(34.91,35.14);t=now;
+ }else if(t<75.07)angry();
+ else{
+  // The brass outer ring curls into a crown. Eight memories drain away.
+  F release=ramp(75.25,76.92);
+  view(go({-1.84,1.19,2.46},{.89,1.03,2.51},75.07,77.5),{0,1.44,.13},.57);
+  lamp({0,1.66,1.26},0xff6611,.96,3);evil();hall();
+  F strike=ramp(75.73,76.2);
+  hero(world.at({0,0,0},.17),6,.03,.17f-.35f*strike,1.51+strike*.93f,1.46+strike*.76f,0,1,0,false,1);
+  V pt={-.4f+release*.4f,1.03f+.92f*release,.88};
+  if(release<.98)lantern(world.at(pt,3*release,0,0,1-release));
+  for(int i=0;i<8;i++){
+   F a=PI*i/4+release*2;
+   V star=pt+V{cosf(a),sinf(a)*.7f,-.17f}*(2.52f*(1-release));
+   halo(star,.48,gems[i],1.51,.4);
+   if(release<.99)rod(world,star,pt,.007+release*.011,gems[i],1);
+  }
+  if(release>.58)crown(world.at(pt+V{0,-.39,0},6*t,0,0,(release-.58f)*1.47f));
+  if(t>76.08)burst(pt,ramp(76.08,77.35),2.1,0xff9d20);
+  flash=164*ramp(77.13,77.5);
+ }
+}
+
+
+// Return to the ruined crossing. The camera stays on the same side of
+// the river, so the direction of the rescue is clear across the edit.
+void rescue(){
+ F build=ramp(104.66,107.44);
+ if(t<104.16)
+  view(go({3.68,1.62,1.83},{4.31,1.62,1.25},101.52,104.16),{5.45,1.39,-.81},.51);
+ else if(t<105.59)
+  view(go({-1.98,1.83,5.02},{-2.82,1.46,3.26},104.16,105.59),{-4.56,1.17,-.12},.48);
+ else if(t<112.53)
+  view(go({-1.2,5.91,10.3},{1.56,4.52,9.54},105.59,112.29),{.05,.19,-.75},.57,-.014*wave(t));
+ else view(go({5.91,1.58,4.45},{5.72,1.32,3.72},112.53,114.34),{5.48,1.04,0},.55);
+ F cast=ramp(104.43,105.47);
+ lamp({-4.12,.67,.24},0x45ddff,.91f*cast,4.3);
+ lamp({5.5,2.19,.41},0xffb33e,.75,4.6);
+ palette(0x150f42,0xe66d82,0x505db4,.018,{-1,1,-.32},{.53,.56,.85},{.61,.48,.56});
+ nightSky({-13,17,-71},7,0xffd4bd);distant(false);
+ river(true,.82);
+ for(int d:{-1,1}){
+  for(int b=-8;b<=5;b++)for(int k=0;k<8;k++){
+   box(world,{d*(4.94f+k*2),-1.48,b*2.f},{2.013,2.83,2.01},0x35416b);
+   box(world,{d*(4.94f+k*2),-.23f,b*2.f},{2.013,.417,2.015},k%2?0x679b44:0x79ad47);
+  }
+  for(int j=-10;j<=9;j++){
+   F side=d*(4.64f+rng(j)*.19f);
+   box(world,{side,-1.3,j*1.2f},{1.31,2.34,1.22},j%2?0x9e5760:0x705064);
+   box(world,{side,-.136f,j*1.2f},{1.45,.25f,1.22},0x80b65f);
+   if(abs(j)>1){
+    if(j%3==0&&j!=3)pine(world.at({side+d*1.3f,-.08,j*1.2f},j,0,0,.77),false);
+    for(int i=0;i<4;i++)ball(world,{side+d*rng(i+j),.034f,j*1.2f+.5f*rng(i-j)},{.145,.075,.117},i%2?0xfda342:0xccec66,.25,6);
+   }
+  }
+  for(int m=0;m<8;m++)box(world,{(4.92f+2*m)*d,.004f,0},{2.01,.032,2.34},0xc88858);
+  for(int j=0;j<3;j++)box(world,{d*(4.04f+.31f*j),.053,0},{.29,.09,2.36},plum);
+  for(int m:{-1,1}){
+   box(world,{d*4.09f,.41,m*1.22f},{.214,1.11,.214},plum);
+   if(d>0&&m>0)lantern(world.at({d*4.09f,1.12,m*1.22f},0,0,0,.52));
+  }
+ }
+ // Bell at the village gate. It rings twice only when the last child is safe.
+ box(world,{7.41,1.19,.18},{.16,2.4,.18},plum);
+ box(world,{7.115,2.27,.18},{.85,.15,.18},plum);
+ F swing=0;
+ for(F chime:{112.55f,113.44f})if(t>chime)swing+=.79f*wave((t-chime)*11)*expf(-3*(t-chime));
+ Pose bell=world.at({6.87,2.22,.18},0,0,swing);
+ rod(bell,{},{0,-.22,0},.04,plum);
+ cone(bell,{0,-.49,0},.255,.117,.32,gold,11,.33);
+ cone(bell,{0,-.5,0},.291,.3,.06,gold,12,.2);
+ ball(bell,{0,-.51,0},{.074,.091,.074},plum);
+ for(int j=0;j<4;j++){
+  house(world.at({6.1f+j*2.62f,0,-2.92f},-.27,0,0,1.16),j,true);
+  pine(world.at({-6.04f-j*1.61f,0,-4.38f},0,0,0,1.44),false);
+ }
+ // Each slab overlaps its neighbour. Both end slabs rest on the surviving
+ // abutments. A bright seam and facets travel ahead of the runners.
+ for(int j=0;j<23;j++){
+  F x=-4.18f+j*.38f,u=ramp(105.06f+.086f*j,105.52f+.086f*j);
+  if(u<=0)continue;
+  F y=-1.97f+1.86f*u;
+  box(world,{x,y,0},{.4,.38,2.27},j%2?0x4dbdd6:0x5acfe5,.10);
+  box(world,{x,y+.191f,0},{.34,.013,2.135},0x6ad7fa,.1);
+  if(j%3==0)rod(world,{x-.08f,y+.214f,-.76},{x+.31f,y+.214f,.45},.014,0xe8ffff,.61);
+  for(int d:{-1,1}){
+   box(world,{x,y-.08f,d*1.145f},{.4,.31,.09},0x1498ce,.27);
+   cone(world,{x,y+.086f,d*1.093f},.207,0,.189f+.34f*rng(j+11*d),0x96eaff,5,.62);
+   if(j%2==0)cone(world,{x,y-.79f*rng(j+314)-.21f,d*1.016f},0,.165,.79f*rng(j+314)+.13f,0x52cfef,5,.42);
+   if(u<1)halo({x,y+.4f,d*.83f},1.06,0x69faff,1.4);
+  }
+ }
+ V spark={-4.31f+8.64f*build,.49f+.38f*wave(3.14f*build),.18};
+ if(build<1){
+  halo(spark,1.24,0x65faff,1.5,.48);
+  burst(spark,.43f+.2f*wave(t*4),1.22,0xdfffff);
+ }
+ // Frost casts from firm ground. Ember waves the three travellers home.
+ hero(world.at({-4.77,.06,-.79},.93),1,.11,-.10f+.35f*cast,.41f+1.69f*cast,.72+1.54f*cast,0,0,0,false,.31);
+ hero(world.at({5.51,.055,-.84},-.71f+.61f*ramp(111.84,113)),0,.09*wave(t*4),.14*wave(t*4),.24f,1.37f+.53f*wave(t*8),0,talk(107.12,109.44)+talk(101.62,104.15),-.42);
+ for(int j=0;j<3;j++){
+  F walk=sat((t-107.03f-j*.53f)/4.13f);
+  F front=-5.46f+11.09f*walk+.88f*ramp(111.04+j*.54,111.38+j*.52)*(1-j)-j*.81f*(1-ramp(107+j*.53,108.61+j*.53));
+  F safe=ramp(111.09f+j*.54f,111.94f+j*.54f);
+  F z=.121f+.29f*wave(j*1.48f)+safe*(j==1?.55f:-.093f);
+  hero(world.at({front,.102,z},1.38f-safe*1.49f,0,0,.61f+.09f*(j==0)),9+j,.03f,-.104,.26f+safe*1.72f,.41f,walk>0&&walk<1?.91:0,0,1-safe*1.65f);
+ }
+ if(t>=112.53){
+  for(int j=0;j<24;j++){
+   F f=wave(t*2+j);
+   halo({4.7f+2*rng(j),.917f+1.14f*f,rng(j+22)},.053,0xffd746,.98,.066);
+  }
+ }
+ snow(255,0x9aeef4,1.1);flash=78*ramp(114.06,114.34);
+}
+
 void plot(){
- lights.clear();flash=0;fade=ramp(0,1)*(1-ramp(96.5,98.9));
+ lights.clear();flash=0;fade=ramp(0,.8)*(1-ramp(125.6,127.97));
+ // Existing scene animations run on local time. Facial performance uses
+ // the actual soundtrack time, including pauses and the memory replay.
+ if(clockTime>=114.34f)t-=29;
+ else if(clockTime>=101.52f){rescue();finish();return;}
+ else if(clockTime>=77.5f)t-=23;
+ else if(clockTime>=45.79f){bargain();finish();return;}
+ else if(clockTime>=35.4f)t-=2.5f;
+ else if(clockTime>=32.9f){orderToCut();finish();return;}
  F move=wave(t*1.6),w;
  if(t<5.97){
   view(go({-3,2.26,5.8},{1.8,1.65,3.2},0,6),go({1,3.77,-8},{-1,5.05,-9},0,6),.614);
   dusk();river(false,1);island();arch(7.13,0,1);dock();
   boat(world.at({-6+t*1.73f,.05f*move-.21f,-5.3f},.11,.06*move,.061*move,.92));
-  hero(world.at({-.68,0,.1},2.78),0,.38,-.23,.21,1+.92f*ramp(0,3),0,talk(1,4.3),-.47);
+  hero(world.at({-.68,0,.1},2.78),0,.38,-.23,.21,1+.92f*ramp(0,3),0,0,-.47);
   hero(world.at({.76,0,.14},3.62),1,-.23,-.21,.43);
  }else if(t<10.23){
   view(go({1.11,1.43,2.83},{-.43,1.63,2.82},6,10.3),{0,1.62,0},.58);
   lamp({0,1,1.47},0xffc277,.44,3);dusk();river(false,1);island();dock();
-  hero(world.at({-.84,0,0},.73),0,.03,-.24+.23*ramp(6,7),.51,.12,0,0,-.75);
-  hero(world.at({.74,0,0},-.55),1,.21*move,-.22f*ramp(6.7,8),.57,.63+1.68f*ramp(7.9,8.6),0,talk(6.3,8.9),-.25);
+  hero(world.at({-.84,0,0},.73),0,.03,-.24+.23*ramp(6,7),.51,.12,0,1,-.75);
+  hero(world.at({.74,0,0},-.55),1,.21*move,-.22f*ramp(6.7,8),.57,.63+1.68f*ramp(7.9,8.6),0,0,-.25);
  }else if(t<15.32){
   view(go({-7,6,8},{6,9,5},10,15.4),{0,4.84,-14},.612);
   dusk();river(false,1);island();arch(7.13,0,1.17);boat(world.at({t*.84f-9,.05f*move-.27f,-6}));
@@ -503,12 +718,12 @@ void plot(){
   fade=ramp(15.36,16.14);
   view(go({-8,3.3,6.1},{-3.14,1.54,3.18},15.34,20.98),{-4.56,1.09,0},.645);
   lamp({-4.1,1,1.2},0xffa938,.78,3.4);frost();river(true,1);bridge(100);
-  hero(world.at({-4.65,0,0},.56),6,.29*move,-.17,.89,.19,0,0,-.65,true);snow();
+  hero(world.at({-4.65,0,0},1.1),6,.29*move,-.17,.89,.19,0,0,-.65,true);snow();
  }else if(t<29){
   bool answer=t>25.13;view(answer?V{-.8f-.24f*move,1.69,2.22}:go({.49,1.3,2.41},{1.17,1.44,2.06},21,25),answer?V{-.92,1.59,0}:V{.78,1.59,0},.48);
   lamp({0,1.54,.97},0xffb642,.88,2.62);frost();river(true,1);bridge(100);
-  hero(world.at({-1,0,0},.58),6,-.34,.12f*wave(t*5)*talk(25,28),.89,.8,0,talk(25.6,27.7),-.5,true);
-  hero(world.at({.78,0,.07},-.55),7,.16,.06*move,1.62+.24f*wave(t*6),.44,0,talk(21.5,23.8),-.65);
+  hero(world.at({-1,0,0},.58),6,-.34,.12f*wave(t*5)*talk(25,28),.89,.8,0,talk(25.3,28),-.5,true);
+  hero(world.at({.78,0,.07},-.55),7,.16,.06*move,1.62+.24f*wave(t*6),.44,0,talk(21.1,24),-.65);
   Pose bell=world.at({.19,1.32f+.085f*wave(t*6),.69},0,.4*wave(6*t),.12*move);
   cone(bell,{0,-.18,0},.193,.094,.208,gold,11,.24);ball(bell,{0,-.021,0},{.097,.131,.099},gold,.16);
   snow();fade*=1-ramp(28.13,29);
@@ -518,7 +733,8 @@ void plot(){
   view(close?V{2.39f+move*.24f,1.67,2.48}:go({1.34,3.6,10.1},{-2.02,5.4,9},29,37.45),close?V{4.04,1.43,0}:V{0,.27,0},close?.54f:.685f,.047*move);
   frost();river(true,1);bridge(34.81);
   hero(world.at({-4.16,0,0},1.02),6,.23,-.06,.43,1.42*ramp(33,36),0,0,.83);
-  hero(world.at({4.16,0,0},-.73),7,.22,.09,1.42+.57f*wave(7*t),1.9,0,talk(33.56,34.97),1,true);
+  if(t<33)for(int j=0;j<3;j++)hero(world.at({2.63f-1.87f*(t-29)-1.68f*j,0,.6f},-1.45,0,0,.61f+.09f*(j!=0)),9+j,0,0,.4,.5,1,0,.75);
+  hero(world.at({4.16,0,0},-.73),7,.22,.09,1.42+.57f*wave(7*t),1.9,0,talk(33.3,35.3),1,true);
   for(int i=0;i<7;i++)beast(world.at({9.f-.44f*(t-29)+i*.82f,0,.26f+(i%2)*.84f},-1.39),i);
   snow(880,0xffdfc9,2.34);if(t>34.8)burst({0,0,0},sat((t-34.8)/2),4,0xff9321);
   flash=211*(1-ramp(34.81,35.27))*ramp(34.63,34.82);
@@ -528,30 +744,13 @@ void plot(){
   hero(world.at({-4.16,0,0},.43),6,.29f*(1-ramp(38,42)),.26f*ramp(39,42),.44,1.48f-ramp(38.67,41),0,talk(37.5,38.85),1,true);
   snow(690);fade*=1-ramp(42.18,43.25);
  }
- else if(t<54.5){
-  fade=ramp(43.29,43.97);w=ramp(43.4,49.3);
-  view(go({2.05,1.97,4.43},{1.83,1.42,1.47},43.3,54.5),go({.14,1.23,-.37},{.58,1.97,-1.62},43,54),.606,-.071*move);
-  lamp({.71,1.4,-.2},0xff27da,.82,3);evil();hall();
-  Pose glass=world.at({.61,1.44,-2},-.1);
-  box(glass,{},{2.65,3.47,.11},0x150933);
-  for(int d:{-1,1}){
-   box(glass,{1.37f*d,0,0},{.119,3.76,.2},gold,.39);
-   box(glass,{0,1.827f*d,0},{2.89,.15,.22},gold,.39);
-   rod(glass,{0,1.92,.1},{1.46f*d,1.32,.1},.059,0xffeb7f,.52);
-  }
-  hero(glass.at({0,-1.38,.16},-.411,.094,0,1.146),t<46.42?6:8,.32,.042,.33,1.5*w,0,1);
-  hero(world.at({-.78,0,.76},2.495),6,.32f*move,-.2,.91+.44f*w,.2f+w);
-  for(int i=0;i<44;i++){
-   F d=t*.63f+i*.42f;halo(glass.point({1.18f*wave(d),1.59f*cosf(d),.46}),.18,0xe23adc,.82);
-  }
-  flash=192*ramp(46.21,46.4)*(1-ramp(46.45,46.9));
- }else if(t<59.65){
-  w=ramp(55,58.96);
-  view(go({-2.4,2.74,5.17},{.76,1.24,3.29},54.5,59.67),{0,1.65,0},.55,.06*move);
+ else if(t<59.65){
+  w=ramp(55,58.96);flash=164*(1-ramp(54.5,54.76));
+  view(go({-1.4,2.55,5.72},{.76,1.24,3.79},54.5,59.67),{0,1.91,0},.55,.06*move);
   evil();hall();portal(world.at({0,1.81,-2.5}),.37+2.34f*w);
-  hero(world.at({0,.23f*w,.04},-.39f+.68f*w),t<56.74?6:8,0,-.22f*w,.16+1.29f*w,.31+1.13f*w);
-  if(t<56.74)crown(world.at({0,4.17f-ramp(54.8,56.74)*2.21f,0},6*t));
-  burst({0,2,0},w,2.53,0xff3acc);flash=251*ramp(56.46,56.74)*(1-ramp(56.81,57.22));fade*=1-ramp(58.99,59.62);
+  hero(world.at({0,.23f*w,.04},-.39f+.68f*w),t<56.74?6:8,0,-.22f*w,1.39f+.71f*(1-w),1.37f+.93f*(1-w),0,0,0,false,.8);
+  if(t<56.74)crown(world.at({0,2.43f+.67f*wave((t-54.5f)*1.56f)-ramp(55.85,56.74)*.26f,0},6*t));
+  burst({0,2,0},w,2.53,0xff3acc);flash+=209*ramp(56.46,56.74)*(1-ramp(56.81,57.22));fade*=1-ramp(58.99,59.62);
  }else if(t<64.66){
   fade=ramp(59.65,60.32);
   view(go({.85,1.12,2.85},{-.62,1.53,1.84},59.7,65),{0,1.82,0},.62);
@@ -580,34 +779,13 @@ void plot(){
    if(z<-5.4||z>cam.z+.83f)continue;
    beast(world.at({(i-2)*1.4f+.18f*wave(j+3*t),0,z},.13f*move,0,0,i==2?1.19f:.86f),i+j);
   }
- }else if(t<81.16){
-  view(go({-4,1.21,4.71},{3.61,1.07,3.7},78.52,81.18),{0,1.31,0},.593);
-  evil();river(false,.2);island(.06);dock();
-  F x=-3+ramp(78.1,80.28)*3;
-  hero(world.at({x,0,0},1.23f-ramp(78.49,80.44)),0,-.38,.03,.97,1.33,talk(78,80.22),talk(78.7,80.2));
-  hero(world.at({1.31,0,0},-.61),1,.23*move,.23,.11,1.24);
-  for(int i=0;i<6;i++)beast(world.at({x-2-i*.88f,0,-.63},1.47,0,0,.83),i);
-  V f={x-.66f,1.06,.59};halo(f,.77,0xff6200,1.81,.24);burst(f,.42f+.2f*move,1.25,0xff6711);
- }else if(t<85.34){
-  view(go({-1.32,1.94,3.42},{1.32,3.78,7.46},81,85.34),{0,1.3,0},.58);
-  lamp({-1,1,.51},0x44edff,.62,4);frost();river(true,1);bridge(34.81);box(world,{.47,-.25,.12},{1.21,.48,1.51},0x79cfff,.2);
-  for(int i=-10;i<=10;i++){
-   F v=ramp(81.29+.125f*abs(i),81.83+.125f*abs(i));
-   if(v>0){
-    box(world.at({i*.41f,-2.21f+2.1f*v,0},0,(1-v)*3,0,v),{},{.42,.34,2.22},0x54cee6,.27);
-    for(int d:{-1,1})cone(world,{i*.41f,-2.21f+2.1f*v,.923f*d},.278f*v,0,v*(.34f+.44f*rng(i)),0x8aecff,5,.61);
-   }
-  }
-  hero(world.at({.47,.03,.12},-.43),1,-.12,.15*move,.82f+1.26f*ramp(81,82),1.28f+ramp(81,82),0,talk(81,83.5));
-  halo({-.04,1.53,.94},.72,0x2abaff,1.47,.22);burst({0,1,.42},ramp(81,85),3.41,0xffffff);
-  snow(630);flash=116*ramp(84.97,85.32);
  }else if(t<92.08){
   view(go({-2.43,1.63,3.16},{.92,1.24,6.34},85.33,91.95),{0,1.3,.1},.59);
   flash=119*(1-ramp(85.34,85.83));dusk();river(false,.87);island(.31);dock();
   int order[]={5,3,0,1,2,4};
   for(int i=0;i<6;i++){
    F x=(i-2.5f)*1.344f,y=abs(x)*-.35f;
-   hero(world.at({x,0,y+.37f-(1-ramp(85.54,89.47))*abs(x)},-.103*x),order[i],.08*wave(t+i),.064*wave(t*4+i),i==2?.36+1.16*ramp(87,87.67):.16,i==3?.87:.33,0,i==2?talk(85.33,90.18):0,0);
+   hero(world.at({x,0,y+.37f-(1-ramp(85.54,89.47))*abs(x)},-.103*x),order[i],.08*wave(t+i),.064*wave(t*4+i),i==2?.36+1.16*ramp(87,87.67):.16,i==3?.87:.33,0,i==2?talk(85.33,91.98):0,0);
   }
  }else{
   view(go({-4.81,1.43,.23},{3.4,6,1.93},92,98.4),{1,4,-16},.62);
@@ -618,5 +796,5 @@ void plot(){
 }
 int main(int argc,char**argv){
  if(argc<3)return 1;
- for(int i=atoi(argv[1]);i<atoi(argv[2]);i++){t=i/24.f;plot();}
+ for(int i=atoi(argv[1]);i<atoi(argv[2]);i++){clockTime=t=i/24.f;plot();}
 }

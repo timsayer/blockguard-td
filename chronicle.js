@@ -61,8 +61,8 @@ const Chronicle=(()=>{
    shot('march','Volt','Every road is full of shadows. Even if I ran all night, I couldn’t hold them alone.',3,1,3),
    shot('glass','Shadow King','I know the sound of every footstep in this room. Except one.',8,0,8),
    shot('table','Frost','Six of us. Eight kingdoms. We need someone who can see the whole field.',1,0),
-   shot('call','Ember',hero+', the ferry is trapped and the road is open. What’s our first move?',0,1,0,{
-    answers:[['Save the ferry','ice','Frost','I’ll hold the ice. Ember, light the way home!'],['Guard the road','flare','Ember','I’ll draw them to the bend. Frost, bring the ferry through!']]}),
+   shot('call','Ember',hero+', they’re coming for the village. Where do we stand?',0,1,0,{
+    answers:[['Guard the ferry','ice','Frost','I’ll hold the ice. Ember, guard the ferry!'],['Guard the road','flare','Ember','I’ll draw them to the bend. Frost, keep the road clear!']]}),
    shot('dawn','Ranger','The boat made it. The road is clear. They’re waiting for your signal at Emerald Bay.',4,1,0),
    shot('table','Ember','Take the chair, Captain. Welcome to the Blockguard.')
   ]

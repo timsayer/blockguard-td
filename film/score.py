@@ -1,8 +1,9 @@
 """Original themes, foley and mix. Receives rendered mono 24kHz dialogue."""
+from scipy import signal, ndimage
 import numpy as np, wave,os
 from pathlib import Path
 R=24000
-score=np.zeros(R*99)
+score=np.zeros(R*128)
 rng=np.random.default_rng(404)
 voice=np.load(Path(os.environ['KOKORO_DIR'])/'out/voices.npy')
 def add(t,a):
@@ -26,27 +27,81 @@ def wind(t,d,g,width=52):
  s=rng.normal(size=len(x)).cumsum()
  a=s[width:]-s[:-width]
  add(t,g*a/np.sqrt(width)*np.sin(x[:-width]/d*np.pi)**1.6)
-for at,notes in [(0,[38,45,57,65]),(4,[34,41,53,62]),(8,[41,48,57,60]),(12,[36,43,55,64]),(16,[38,45,53,64]),(20,[34,41,57,62]),(24,[41,48,57,64]),(28,[33,40,49,58]),(31,[34,41,46,57]),(34,[33,40,46,52]),(39,[38,45,53,57]),(43,[36,42,51,57]),(48,[33,40,46,53]),(53,[29,36,44,47]),(57,[26,33,41,45]),(61,[29,36,42,48]),(65,[26,38,45,53]),(69,[34,41,50,57]),(73,[33,40,46,49]),(77,[31,38,50,58]),(81,[34,41,53,62]),(85,[38,45,57,65]),(89,[34,41,53,62]),(93,[36,43,55,64]),(96,[38,45,50,57,65])]:
+# Let Orin finish his question before the room falls silent. The pulse
+# comes back with the memories, followed by the village's answer.
+def chord(at,notes,d=4.36,amt=1):
  for i,n in enumerate(notes):
-  string(at+i*.056,n,4.46 if at not in (34,31) else 2.5,.056 if i<2 else .032)
- if at>=65:
-  for k in range(8):string(at+.5*k,notes[k%3]+12,.41,.043)
-for t0,notes in [(0,[74,77,81,79,77,72,74,69]),(8,[69,72,77,81,79,76,72,69]),(39,[74,77,81,79]),(84,[74,77,81,79,77,72,74,69,72,77,79,81,86])]:
- for i,n in enumerate(notes):ring(t0+i*.88,440*2**((n-69)/12),.072,2.15)
-for t0 in [15,21.87,22.92,34.16,59.72,96.01]:ring(t0,260 if t0 in [15,34.16,59.72] else 519,.38,5.2)
-for t0 in [28.89,30,31.5,32.61,34.82,43.39,46.42,54.55,56.72,58,65.1,68.89,73.36,78.52,81.15,84.98,92.08,96.02]:drum(t0,.42,1.83)
-for t0 in np.arange(65,85,.5):drum(t0,.18,1)
-for t0 in np.arange(74,78.4,.23):wind(t0,.18,.08,118)
-wind(15,23,.036,133);wind(28,8,.07,203);wind(34,4,.153,73);wind(43,14,.054,207);wind(63,6,.096,81);wind(74,11,.047,98)
-for i in range(29):wind(34.8+i*.051,.127,.115,14+i*6)
+  string(at+i*.056,n, d,amt*(.046 if i<2 else .027))
+def steps(t,n,dt,g):
+ for j in range(n):
+  when=t+dt*j
+  drum(when,g*(.7+.21*(j%2)),.23)
+  wind(when,.09,g*.48,21)
+def swell(t,d,f0,f1,g):
+ x=np.arange(int(R*d))/R
+ add(t,g*np.sin(np.pi*x/d)**2*np.sin(np.pi*2*(f0*x+(f1-f0)*.5/d*x*x)))
+def melody(at,seq,period=.88,g=.058):
+ for j,n in enumerate(seq):ring(at+period*j,440*2**((n-69)/12),g,2.34)
+for at,notes in [(0,[38,45,57,65]),(4,[34,41,53,62]),(8,[41,48,57,60]),(12,[36,43,55,64]),(16,[38,45,53,64]),(20,[34,41,57,62]),(24,[41,48,57,64]),
+ (28,[33,40,49,58]),(31,[34,41,46,57]),(34,[33,40,46,52]),(40,[38,45,53,57]),
+ (45.65,[36,42,51,57]),(49.4,[33,40,46,53]),(53.32,[29,36,44,47]),(57.3,[26,33,41,45]),(61.6,[29,36,42,48]),(65.34,[26,38,45,53]),
+ (68.55,[33,40,46,52]),(75.2,[26,33,46,52]),(79,[29,36,44,47]),(83,[26,33,41,45]),(87,[29,36,42,48]),(91,[26,38,45,53]),
+ (95,[34,41,50,57]),(99,[33,40,46,49]),(103,[31,38,50,58]),(107,[34,41,53,62]),(111,[38,45,57,65]),
+ (115,[34,41,53,62]),(119,[36,43,55,64]),(123,[38,45,50,57,65])]:
+ chord(at,notes,3.05 if at in (68.55,31,34) else 4.6)
+ if 87<=at<=108 or at in (31,34,68.55):
+  for k in range(6 if at in (31,34,68.55) else 8):string(at+.5*k,notes[k%3]+12,.41,.033)
+melody(0,[74,77,81,79,77,72,74,69])
+melody(8,[69,72,77,81,79,76,72,69])
+melody(40,[74,77,81,79],1.16,.043)
+melody(47,[74,77,81,79],.63,.035)
+melody(108,[74,77,81,79],.68,.048)
+melody(114,[74,77,81,79,77,72,74,69,72,77,79,81,86])
+# The same brass bell by the old crossing, in the memory and at home.
+for at in [22.28,23.28,35.59,65.01,112.55,113.44]:
+ ring(at,521,.213,2.85);ring(at,260,.104,3.3)
+for at in [14.84,45.7,82.62,125.08]:ring(at,260,.18,4)
+for at in [28.89,30,31.5,32.61,34.82,37.32,45.66,48.66,53.4,59,62.22,64.96,66.95,68.52,70.08,75.14,76.44,77.55,79.74,81.5,87.77,91.92,96.39,101.52,104.16,107.36,114.34,121.1,125.06]:drum(at,.32,1.47)
+for at in np.arange(88,107,.5):drum(at,.148,1)
+for at in [57.68,58.04,60.3,60.66,62.02,62.38,67.35,67.71,69.41,69.77,72.59,72.95]:drum(at,.129,.74)
+wind(0,15,.014,186);wind(15,25,.03,133);wind(28,9,.061,203)
+steps(29,20,.208,.112)
+wind(37.09,3.02,.15,73)
+for i in range(29):wind(37.3+i*.051,.127,.105,14+i*6)
 for i in range(8):
- ring(65.44+i*.24,1235*2**(-i*.25),.154,1.32)
- ring(81.17+i*.186,620*2**(i*.15),.116,1.64)
-for delay,g in [(.126,.186),(.318,.126),(.485,.096)]:
+ at=37.32+i*.126
+ ring(at,226-i*13,.115,.186)
+ drum(at,.104,.32)
+wind(39.1,1.6,.101,34)
+wind(46,15,.032,207);wind(61.2,5.4,.026,87);wind(67.1,5.2,.043,101)
+wind(75.1,5.78,.069,75);wind(87,6,.09,81);wind(96,9,.041,98)
+swell(47.91,1.12,130,53,.114);swell(64.51,.73,159,73,.124)
+swell(67.15,1.41,59,111,.088);swell(75.4,2.05,72,201,.132)
+for i in range(8):
+ ring(75.54+i*.189,1260*2**(-i*.18),.076,1.07)
+ ring(88.44+i*.24,1235*2**(-i*.25),.135,1.32)
+for at in np.arange(96.75,101.39,.231):wind(at,.17,.075,112)
+# Ice locks from one bank to the other, then the wooden landing.
+wind(104.5,3.11,.057,36)
+for i in range(23):
+ at=105.09+.086*i
+ ring(at,610*2**((i%7+i//7*4)/12),.067,.74)
+ wind(at,.14,.029,9);drum(at,.085,.25)
+for j in range(3):steps(107.1+j*.534,16,.257,.086-j*.01)
+for delay,g in [(.126,.125),(.318,.085),(.485,.062)]:
  n=int(R*delay);score[n:]+=score[:-n]*g
 score*=np.minimum(1,np.arange(len(score))[::-1]/(R*1.81))
+# Speech takes priority. Base the music gain on the surrounding syllables
+# to duck before each word without the level pumping in short gaps.
+active=ndimage.maximum_filter1d(abs(voice),size=int(.49*R))
+duck=ndimage.uniform_filter1d(np.clip(active/.13,0,1),int(.25*R))
+score=signal.sosfilt(signal.butter(2,38,fs=R,btype='highpass',output='sos'),score)
+def master(x):
+ peak=ndimage.maximum_filter1d(np.abs(x),size=2200)
+ gain=ndimage.uniform_filter1d(np.minimum(1,.849/(peak+1e-8)),size=960)
+ return x*gain
 def write(dest,a):
  with wave.open(dest,'wb') as w:
-  w.setparams((1,2,R,0,'NONE',''));w.writeframes((np.tanh(a)*32000).astype('<i2').tobytes())
-write('/tmp/score21.wav',score*.79)
-write('/tmp/mix21.wav',voice*1.49+score*.65)
+  w.setparams((1,2,R,0,'NONE',''));w.writeframes((master(a)*32760).astype('<i2').tobytes())
+write('/tmp/score22.wav',score*.90)
+write('/tmp/mix22.wav',voice+score*(.91-.55*duck))

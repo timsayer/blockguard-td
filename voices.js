@@ -1644,19 +1644,19 @@ const VoiceIndex={
   103.4677,
   3.4079
  ],
- "Ember|Captain, the ferry is trapped and the road is open. What’s our first move?": [
+ "Ember|Captain, they’re coming for the village. Where do we stand?": [
   "captain",
   0.25,
-  4.0338
+  3.3185
  ],
- "Frost|I’ll hold the ice. Ember, light the way home!": [
+ "Frost|I’ll hold the ice. Ember, guard the ferry!": [
   "captain",
-  4.6138,
-  2.5687
+  3.8985,
+  2.7883
  ],
- "Ember|I’ll draw them to the bend. Frost, bring the ferry through!": [
+ "Ember|I’ll draw them to the bend. Frost, keep the road clear!": [
   "captain",
-  7.5125,
-  3.3358
+  7.0168,
+  3.5737
  ]
 };

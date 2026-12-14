@@ -102,7 +102,7 @@ with sync_playwright() as driver:
     snap('film')
     t.locator('.ffMic').tap();assert ev('db.voices===false')
     t.locator('.ffMic').tap()
-    ev('document.querySelector("video").currentTime=98.93')
+    ev('document.querySelector("video").currentTime=127.89')
     t.wait_for_selector('.cine-answers button')
     t.wait_for_function('heard.length>0')
     t.locator('.cine-answers button').first.tap()

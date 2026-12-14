@@ -4,8 +4,8 @@
 .ffScene video{width:100%;height:100%;object-fit:contain;display:block}
 .ffStart{position:absolute;top:42%;left:50%;transform:translateX(-50%);z-index:3}
 .ffSubs{position:absolute;bottom:3.4%;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;background:#040619db;color:white;border-radius:.5em;font:bold clamp(14px,2.25vmin,25px)/1.22 system-ui;text-wrap:balance;text-align:center;padding:.38em .8em;pointer-events:none}
-.ffSubs b{color:#ffe882;padding-right:.52em}
-.ffTitle{position:absolute;top:7%;width:100%;text-align:center;color:#ffe9a8;letter-spacing:.1em;font-size:1.5em;text-shadow:0 2px 6px #090331;pointer-events:none}
+.ffSubs b{color:#ffe882;font-weight:850;padding-right:.52em}
+.ffTitle{position:absolute;top:7%;width:100%;text-align:center;color:#ffe9a8;letter-spacing:.1em;font-size:1.5em;text-shadow:0 2px 2px #150a20,0 0 9px #0e143e,0 0 18px #150727;pointer-events:none}
 .ffBar{display:flex;gap:.32em;align-items:center;padding:.34em .4em;background:#121a33}
 #firstFilm button{font-size:1em;min-height:2.56em;padding:.35em .66em}
 #firstFilm button:not(.green){background:#263254;border-color:#3e5063;white-space:nowrap}
@@ -34,4 +34,5 @@
 #alBook>section{margin-bottom:1em!important}#alClock .bar{width:100%}
 @media(max-width:640px){.alGrid{grid-template-columns:1fr}.alGrid article{padding:.6em}.alPair img{width:3em}.vFast .blue{flex:1 0 28%;min-height:40px;padding:.44em}.village .vInfo b{margin-right:.2em}.village .vSign{font-size:clamp(10px,3cqw,14px);padding:.3em .45em}.al .alHead{flex-wrap:wrap}.vPanel p{line-height:1.25}}
 @media(max-height:450px) and (orientation:landscape){.vScene{width:min(100%,133dvh)}.village .vInfo{font-size:12px}.vPanel .small{font-size:12px}}
+
 
