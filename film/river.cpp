@@ -18,7 +18,7 @@ F wave(F x){return sinf(x);}
 F sat(F a){return max(0.f,min(1.f,a));}
 F sm(F a){a=sat(a);return a*a*(3-2*a);}
 F t,clockTime;
-F speaking(){return jaw[clamp((int)lroundf(clockTime*24),0,3071)]/255.f;}
+F speaking(){return jaw[clamp((int)lroundf(clockTime*24),0,int(sizeof(jaw)/sizeof(jaw[0]))-1)]/255.f;}
 F ramp(F a,F b){return sm((t-a)/(b-a));}
 F rng(int k){unsigned h=unsigned(k)*0x31414f41u+0x8996d6;h^=h>>16;h*=0x85ebca6b;h^=h>>13;return (h&65535)/65536.f;}
 struct V{
@@ -484,8 +484,13 @@ void evil(){
  nightSky({-21,17,-58},6,0xef608b);distant(false,true);
 }
 void dock(bool rally=false){
- for(int i=-15;i<=15;i++)box(world,{i*.471f,-.13,rally?0.f:1.04f},{.459,.246,rally?10.39f:4.31f},i%3?0x915136:0x744038);
- if(rally)return;
+ // Short planks stay in front of the near plane as the camera backs up.
+ if(rally){
+  for(int i=-15;i<=15;i++)for(int j=-5;j<=5;j++)
+   box(world,{i*.471f,-.13,j*.98f},{.464,.246,.983},i%3?0x915136:0x744038);
+  return;
+ }
+ for(int i=-15;i<=15;i++)box(world,{i*.471f,-.13,1.04},{.459,.246,4.31},i%3?0x915136:0x744038);
  for(int d:{-1,1}){box(world,{d*2.46f,.17,-.96},{.177,1.27,.215},plum);lantern(world.at({d*2.46f,1.08,-.96}));}
 }
 void hall(){
@@ -689,12 +694,21 @@ void rescue(){
  snow(255,0x9aeef4,1.1);flash=78*ramp(114.06,114.34);
 }
 
+#include "epochs.h"
+#include "guardians.h"
+#include "rally.h"
+
 void plot(){
- lights.clear();flash=0;fade=ramp(0,.8)*(1-ramp(125.6,127.97));
+ lights.clear();flash=0;fade=ramp(0,.8)*(1-ramp(135.6,137.97));
  // Existing scene animations run on local time. Facial performance uses
  // the actual soundtrack time, including pauses and the memory replay.
- if(clockTime>=114.34f)t-=29;
- else if(clockTime>=101.52f){rescue();finish();return;}
+ if(clockTime>=131.08f)t-=39;
+ else if(clockTime>=121.34f){rally();finish();return;}
+ else if(clockTime>=108.52f){t-=7;rescue();finish();return;}
+ else if(clockTime>=103.39f)t-=30;
+ else if(clockTime>=95.16f){guardians::awakening();finish();return;}
+ else if(clockTime>=85.65f)t-=26;
+ else if(clockTime>=82.65f){epochs::centuries();finish();return;}
  else if(clockTime>=77.5f)t-=23;
  else if(clockTime>=45.79f){bargain();finish();return;}
  else if(clockTime>=35.4f)t-=2.5f;
@@ -758,24 +772,12 @@ void plot(){
   if(t<56.74)crown(world.at({0,2.43f+.67f*wave((t-54.5f)*1.56f)-ramp(55.85,56.74)*.26f,0},6*t));
   burst({0,2,0},w,2.53,0xff3acc);flash+=209*ramp(56.46,56.74)*(1-ramp(56.81,57.22));fade*=1-ramp(58.99,59.62);
  }else if(t<64.66){
-  fade=ramp(59.65,60.32);
-  view(go({.85,1.12,2.85},{-.62,1.53,1.84},59.7,65),{0,1.82,0},.62);
-  evil();hall();hero(world.at({},.08*move),8,.19*move,.26f-.39f*ramp(61,63),1.27,.33);
-  for(int i=0;i<17;i++)halo({rng(i)*6-3,fmodf(.52*t+3*rng(i+10),3.16),1.02f*rng(i+23)},.04,0xf54b3b,1,.4);
+  epochs::battlements();
  }else if(t<69.16){
   view(go({-3.6,2.25,5.86},{1.4,1.6,4.47},64.6,69.16),{0,4.42,-6},.49,.12*move);
   evil();river(false,1);island();dock();hero(world.at({0,.36,0},3.141),8,0,-.32,1.28+ramp(65,66),1.41+ramp(65,66));
   arch(7,65.44,1.35);if(t>66.47)burst({0,2,-2},ramp(66.47,68.61),5,0xe050ff);
   flash=161*ramp(68.41,68.84)*(1-ramp(68.87,69.15));
- }else if(t<73.39){
-  view(go({-8.6,7.36,7.9},{5.14,3.15,1},69,73.4),{1,2.14,-14},.545);
-  evil();river(false,1-ramp(69.46,71));island(1-ramp(69.33,70.37));
-  for(int i=0;i<8;i++){
-   V q={-8.7f+2.52f*i,.073,-10.1f+.76f*wave(i)};
-   F v=ramp(69.24+i*.22,70.65+i*.22);beast(world.at(q,.1,0,0,1.56f),i);
-   gem(world.at(q+V{0,6.28f-4.87f*v,.9f},t+i,0,0,1.12f-v*.78f),gems[i]);
-   if(v>.75f)halo(q+V{0,1.45,1},1.1,gems[i],.94);
-  }
  }else if(t<78.52){
   w=ramp(73.39,78.54);
   view({1.75f-2.27f*w,.61f+.28f*w,2.1f+2*w},{0,1.27,-3.14},.538,.026f*wave(t*15));
@@ -784,35 +786,6 @@ void plot(){
    F z=-5+(t-73.47f)*2-j*2.4f-.17f*abs(i-2);
    if(z<-5.4||z>cam.z+.83f)continue;
    beast(world.at({(i-2)*1.4f+.18f*wave(j+3*t),0,z},.13f*move,0,0,i==2?1.19f:.86f),i+j);
-  }
- }else if(t<92.08){
-  view(go({-2.12,1.85,3.64},{.293,2.20,8.09},85.33,89.26),go({-.62,1.53,.1},{.051,1.071,.1},85.33,88.53),.567);
-  flash=119*(1-ramp(85.34,85.83));dusk();river(false,.87);island(.31);dock(true);
-  int order[]={5,3,0,1,2,4};
-  for(int i=0;i<6;i++){
-   // A short staggered entrance. The outer pairs come to rest behind
-   // Ember and Frost, with a clear line of sight to each face.
-   int id=order[i];
-   F x=(i-2.5f)*1.797f, delay=abs(x)*.158f;
-   F join=ramp(85.4f+delay,88.68f+delay);
-   F z=.816f-.106f*abs(x)-(1-join)*.54f*abs(x);
-   if(id==crew::Ranger||id==crew::Venom)z+=.431f*join;
-   F stride=sin(join*PI)*min(.88f,.237f*abs(x));
-   F ready=ramp(87.14f+delay,88.33f+delay);
-   F left=id==crew::Ember?.41f+1.02f*ramp(86.99,87.77):
-      id==crew::Volt||id==crew::Venom?.86f+.31f*ready:.26f;
-   F right=id==crew::Frost||id==crew::Ranger||id==crew::Boom?.67f+.52f*ready:.35f;
-   F look=.078f*wave(t*1.9f+i)+.052f*x*(1-ready);
-   F nod=.045f*wave(t*3.7f+i)+.116f*wave(PI*ready);
-   if(id==crew::Ember)nod+=.105f*wave(PI*ramp(89.77,90.69));
-   if(id==crew::Venom)left+=.30f*ramp(89,89.84);
-   if(id==crew::Ranger)right+=.26f*ramp(89.63,90.3);
-   if(id==crew::Volt)left-=.25f*ramp(88.8,89.63);
-   F scale[]={1,.97,1.025,.935,1,.953};
-   // Ground contact and a short shadow away from the sunset.
-   box(world,{x+.129f,-.005,z-.093f},{1.19,.013,.69},0x66343c);
-   box(world,{x,-.004,z},{.94,.015,.516},0x442234);
-   hero(world.at({x,0,z},-.058f*x,0,0,scale[id]),id,look,nod,left,right,stride,id==0?talk(85.33,91.98):0);
   }
  }else{
   view(go({-4.81,1.43,.23},{3.4,6,1.93},92,98.4),{1,4,-16},.62);

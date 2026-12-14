@@ -1,0 +1,20 @@
+[Script Info]
+Title: The Last Bell
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 576
+ScaledBorderAndShadow: yes
+YCbCr Matrix: None
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Era,Liberation Serif,68,&H00D2F5FF,&H008DDCFF,&H001D0E21,&H700D051F,-1,0,0,0,100,100,3,0,1,3,4,5,0,0,0,1
+Style: Rule,DejaVu Sans,22,&H0066BDFF,&H0066BDFF,&H00180918,&H80090816,0,0,0,0,100,100,0,0,1,1,1,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:14.78,0:00:18.01,Era,,0,0,0,,{\pos(640,60)\fad(460,530)\blur0.6}400 YEARS AGO
+Dialogue: 1,0:00:14.94,0:00:17.04,Rule,,0,0,0,,{\pos(640,105)\fad(420,440)}━━━━━━  ◆  ━━━━━━
+Dialogue: 1,0:01:22.69,0:01:25.62,Era,,0,0,0,,{\pos(357,240)\fs107\fsp6\fad(440,390)\blur0.7}400
+Dialogue: 1,0:01:22.79,0:01:25.62,Era,,0,0,0,,{\pos(357,329)\fs65\fad(460,390)\blur0.6}YEARS LATER
+Dialogue: 1,0:01:22.91,0:01:25.59,Rule,,0,0,0,,{\pos(357,391)\fad(500,350)}━━━━━━  ◆  ━━━━━━

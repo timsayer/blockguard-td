@@ -33,7 +33,7 @@ def encode(name,a):
 # share one speaker. Colour and room size change as the story unfolds.
 from scipy import signal,ndimage
 import sys
-length=128
+length=138
 def loudness(samples):
  # K weighting at the project sample rate. Average only active 400 ms blocks.
  f=1681.974450955533
@@ -62,7 +62,10 @@ def performance(person,text,at,space):
   else:speed=1.01
  if person=='Shadow King':speed,tone=.98,.924
  if person=='Reflection':speed,tone=1,.961
- if person=='Ember':speed,tone=.97,1.08
+ if person=='Ember':
+  # Recognition, warning, a quieter plea, then the rally. Same performer.
+  speed,tone={121.52:(.96,1.123),123.32:(1.01,1.098),
+              125.99:(.92,1.066),128.08:(1.01,1.11)}.get(at,(.97,1.08))
  if person=='Nell':speed,tone=.97,1.1
  v='bm_daniel' if person in ['Reflection','Shadow King'] else cast[person][0]
  old=cast[person];cast[person]=(v,speed,tone)
@@ -83,6 +86,8 @@ def performance(person,text,at,space):
  if person=='Reflection':
   a=signal.sosfilt(signal.butter(2,[160,5200],btype='bandpass',fs=srate,output='sos'),a)
  target=-18.5+(.8 if at in (67.68,70.03,75.28) else -.9 if at in (51.14,65.43,73.6) else 0)
+ if at in (121.52,128.08):target+=.85
+ if at==125.99:target-=.59
  a=level(a,target)
  a=level(np.tanh(a*1.65),target)
  return a
@@ -102,6 +107,7 @@ jaw=ndimage.gaussian_filter1d(jaw,.61)
 Path('film/visemes.h').write_text('// Jaw opening at 24 frames per second, derived from the dialogue.\nconstexpr unsigned char jaw[]={\n'+
  '\n'.join(','.join(map(str,u))+',' for u in np.rint(255*jaw).astype(int).reshape(-1,48))+'\n};\n')
 
+if '--film-only' in sys.argv:sys.exit(0)
 opening='--opening' in sys.argv
 index={} if not opening else {k:v for k,v in json.loads(Path('voices.js').read_text().split('=',1)[1].strip().rstrip(';')).items() if v[0]!='captain'}
 for label,g in json.loads(Path('film/dialogue.json').read_text()).items():

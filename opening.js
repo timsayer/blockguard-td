@@ -24,14 +24,18 @@ const Opening=(()=>{
 [73.6,"Orin","Take the memories."],
 [75.28,"Orin","Give me back my sister!"],
 [77.76,"Keeper","He made a crown from his lantern and became the Shadow King."],
-[83.04,"Shadow King","Four hundred years. You promised me one hour."],
-[87.94,"Shadow King","Bring me all eight crystals. Time will obey me!"],
-[92.42,"Keeper","He trapped a crystal inside each guardian."],
-[96.56,"Keeper","The lights went out. The shadows poured in."],
-[101.74,"Ember","Frost! We need a bridge!"],
-[107.22,"Ember","Quick! Across the ice!"],
-[114.52,"Ember","Captain, we need you. Defeat the guardian of Emerald Bay. Win back our first crystal."],
-[121.28,"Keeper","Relight all eight kingdoms. Then face the King in his fortress."]
+[86.04,"Shadow King","Four hundred years. You promised me one hour."],
+[90.94,"Shadow King","Bring me all eight crystals. Time will obey me!"],
+[95.38,"Keeper","The King gave each beast a stolen crystal."],
+[98.99,"Keeper","One by one, they grew into mighty guardians."],
+[103.56,"Keeper","The lights went out. The shadows poured in."],
+[108.74,"Ember","Frost! We need a bridge!"],
+[114.22,"Ember","Quick! Across the ice!"],
+[121.52,"Ember","Captain! You came!"],
+[123.32,"Ember","The shadows are heading straight for the town!"],
+[125.99,"Ember","We need you. All of us."],
+[128.08,"Ember","Help us beat Brambleback and win back our crystal!"],
+[131.28,"Keeper","Relight all eight kingdoms. Then face the King in his fortress."]
 ];
  // Keep the speaker colour and name stable across cuts and flashbacks.
  const colours={Keeper:'#ffe9af',Ember:'#ffb27e',Orin:'#8ae2ff',Nell:'#86ffda',Reflection:'#e5a4ff','Shadow King':'#ff9bd3'};
@@ -39,7 +43,7 @@ const Opening=(()=>{
  function run(done,legacy,captain){
   const el=document.createElement('dialog');
   el.id='firstFilm';el.setAttribute('aria-label','The last bell');
-  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg" src="film/bell.mp4?v=23"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="128" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
+  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg?v=24" src="film/bell.mp4?v=24"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="138" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
   document.body.append(el);el.showModal();
   const one=q=>el.querySelector(q),v=one('video'),caption=one('.ffSubs'),seek=one('input'),cover=one('.ffStart'),play=one('.ffPlay'),mic=one('.ffMic');
   let attempt=0,stem,closed=false,position=-2,watchdog;
@@ -62,7 +66,7 @@ const Opening=(()=>{
    mic.textContent=voices?'Voice on':'Voice off';mic.setAttribute('aria-pressed',String(voices));
    v.muted=!(sound&&voices);stem?.pause();stem=null;
    if(sound!==voices){
-    stem=new Audio(voices?'audio/river.mp3?v=22':'audio/bells.mp3?v=22');
+    stem=new Audio(voices?'audio/river.mp3?v=24':'audio/bells.mp3?v=24');
     stem.onerror=()=>{if(!closed)mic.textContent='Subtitles'}
    }
   }
@@ -79,9 +83,9 @@ const Opening=(()=>{
     }
    }
    const reading=n<0?0:Math.max(2.1,Math.min(6,.8+cues[n][2].length/14));
-   caption.hidden=n<0||now>Math.min(cues[n][0]+reading,(cues[n+1]?.[0]||126)-.15);
-   const title=now>15.45&&now<19?'Long ago':now>=82.72&&now<86.6?'Four centuries later':
-    now>=112.56&&now<113.41?'One bell…':now>=113.41&&now<114.39?'Two. Home.':now>125.57?'BLOCKGUARD   TD':'';
+   caption.hidden=n<0||now>Math.min(cues[n][0]+reading,(cues[n+1]?.[0]||136)-.15);
+   // The dates are in the picture so native fullscreen playback retains them.
+   const title=now>=119.56&&now<120.41?'One bell…':now>=120.41&&now<121.39?'Two. Home.':now>135.57?'BLOCKGUARD   TD':'';
    if(head.textContent!==title)head.textContent=title;
    if(stem&&!v.paused&&Math.abs(stem.currentTime-now)>.32)stem.currentTime=now
   }

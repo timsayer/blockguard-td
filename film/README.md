@@ -1,16 +1,20 @@
 # The Last Bell
 
-Original short for Blockguard TD. The film is [bell.mp4](bell.mp4?v=23), 128 seconds of H.264 video with an AAC mix, 960 × 432 at 24 frames per second. The game loads it on demand. It adds subtitles, playback controls and a choice after the film. If playback fails, the previous illustrated opening remains available.
+Original short for Blockguard TD. The film is [bell.mp4](bell.mp4?v=24), 138 seconds of H.264 video with an AAC mix, 960 × 432 at 24 frames per second. The game loads it on demand. It adds subtitles, playback controls and a choice after the film. If playback fails, the previous illustrated opening remains available.
 
 ## Making the pictures
 
-[river.cpp](river.cpp) builds the characters and scenery from geometry. It renders a sequence of RGB frames using a CPU depth buffer. The bridge, lantern, crown, eyes, ice and camera move on a shared timeline. Frame numbers run from 0 to 3071. No footage or models from other games are used.
+[river.cpp](river.cpp) builds the characters and scenery from geometry. It renders a sequence of RGB frames using a CPU depth buffer. The bridge, lantern, crown, eyes, ice and camera move on a shared timeline. Frame numbers run from 0 to 3311. No footage or models from other games are used.
 
 [crew.h](crew.h) builds the six heroes in the starter outfits drawn by [figure()](../sprites.js). The head, hands and equipment have separate pivots so Ember can speak through the fox muzzle and Frost can turn the ice staff towards the crossing. The earlier scenes use a separate set of models for Orin, Nell and the travellers.
 
 ![The crew on the dock](crew.jpg)
 
-From left to right, Venom, Volt, Ember, Frost, Boom and Ranger. Check the two close-ups at 0:07 and 1:43, the bridge spell at 1:45 and the full crew at 2:00 after changing a model. Keep the bottom of the frame clear for captions.
+From left to right, Venom, Volt, Ember, Frost, Boom and Ranger. Check the two close-ups at 0:07 and 1:50, the bridge spell at 1:52 and the full crew at 2:10 after changing a model. Keep the bottom of the frame clear for captions.
+
+The date cards in [years.ass](years.ass) are part of the video. [epochs.h](epochs.h) covers the intervening centuries and the battlements. [guardians.h](guardians.h) follows the map order and colours in cinema.js. The crystal impacts happen at the same times in score.py. [rally.h](rally.h) coordinates the crew on the dock.
+
+![The eight guardians in map order](guardians.jpg)
 
 ## Making the sound
 
@@ -22,19 +26,16 @@ The voices are synthetic. [speech.py](speech.py) uses stock voices from [Kokoro-
 
 ## Rebuild from the game root
 
-Use a Linux shell, C++17, FFmpeg with x264 and libmp3lame, Python 3 with NumPy, SciPy, kokoro-onnx, onnxruntime and Playwright with Chromium, and an eSpeak NG installation. Set KOKORO_DIR to a folder containing the [v1.0 files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) named kokoro-v1.0.int8.onnx and voices-v1.0.bin. The example encodes the film in a single pass. To keep the release within 12 MB, render four chunks of 768 frames at 1120 × 504, join them and use a two-pass x264 encode at 641 kbit/s with 92 kbit/s AAC for the final movie. Each shot stays on the same 24 fps timeline.
+Use a Linux shell, C++17, FFmpeg with x264 and libmp3lame, Python 3 with NumPy, SciPy, kokoro-onnx, onnxruntime and Playwright with Chromium, and an eSpeak NG installation. Set KOKORO_DIR to a folder containing the [v1.0 files](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) named kokoro-v1.0.int8.onnx and voices-v1.0.bin. Install the Liberation Serif and DejaVu Sans fonts and use FFmpeg with libass. The render script assembles four parts, adds both time cards, encodes the film in two passes and extracts the poster.
 
 ```sh
 set -eo pipefail
 mkdir -p audio
-python film/dialogue.py
-python film/speech.py
+python film/speech.py --film-only
 python film/score.py
-ffmpeg -y -i /tmp/score22.wav -b:a 64k audio/bells.mp3
-g++ -O3 -std=c++17 -march=native -ffast-math -Wno-narrowing film/river.cpp -o /tmp/river22
-/tmp/river22 0 3072 | ffmpeg -y -f rawvideo -r 24 -pix_fmt rgb24 -video_size 1280x576 -i - -i /tmp/mix22.wav -vf scale=960:432:flags=lanczos -c:v libx264 -crf 24 -maxrate 1250k -bufsize 1800k -preset slow -pix_fmt yuv420p -g 48 -c:a aac -b:a 96k -movflags +faststart film/bell.mp4
-ffmpeg -y -ss 120 -i film/bell.mp4 -frames:v 1 -q:v 2 film/crew.jpg
+bash film/render.sh
 python tests/village.py
 python tests/chronicles.py
 ```
 
+The film-only build refreshes the voice track and mouth animation without rebuilding the dialogue banks for the rest of the game. After changing the timeline, update the timings in opening.js and the scene checks in tests/chronicles.py.

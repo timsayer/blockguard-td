@@ -43,7 +43,7 @@ with sync_playwright() as p:
     ev('window.movie=document.querySelector("#firstFilm video");movie.pause();movie.currentTime=34')
     t.wait_for_function('!movie.seeking')
     check('bridge')
-    assert ev('movie.duration===128')
+    assert ev('movie.duration===138')
     ev('movie.currentTime=69.98')
     t.wait_for_function('!movie.seeking')
     t.wait_for_function('document.querySelector(".ffSubs span").textContent.includes("sister")')
@@ -52,18 +52,30 @@ with sync_playwright() as p:
     ev('movie.currentTime=80.8')
     t.wait_for_function('!movie.seeking')
     check('crown')
-    ev('movie.currentTime=109.7')
+    for sec,tag,words in [(16.7,'oldBay','Orin'),(84,'centuries',''),(87,'fort','hundred years'),
+                          (95.85,'shards','stolen crystal'),(100,'guardians','guardians'),
+                          (102.7,'eight',''),(119.9,'firstBell',''),(120.75,'homeBell',''),
+                          (122.4,'welcome','You came'),(127.4,'salute','All of us')]:
+        ev('sec=>movie.currentTime=sec',sec)
+        t.wait_for_function('!movie.seeking&&movie.readyState>=2')
+        if words:
+            t.wait_for_function('words=>document.querySelector(".ffSubs span").textContent.includes(words)',arg=words)
+        title=ev('document.querySelector(".ffTitle").textContent')
+        assert title=={'firstBell':'One bell…','homeBell':'Two. Home.'}.get(tag,''),tag
+        check(tag)
+    ev('movie.currentTime=116.7')
     t.wait_for_function('!movie.seeking')
     check('crossing')
     # Ember speaks over both the ferry close-up and the crew on the dock.
     # Make sure the longest caption leaves their faces clear on small phones.
     assert ev('movie.videoWidth*9===movie.videoHeight*20')
-    for sec,tag in [(7,'ferry'),(105,'staff'),(120,'crew')]:
+    for sec,tag in [(7,'ferry'),(112,'staff'),(130.4,'crew')]:
         ev('sec=>movie.currentTime=sec',sec)
         t.wait_for_function('!movie.seeking&&movie.readyState>=2')
         check(tag)
         if tag!='staff':
             t.wait_for_function('document.querySelector(".ffSubs b").textContent==="Ember"')
+    assert ev('document.querySelector(".ffSubs span").textContent.includes("Brambleback")')
     for w,h in [(390,844),(740,360)]:
         t.set_viewport_size(dict(width=w,height=h))
         check('crew'+str(w))

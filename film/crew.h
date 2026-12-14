@@ -57,6 +57,8 @@ void faceBlocks(Pose h,int id,F look,F nod,F mouth,F tension){
    Pose jaw=h.at({0,-.355,.465},0,.46f*lip);
    box(jaw,{0,-.089,.113},{.425,.116,.224},cream,.1);
    box(h,{0,-.354f-.044f*lip,.576},{.365,.046f+.109f*lip,.205},0x461526);
+   if(tension<-.46f)for(int d:{-1,1})
+    box(h.at({d*.188f,-.337,.684},0,0,d*.52f),{},{.073,.027,.016},0x65243a);
    if(lip>.25)box(jaw,{0,-.021,.164},{.214,.035,.12},0xfc6464,.11);
    box(h,{0,-.267,.573},{.506,.153,.245},cream,.23);
    box(h,{0,-.185,.69},{.218,.133,.069},ink);
@@ -179,20 +181,77 @@ void item(Pose a,int id,F cast){
   box(a,{.353,0,.084},{.115,.161,.101},cream,.12);
  }
 }
+// Drive each boot from the same travelled distance as the actor. During
+// each beat the trailing foot swings past the planted one, then they swap.
+F pace(int id){
+ const F start[]={0,.31f,.64f,.49f,.86f,.77f};
+ F a=start[id],b=id==Ember?2.16f:4.26f+a*.3f;
+ return (id==Ember?6:10)*ramp(a,b)+3*ramp(7.44f+a*.51f,8.99f+a*.43f);
+}
+F travel(int id){return .31f*pace(id);}
+Pose bootStep(Pose p,int id,int side){
+ F phase=pace(id);
+ int beat=(int)floorf(phase),pause=id==Ember?6:10,end=pause;
+ F f=phase-beat;
+ if(phase>=end)end+=3;
+ bool swing=((beat+id)%2==0)==(side==1);
+ F prev=beat==0||beat==pause?beat:beat-1;
+ F foot=swing?prev+(min(beat+1,end)-prev)*sm(f):beat;
+ F lift=swing?.136f*wave(PI*f):0;
+ if(phase==pause||phase==end){foot=phase;lift=0;}
+ return p.at({.205f*side,.452f+lift,.31f*(foot-phase)},.087f*side,-lift*.79f);
+}
+
+F strikeTime(int id){return id==Frost?6.18f:6.52f;}
+F planted(int id){
+ F at=strikeTime(id);
+ return ramp(at-.174f,at)*(1-ramp(7.03,7.49));
+}
+void impact(Pose a,int id){
+ F delta=t-strikeTime(id);
+ if(delta<0||delta>.74f)return;
+ F u=delta/.74f,r=.08f+1.39f*sqrtf(u),amp=1-u;
+ int light=id==Frost?ice:0xffd43d;
+ V origin=a.point({0,-.65,0});
+ halo(origin,.98,light,1.38f*amp,.45f*amp);
+ for(int i=0;i<32;i++){
+  F angle=i*PI/16;
+  V radial={cosf(angle),0,wave(angle)};
+  V v=origin+radial*r;
+  box(world.at(v,-angle),{0,.032,0},{.037f*amp,.031f*amp,r*.187f},light,amp*1.52f);
+  F h=wave(PI*u)*rng(i+id);
+  halo(origin+radial*(r*.58f)+V{0,h*.82f,0},.072,light,1.8f*amp);
+ }
+}
+void cheer(Pose a,int id){
+ F v=ramp(5.94,6.85);
+ if(v<=0)return;
+ int colour=id==Ember?0xff9912:0xbcff44;
+ for(int i=0;i<11;i++){
+  F u=fmodf(t*1.32f+i*.229f,1),w=.053f*(1-u)*v;
+  V q={.237f*u*wave(i*7+t),.51f+u*.79f,.151f*wave(4*i)};
+  box(a.at(q,0,t,i+4*t),{},{w,w*1.4f,w},colour,.74);
+  halo(a.point(q),w*2,colour,.86);
+ }
+}
 void draw(Pose p,int id,F look,F nod,F left,F right,F run,F mouth,F tension){
  const Outfit &k=kit[id];
  F walk=run*wave(t*10+id),breath=wave(t*2.69f+id);
- bool rally=clockTime>=114.34f;
+ bool rally=clockTime>=121.34f;
+ if(rally){
+  F phase=pace(id);
+  walk=wave(phase*PI)*(id%2?-.74f:.74f);
+ }
  F cast=id==Frost && clockTime>=104 && !rally?ramp(104.37,105.41)*(1-ramp(107.14,108.03)):0;
  // The dock and bridge floor are both y=0 in the actor's space.
  for(int d:{-1,1}){
-  Pose foot=p.at({.205f*d,.452,.003},.105f*d,d*.84f*walk);
+  Pose foot=rally?bootStep(p,id,d):p.at({.205f*d,.452,.003},.105f*d,d*.84f*walk);
   box(foot,{0,-.108,0},{.298,.309,.354},0x272040);
   box(foot,{0,-.33,.037},{.33,.246,.46},0x211831);
   box(foot,{0,-.211,.006},{.34,.079,.399},k.shadow,.04);
   box(foot,{0,-.196,.217},{.132,.052,.031},k.accent,.12);
  }
- p=p.at({0,.017f*breath+.057f*abs(walk),0},.025f*breath,.09f*run);
+ p=p.at({0,.017f*breath+.057f*abs(walk),0},.025f*breath,.09f*run+(rally&&id==Ember?.107f*wave(PI*ramp(4.65,5.74)):0));
  F width=id==Boom?.94f:.83f;
  box(p,{0,.745,0},{width,.723,.612},k.coat,.13);
  box(p,{0,.56,0},{width+.03f,.188,.656},0x50313c);
@@ -211,19 +270,34 @@ void draw(Pose p,int id,F look,F nod,F left,F right,F run,F mouth,F tension){
  for(int d:{-1,1}){
   bool carry=(rally&&d==(id==Venom||id==Volt||id==Ember?-1:1))||(cast>.01f&&d==1);
   F lift=(d<0?left:right)-d*walk*.55f+.035f*breath;
-  Pose arm=p.at({d*(width*.5f+.114f),.956,0},0,-lift,d*.135f);
+  F raised=rally?sm((lift-1.28f)/1.24f):0;
+  F greeting=rally&&id==Ember&&d>0?ramp(.18,.67)*(1-ramp(1.52,2.08)):0;
+  Pose arm=p.at({d*(width*.5f+.114f),.956f+.081f*raised,0},0,-lift,d*(.135f+.268f*raised+greeting*(.49f+.22f*wave(12*t))));
   box(arm,{0,-.123,0},{.277,.399,.358},k.coat,.12);
   box(arm,{0,-.032,0},{.312,.18,.39},k.coat,.25);
   Pose cuff=arm.at({0,-.296,0},0,-.317);
   box(cuff,{0,-.054,0},{.269,.123,.32},k.shadow,.09);
   box(cuff,{0,-.082,0},{.277,.044,.327},k.accent,.13);
   V grip=cuff.point({0,-.24,.037});
+  bool staff=carry&&rally&&(id==Frost||id==Volt);
+  if(staff)grip.y+=(.65f*sqrtf(dot(p.y,p.y))-grip.y)*planted(id);
+  if(rally&&carry){
+   // On the salute the crew reach past their temples. Keep the items
+   // in front of the hands and outside the squared cheeks.
+   V extra=p.axis({.034f*d*raised,.152f*raised,.091f*raised});
+   box(Pose{grip+extra*.36f,p.x,p.y,p.z},{},{.168,.205,.194},k.shadow);
+   grip=grip+extra;
+  }
   Pose hand{grip,p.x,p.y,p.z};
   int glove=id==Ranger||id==Boom?0xffac63:k.shadow;
   if(carry){
    Pose a=hand.at({.026f*d,0,.186},0,cast*1.25f,id==Ranger?-.135f:-d*.055f);
    if(!rally)a=a.at({},0,0,0,sm(cast*5));
+   if(rally&&id==Ranger)a=a.at({.029f*raised,.10f*raised,0},0,0,-raised*.66f);
+   if(staff)a=a.at({},0,0,d*raised*.122f);
    item(a,id,cast);
+   if(staff)impact(a,id);
+   if(rally&&(id==Venom||id==Ember))cheer(a,id);
   }
   box(hand,{},{.291,.282,.31},glove,.08);
   box(hand,{-.064f*d,0,.121},{.142,.18,.144},glove,.12);
