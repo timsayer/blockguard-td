@@ -43,7 +43,7 @@ const Opening=(()=>{
  function run(done,legacy,captain){
   const el=document.createElement('dialog');
   el.id='firstFilm';el.setAttribute('aria-label','The last bell');
-  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg?v=24" src="film/bell.mp4?v=24"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="138" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
+  el.innerHTML='<div class="ffScene"><video preload="auto" playsinline webkit-playsinline poster="film/crew.jpg?v=25" src="film/bell.mp4?v=25"></video><div class="ffTitle"></div><button class="ffStart green" hidden>▶ Play film</button><div class="ffSubs" aria-live="off"><b></b><span></span></div></div><div class="ffBar"><button class="ffPlay">Pause</button><button class="ffBack" aria-label="Back ten seconds">↺ 10</button><input aria-label="Film position" type="range" class="ffSeek" value="0" min="0" max="138" step="0.1"><button class="ffMic"></button><button class="ffSkip">Skip ››</button></div>';
   document.body.append(el);el.showModal();
   const one=q=>el.querySelector(q),v=one('video'),caption=one('.ffSubs'),seek=one('input'),cover=one('.ffStart'),play=one('.ffPlay'),mic=one('.ffMic');
   let attempt=0,stem,closed=false,position=-2,watchdog;
@@ -66,7 +66,7 @@ const Opening=(()=>{
    mic.textContent=voices?'Voice on':'Voice off';mic.setAttribute('aria-pressed',String(voices));
    v.muted=!(sound&&voices);stem?.pause();stem=null;
    if(sound!==voices){
-    stem=new Audio(voices?'audio/river.mp3?v=24':'audio/bells.mp3?v=24');
+    stem=new Audio(voices?'audio/river.mp3?v=25':'audio/bells.mp3?v=24');
     stem.onerror=()=>{if(!closed)mic.textContent='Subtitles'}
    }
   }

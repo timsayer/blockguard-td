@@ -14,11 +14,11 @@ with sync_playwright() as driver:
     def serve(r):
         path=Path(r.request.url.split(root)[1].split('?')[0] or 'index.html')
         # Chrome only exposes seekable video ranges on HTTP with byte ranges.
-        if path.suffix=='.mp4' and 'range' in r.request.headers:
+        if path.suffix in ['.mp4','.mp3'] and 'range' in r.request.headers:
             data=path.read_bytes()
             begin,end=r.request.headers['range'].split('=')[-1].split('-')
             a,b=int(begin or '0'),int(end or len(data)-1)
-            r.fulfill(status=206,content_type='video/mp4',headers={'accept-ranges':'bytes',
+            r.fulfill(status=206,content_type='video/mp4' if path.suffix=='.mp4' else 'audio/mpeg',headers={'accept-ranges':'bytes',
                 'content-range':f'bytes {a}-{b}/{len(data)}'},body=data[a:b+1])
         else:
             r.fulfill(path=path)
@@ -31,6 +31,9 @@ with sync_playwright() as driver:
       };
       Object.defineProperty(window,'speechSynthesis',{value:undefined});
     """)
+    t.add_init_script('''const Track=window.Audio;
+    window.music=[];
+    window.Audio=function(src){let a=new Track(src);if(src&&src.includes('.mp3'))music.push(a);return a;}''')
     t.goto(root)
     ev=t.evaluate
     def click(a):t.locator('[data-do="'+a+'"]:visible').last.tap()
@@ -113,6 +116,31 @@ with sync_playwright() as driver:
     t.wait_for_function('heard.length>2')
     t.locator('.cine-skip').tap()
     assert ev('heard.every(([s,d,n])=>s+d<=n&&d>.15)')
+    # Verify the two alternate tracks against the full mix after a seek.
+    ev('db.sound=false;db.voices=true;home()')
+    click("intro")
+    t.wait_for_function('document.querySelector("#firstFilm video")?.currentTime>.1')
+    ev('window.v=document.querySelector("#firstFilm video"); v.pause()')
+    assert ev('v.muted&&music.at(-1).src.endsWith("audio/river.mp3?v=25")')
+    for sec,words in [(97.42,"crystal"),(99.82,"mighty"),(122,"You came"),(126.7,"need you"),(129.56,"Brambleback")]:
+        ev('sec=>v.currentTime=sec',sec)
+        t.wait_for_function('!v.seeking&&v.readyState>=2')
+        t.wait_for_function('words=>document.querySelector(".ffSubs span").textContent.includes(words)',arg=words)
+        snap('mp'+str(sec))
+    t.locator('.ffPlay').tap()
+    t.wait_for_function('!music.at(-1).paused&&music.at(-1).currentTime>129.58')
+    t.wait_for_function('Math.abs(music.at(-1).currentTime-v.currentTime)<.32')
+    t.locator('.ffMic').tap()
+    assert ev('v.muted&&music.at(-1).paused')
+    t.locator('.ffSkip').tap()
+    ev('db.sound=true;db.voices=false;home()')
+    click("intro")
+    t.wait_for_function('document.querySelector("#firstFilm video")?.currentTime>.1')
+    t.wait_for_function('music.at(-1).currentTime>.09')
+    assert ev('music.at(-1).src.endsWith("audio/bells.mp3?v=24")')
+    t.locator('.ffMic').tap()
+    t.wait_for_function('!document.querySelector("#firstFilm video").muted')
+    t.locator('.ffSkip').tap()
     assert not errors,errors
     print('Village, all three drills, reward isolation, research clock, progression, mobile and voiced dialogue passed.')
     browser.close()

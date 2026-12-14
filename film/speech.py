@@ -70,8 +70,29 @@ def performance(person,text,at,space):
  v='bm_daniel' if person in ['Reflection','Shadow King'] else cast[person][0]
  old=cast[person];cast[person]=(v,speed,tone)
  # The last few syllables are allowed to land before the next shot.
- a=line(person,text,space,True)
+ if person=='Ember' and at==121.52:
+  # A breath of recognition between the call and the relieved answer.
+  # The model joins the two words across punctuation in a single take.
+  call,answer=text.split('! ',1)
+  a=line(person,call+'!',unmixed=True)
+  cast[person]=(v,.97,1.082)
+  b=line(person,answer,unmixed=True)
+  a=np.concatenate((a[:int(.73*srate)],b))
+  a=a[:int(space*srate)]
+  a[-480:]*=np.linspace(1,0,480)
+ else:
+  a=line(person,text,space,True)
  cast[person]=old
+ # Let the last words land. Pitch rises on the call and on 'win back'
+ # then settles towards the end. Only these four lines use this contour.
+ if person=='Ember' and at in (121.52,123.32,125.99,128.08):
+  notes={121.52:[(0,1.05),(.24,1.075),(.56,.98),(.8,.97),(1.16,1.091),(1.52,.99)],
+         123.32:[(0,1),(.38,1.065),(.81,1),(1.19,1.045),(1.45,.968),(1.85,.924)],
+         125.99:[(0,1),(.36,1.028),(.65,.95),(.81,1.06),(1.29,.946)],
+         128.08:[(0,1),(.51,1.041),(.97,.97),(1.19,.959),(1.52,1.098),(1.91,1.023),(2.2,.931)]}
+  x=np.arange(len(a))
+  rate=np.interp(x/srate,*zip(*notes[at]))
+  a=np.interp(np.cumsum(rate)-rate[0],x,a,right=0)
  a=signal.sosfilt(signal.butter(2,78,fs=srate,btype='highpass',output='sos'),a)
  # Slow speech levelling leaves consonants intact. A faster limiter catches peaks.
  rms=np.sqrt(np.maximum(0,ndimage.uniform_filter1d(a*a,size=5200)))

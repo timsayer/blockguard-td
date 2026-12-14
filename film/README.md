@@ -1,6 +1,6 @@
 # The Last Bell
 
-Original short for Blockguard TD. The film is [bell.mp4](bell.mp4?v=24), 138 seconds of H.264 video with an AAC mix, 960 × 432 at 24 frames per second. The game loads it on demand. It adds subtitles, playback controls and a choice after the film. If playback fails, the previous illustrated opening remains available.
+Original short for Blockguard TD. The film is [bell.mp4](bell.mp4?v=25), 138 seconds of H.264 video with an AAC mix, 960 × 432 at 24 frames per second. The game loads it on demand. It adds subtitles, playback controls and a choice after the film. If playback fails, the previous illustrated opening remains available.
 
 ## Making the pictures
 
